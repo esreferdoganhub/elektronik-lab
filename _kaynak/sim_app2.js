@@ -429,6 +429,45 @@ function freshAll(){closePop(true);clearBoard();GEN.reset();Scope.reset();MM.S.d
 const sM=(ch,k)=>{const M=Scope.measure(ch);return M?M[k]:null;};
 function sAuto(){if(RING.n<4000||sim.t<0.06)setTimeout(sAuto,250);else Scope.press('auto');}
 const X={};
+/* ---------- Devre şeması çizimi (deney teorisinde gösterilir) ---------- */
+const SCH={
+  w:(...p)=>{let d='';for(let i=0;i<p.length;i+=2)d+=(i?'L':'M')+p[i]+' '+p[i+1];return `<path d="${d}" class="sw"/>`;},
+  dot:(x,y)=>`<circle cx="${x}" cy="${y}" r="3" class="sd"/>`,
+  t:(x,y,s,a='start',c='st')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`,
+  // dikey direnç (zikzak), yc merkez, ±20
+  rV:(x,yc)=>{let d=`M${x} ${yc-20}L${x} ${yc-14}`;for(let i=0;i<6;i++)d+=`L${x+(i%2?-7:7)} ${yc-12+i*4.8}`;return `<path d="${d}L${x} ${yc+14}L${x} ${yc+20}" class="sw"/>`;},
+  // yatay direnç, xc merkez
+  rH:(xc,y)=>{let d=`M${xc-20} ${y}L${xc-14} ${y}`;for(let i=0;i<6;i++)d+=`L${xc-12+i*4.8} ${y+(i%2?7:-7)}`;return `<path d="${d}L${xc+14} ${y}L${xc+20} ${y}" class="sw"/>`;},
+  // dikey zener: katot üstte (ters kutuplu)
+  zV:(x,yc)=>`<path d="M${x} ${yc-20}L${x} ${yc-8}M${x} ${yc+8}L${x} ${yc+20}" class="sw"/><path d="M${x-9} ${yc+8}L${x+9} ${yc+8}L${x} ${yc-8}Z" class="sf"/><path d="M${x-13} ${yc-12}L${x-9} ${yc-8}L${x+9} ${yc-8}L${x+13} ${yc-4}" class="sw"/>`,
+  // dikey LED: anot üstte, ışık okları sağa
+  ledV:(x,yc,col)=>`<path d="M${x} ${yc-20}L${x} ${yc-8}M${x} ${yc+8}L${x} ${yc+20}M${x-9} ${yc+8}L${x+9} ${yc+8}" class="sw"/><path d="M${x-9} ${yc-8}L${x+9} ${yc-8}L${x} ${yc+8}Z" class="sf" style="fill:${col||'#e63946'}"/><path d="M${x+12} ${yc-3}l8 -6m-4 0l4 0l0 4M${x+12} ${yc+5}l8 -6m-4 0l4 0l0 4" class="sw sa"/>`,
+  // ayarlı DC kaynak (daire, + üstte)
+  src:(x,yc)=>`<path d="M${x} ${yc-20}L${x} ${yc-14}M${x} ${yc+14}L${x} ${yc+20}" class="sw"/><circle cx="${x}" cy="${yc}" r="14" class="sc"/><text x="${x}" y="${yc-3}" text-anchor="middle" class="sp">+</text><text x="${x}" y="${yc+10}" text-anchor="middle" class="sp">−</text><path d="M${x-14} ${yc+14}L${x+15} ${yc-15}l-6 1m6 -1l-1 6" class="sw sa"/>`,
+  // voltmetre
+  vm:(x,yc)=>`<path d="M${x} ${yc-20}L${x} ${yc-11}M${x} ${yc+11}L${x} ${yc+20}" class="sw"/><circle cx="${x}" cy="${yc}" r="11" class="sc"/><text x="${x}" y="${yc+4.5}" text-anchor="middle" class="sp">V</text>`,
+  svg:(w,h,body)=>`<svg class="schem" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img">${body}</svg>`
+};
+const SCHEM_REG=SCH.svg(400,175,
+  SCH.src(62,90)+SCH.w(62,70,62,30,95,30)+SCH.rH(115,30)+SCH.w(135,30,330,30)+SCH.w(62,110,62,150,330,150)+
+  SCH.w(190,30,190,70)+SCH.zV(190,90)+SCH.w(190,110,190,150)+
+  SCH.w(260,30,260,70)+SCH.rV(260,90)+SCH.w(260,110,260,150)+
+  SCH.w(330,30,330,70)+SCH.vm(330,90)+SCH.w(330,110,330,150)+
+  SCH.dot(190,30)+SCH.dot(260,30)+SCH.dot(190,150)+SCH.dot(260,150)+
+  SCH.t(36,84,'V<tspan class="ss">g</tspan>','end')+SCH.t(36,104,'5–15 V','end','sv')+
+  SCH.t(115,16,'R<tspan class="ss">s</tspan> 220 Ω','middle')+
+  SCH.t(204,82,'D<tspan class="ss">Z</tspan>')+SCH.t(204,102,'5.1 V','start','sv')+
+  SCH.t(272,82,'R<tspan class="ss">L</tspan>')+SCH.t(272,102,'1 kΩ','start','sv')+
+  SCH.t(346,82,'V<tspan class="ss">çıkış</tspan>')+SCH.t(346,102,'≈ 5.1 V','start','sv')+
+  SCH.t(150,170,'I<tspan class="ss">s</tspan> = I<tspan class="ss">Z</tspan> + I<tspan class="ss">L</tspan>','middle','sv'));
+const SCHEM_IND=SCH.svg(400,190,
+  SCH.src(62,100)+SCH.w(62,80,62,30,95,30)+SCH.rH(115,30)+SCH.w(135,30,230,30,230,52)+
+  SCH.zV(230,72)+SCH.w(230,92,230,108)+SCH.ledV(230,128)+SCH.w(230,148,230,170,62,170,62,120)+
+  SCH.t(36,94,'V<tspan class="ss">g</tspan>','end')+SCH.t(36,114,'0–15 V','end','sv')+
+  SCH.t(115,16,'R 470 Ω','middle')+
+  SCH.t(244,66,'D<tspan class="ss">Z</tspan> 5.1 V')+SCH.t(244,86,'ters yönde','start','sv')+
+  SCH.t(262,122,'LED')+SCH.t(262,140,'≈ 1.9 V','start','sv')+
+  SCH.t(322,40,'Eşik:','start','sv')+SCH.t(322,58,'V<tspan class="ss">Z</tspan> + V<tspan class="ss">LED</tspan>','start')+SCH.t(322,80,'≈ 7 V','start'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -507,6 +546,32 @@ const EXPS=[
    {t:'Duty %25 → ≈ 2.7 V. Çıkış yeni değere birkaç milisaniyede (LC geçici rejimi) oturur.',act(){cfgGen(0,{duty:25});},check:()=>inR(mval(),2,3.4)},
    {t:'Duty %75 → ≈ 8.6 V. Buck dönüştürücü, giriş geriliminden daha düşük ve ayarlanabilir DC üretir.',act(){cfgGen(0,{duty:75});},check:()=>inR(mval(),8,9.4)},
    {t:'Bobini 1 mH yap: bobin akımı her periyotta sıfıra iner (süreksiz iletim, DCM). Çıkış artık D·V_giriş\'ten YÜKSEK olur. Tasarımda bobin, yük akımına göre seçilir.',act(){const L=ELS.find(e=>e.type==='ind');if(L){L.props.L=1e-3;needBuild=true;VER++;}cfgGen(0,{duty:50});},check:()=>inR(mval(),7,11)}
+  ]},
+ {tab:'9 Zener regülatör',title:'Zener diyotlu gerilim regülatörü',schem:SCHEM_REG,
+  intro:'Kondansatör dalgalanmayı azaltır ama çıkışı sabit tutmaz: giriş ya da yük değişince çıkış da değişir. Ters bağlı zener, kırılma geriliminde (Vz) iletime geçip fazla akımı üstüne alarak çıkışı Vz\'de tutar. Seri direnç R<sub>s</sub> fazla gerilimi düşürür: I<sub>s</sub> = (V<sub>g</sub> − V<sub>Z</sub>) / R<sub>s</sub> = I<sub>Z</sub> + I<sub>L</sub>. Regülasyon için I<sub>Z</sub> > 0 olmalı, yani I<sub>s</sub> yük akımından büyük kalmalı.',
+  setup(){X.dc=addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:0.5}});wire('TN40','BN40','#111');wire('TP6','a7');
+    X.rs=part('res','c7',{props:{R:220}});X.z=part('zener','b15',{rot:2,props:{Vz:5.1}});X.wz=wire('a15','TN15','#111');
+    wire('e11','f11','#1d4ed8');X.rl=part('res','g11',{props:{R:1000}});wire('h15','BN15','#111');},
+  steps:[
+   {t:'Devre (şemaya bak): ayarlı DC kaynak (12 V) → + rayı → R<sub>s</sub> = 220 Ω (7–11) → çıkış düğümü (11. sütun). Zener ters yönde bağlı: katodu (çizgili uç) 11\'de, anodu 15\'te ve oradan – rayına. Yük R<sub>L</sub> = 1 kΩ alt yarıda (11–15), mavi kabloyla çıkışa bağlı. Bir elemana tıklarsan değerini popup\'tan değiştirebilirsin.'},
+   {t:'Çıkışı ölç: multimetre V⎓, kırmızı prob 11. sütun (alt yarı), siyah prob – rayı. ≈ 5.1 V okunur. Kaynak 12 V olduğu hâlde çıkış V<sub>Z</sub>\'de.',act(){MM.setDial(2);MM.S.jack='vo';clip('mmR','i11');clip('mmB','BN13');},check:()=>MM.mtype()==='VDC'&&inR(mval(),4.9,5.4)},
+   {t:'Giriş değişimi: DC kaynağa tıklayıp gerilimi 15 V yap. Çıkış hâlâ ≈ 5.1 V: fazla gerilim R<sub>s</sub> üzerinde düşer, fazla akımı zener çeker.',act(){X.dc.props.V=15;needBuild=true;VER++;MM.setDial(2);clip('mmR','i11');clip('mmB','BN13');},check:()=>X.dc.props.V>=14&&inR(mval(),4.9,5.45)},
+   {t:'Girişi 5 V\'a indir: artık V<sub>g</sub> < V<sub>Z</sub>, zener iletmez. Devre sıradan bir gerilim bölücü olur: V<sub>çıkış</sub> = 5 · 1000 / 1220 ≈ 4.1 V. Regülasyon kayboldu!',act(){X.dc.props.V=5;needBuild=true;VER++;},check:()=>X.dc.props.V<=5.6&&inR(mval(),3.6,4.7)},
+   {t:'Zener akımını ölç (giriş 12 V): zener anodundaki siyah kabloyu (15 → – rayı) sök, multimetreyi mA⎓ konumunda seri bağla (kırmızı: 15. sütun, siyah: – rayı). I<sub>s</sub> = (12 − 5.1)/220 ≈ 31 mA, I<sub>L</sub> = 5.1/1000 ≈ 5 mA → I<sub>Z</sub> ≈ 26 mA. Zener gücü P = 5.1 × 0.026 ≈ 0.13 W.',act(){X.dc.props.V=12;if(X.wz){delEl(X.wz);X.wz=null;}MM.setDial(9);MM.S.jack='vo';clip('mmR','a15');clip('mmB','TN17');needBuild=true;VER++;},check:()=>MM.mtype()==='I_MA'&&inR(mval(),0.02,0.032)},
+   {t:'Yük değişimi: kabloyu geri tak, multimetreyi tekrar V⎓ ile çıkışa bağla ve yükü 220 Ω yap. I<sub>L</sub> ≈ 23 mA olur ama I<sub>s</sub> (31 mA) hâlâ büyük: zener kalan ≈ 8 mA\'i çeker, çıkış ≈ 5.1 V\'ta kalır.',act(){X.dc.props.V=12;if(!X.wz)X.wz=wire('a15','TN15','#111');X.rl.props.R=220;MM.setDial(2);MM.S.jack='vo';clip('mmR','i11');clip('mmB','BN13');needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&MM.mtype()==='VDC'&&inR(mval(),4.85,5.4)},
+   {t:'Yükü 100 Ω yap: yük 51 mA isterdi ama R<sub>s</sub> en fazla 31 mA verebilir. Zener akımı sıfıra iner, çıkış ≈ 12 · 100 / 320 ≈ 3.75 V\'a düşer. En küçük yük: R<sub>L,min</sub> = V<sub>Z</sub> · R<sub>s</sub> / (V<sub>g</sub> − V<sub>Z</sub>) ≈ 163 Ω. Tasarımda R<sub>s</sub> en kötü duruma (en düşük giriş, en büyük yük) göre seçilir.',act(){X.rl.props.R=100;needBuild=true;VER++;},check:()=>X.rl.props.R<=120&&inR(mval(),3.2,4.4)}
+  ]},
+ {tab:'10 Zener eşik göstergesi',title:'Zener + LED ile gerilim eşik göstergesi',schem:SCHEM_IND,
+  intro:'Zener ve LED seri bağlanınca, giriş V<sub>Z</sub> + V<sub>LED</sub> eşiğini (5.1 + 1.9 ≈ 7 V) aşmadan hiç akım akmaz ve LED sönük kalır. Eşik aşılınca LED yanar: I = (V<sub>g</sub> − V<sub>Z</sub> − V<sub>LED</sub>) / R. Akü dolu / aşırı gerilim göstergeleri bu mantıkla çalışır. Eşik, zener seçilerek ayarlanır.',
+  setup(){X.dc=addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:5,I:0.5}});wire('TP6','a7');
+    X.r=part('res','c7',{props:{R:470}});X.z=part('zener','b15',{rot:2,props:{Vz:5.1}});X.led=part('led','d15');wire('a16','TN16','#111');},
+  steps:[
+   {t:'Devre (şemaya bak): DC kaynak → + rayı → 470 Ω (7–11) → zener (katot 11\'de, ters yönde) → LED (anot 15, katot 16) → – rayı. Kaynak şu an 5 V: eşiğin altında, LED sönük.',check:()=>X.dc.props.V<=6&&(X.led.st.ia||0)<1e-4},
+   {t:'DC kaynağa tıklayıp gerilimi yavaşça artır (ya da kaynağın V+ tuşuna bas). LED ≈ 7 V civarında yanmaya başlar. 8 V\'ta akım ≈ (8 − 7)/470 ≈ 2 mA.',act(){X.dc.props.V=8;needBuild=true;VER++;},check:()=>inR(X.dc.props.V,6.5,9.5)&&(X.led.st.ia||0)>5e-4},
+   {t:'Kaynağı 12 V yap ve zener gerilimini ölç: multimetre V⎓, kırmızı prob 11. sütun (zener katodu), siyah prob 15. sütun (anot). ≈ 5.1 V: zener kırılmada.',act(){X.dc.props.V=12;needBuild=true;VER++;MM.setDial(2);MM.S.jack='vo';clip('mmR','e11');clip('mmB','e15');},check:()=>MM.mtype()==='VDC'&&inR(mval(),4.9,5.4)},
+   {t:'LED gerilimini ölç: kırmızı prob 15. sütun, siyah prob 16. sütun. ≈ 1.9 V. Direnç üzerinde kalan: 12 − 5.1 − 1.9 ≈ 5 V → I ≈ 10.6 mA.',act(){MM.setDial(2);clip('mmR','c15');clip('mmB','c16');},check:()=>MM.mtype()==='VDC'&&inR(mval(),1.7,2.2)},
+   {t:'Eşiği değiştir: zenere tıklayıp V<sub>Z</sub>\'yi 9.1 V yap ve kaynağı 10 V\'a indir. Yeni eşik 9.1 + 1.9 = 11 V olduğu için LED söner.',act(){X.z.props.Vz=9.1;X.dc.props.V=10;needBuild=true;VER++;},check:()=>X.z.props.Vz>=9&&X.dc.props.V<11&&(X.led.st.ia||0)<1e-4},
+   {t:'Kendin dene: kaynağı 12 V yap, LED tekrar yanar. LED\'i maviye çevir (V<sub>LED</sub> ≈ 3 V): eşik 12.1 V olur. Hangi eşik için hangi zeneri seçerdin?'}
   ]}
 ];
 function setVariant(v){
@@ -538,7 +603,7 @@ function goStep(n){G2.step=n;renderLesson();}
 function renderLesson(){
   const E=EXPS[G2.exp],st=E.steps[G2.step],last=G2.step===E.steps.length-1;
   $('#lessonCard').innerHTML=`<div class="stepno">Deney ${G2.exp+1} · Adım ${G2.step+1}/${E.steps.length}</div><h2>${E.title}</h2>
-   <details${G2.step===0?' open':''}><summary>Teori</summary><p class="intro">${E.intro}</p></details>
+   <details${G2.step===0?' open':''}><summary>Teori</summary>${E.schem?`<div class="schbox">${E.schem}</div>`:''}<p class="intro">${E.intro}</p></details>
    <p>${st.t}</p><div id="chk" class="chk"></div>
    <div class="row"><button class="b" id="pv" ${G2.step===0?'disabled':''}>◀ Önceki</button>${st.act?'<button class="b" id="dm">▶ Göster</button>':''}<button class="b pri" id="nx">${last?(G2.exp<EXPS.length-1?'Sonraki deney ▶':'Serbest kurmaya geç ▶'):'Sonraki ▶'}</button></div>
    <div class="steps">${E.steps.map((s,i)=>`<span class="dot${i===G2.step?' cur':''}${G2.done[i]?' ok':''}" data-s="${i}" title="Adım ${i+1}">${i+1}</span>`).join('')}</div>`;

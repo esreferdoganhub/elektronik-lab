@@ -66,6 +66,10 @@ css = r"""
   .card .stepno{font-size:.74rem;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;}
   .card p{margin:6px 0;font-size:.9rem;}
   .card details{font-size:.85rem;margin:4px 0;} .card details summary{cursor:pointer;color:var(--accent);}
+  .schbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;} .schem{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;}
+  .schem .sw{fill:none;stroke:#1f2933;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;} .schem .sa{stroke-width:1.3;}
+  .schem .sf{fill:#1f2933;stroke:#1f2933;stroke-width:1.5;stroke-linejoin:round;} .schem .sc{fill:#fff;stroke:#1f2933;stroke-width:1.8;} .schem .sd{fill:#1f2933;}
+  .schem text{font:600 12px "Segoe UI",Arial,sans-serif;fill:#1f2933;} .schem .sv{font-weight:400;fill:#52606d;font-size:11px;} .schem .sp{font-size:13px;font-weight:700;} .schem .ss{font-size:9px;baseline-shift:sub;}
   .card .intro{background:#f4f8fc;border-radius:8px;padding:6px 8px;font-size:.84rem;}
   .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;}
   button.b{border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 11px;border-radius:8px;cursor:pointer;font-size:.86rem;}
