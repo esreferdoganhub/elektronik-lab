@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNY266 Flyback SMPS</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1d2330; --muted:#5f6b7a; --line:#d9dee5;
+  --wire:#2a3140; --accent:#e8590c; --accent-soft:#fff1e7;
+  --on:#1971c2; --off:#2b8a3e; --clamp:#c92a2a; --fb:#9c36b5; --skip:#868e96;
+  --prim:#eef4ff; --sec:#eefbf1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:1240px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:0;color:var(--muted)}
+main{max-width:1240px;margin:0 auto;padding:8px 16px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.specs{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.schem-wrap{overflow-x:auto}
+svg#sch{width:100%;min-width:760px;height:auto;display:block}
+#sch .w{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#sch .sym{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round}
+#sch .fill{fill:var(--wire);stroke:var(--wire);stroke-width:1.5}
+#sch .dot{fill:var(--wire)}
+#sch .lbl{font-size:12px;fill:var(--ink);font-weight:600}
+#sch .val{font-size:11px;fill:var(--muted)}
+#sch .pin{font-size:9px;fill:var(--muted)}
+#sch .lbl,#sch .val,#sch .pin{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+#sch .comp{cursor:pointer}
+#sch .comp .hit{fill:transparent;stroke:none}
+#sch .comp:hover .hit{fill:rgba(232,89,12,.07)}
+#sch .comp.hl .hit{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
+#sch .comp.hl .sym,#sch .comp.hl .w{stroke:var(--accent)}
+#sch .comp.hl .fill{fill:var(--accent);stroke:var(--accent)}
+#sch .comp.hl .lbl{fill:var(--accent)}
+#sch .dnp{opacity:.55}
+.flow{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 12;opacity:0;transition:opacity .25s}
+.flow.show{opacity:.85;animation:run .9s linear infinite}
+@keyframes run{to{stroke-dashoffset:-22}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.steps-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--accent)}
+a.btn{display:inline-block;text-decoration:none;font-size:14px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;color:var(--ink)}
+a.btn:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots span{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:11px;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.dots span.act{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dots span.done{background:var(--accent-soft);color:var(--accent);border-color:#f3c7a8}
+#stepTitle{font-size:17px;margin:4px 0 6px}
+#stepBody p{margin:6px 0}
+#stepBody ul{margin:6px 0;padding-left:20px}
+details.det{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fcfcfd}
+details.det summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent)}
+details.det li{margin:4px 0;font-size:14px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-right:4px;font-weight:600}
+.t-prim{background:var(--prim);color:var(--on)}
+.t-sec{background:var(--sec);color:var(--off)}
+.warn{background:#fff8e6;border-left:4px solid #f59f00;padding:6px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.info{background:#eef6ff;border-left:4px solid var(--on);padding:6px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+#compBox h3{margin:0 0 4px;font-size:16px}
+#compBox .sub{color:var(--muted);font-size:13px;margin-bottom:6px}
+#compBox dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 10px}
+#compBox dt{font-weight:600;color:var(--muted);font-size:13px}
+#compBox dd{margin:0}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:10px}
+.controls label{font-size:13px;color:var(--muted);display:block}
+.controls b{color:var(--ink);font-size:15px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.ro{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-size:18px;font-weight:700}
+.ro.bad{border-color:#ffa8a8;background:#fff5f5}.ro.bad .v{color:var(--clamp)}
+.ro.ok .v{color:var(--off)}
+svg#wave{width:100%;height:auto;display:block;background:#fbfcfd;border:1px solid var(--line);border-radius:8px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.chain span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.chain span:hover{border-color:var(--accent)}
+.chain em{color:var(--muted);font-style:normal}
+.prose{max-width:860px}
+.prose p{margin:8px 0}
+.prose h3{font-size:15px;margin:16px 0 6px}
+.prose ul,.prose ol{margin:6px 0;padding-left:22px}
+.tbl{border-collapse:collapse;font-size:14px;margin:10px 0}
+.tbl td,.tbl th{border:1px solid var(--line);padding:5px 10px;text-align:left;vertical-align:top}
+.tbl th{background:var(--bg);font-weight:600}
+pre.ascii{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.35;overflow-x:auto;margin:10px 0}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font-size:14px;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.toc a:hover{border-color:var(--accent);color:var(--accent)}
+iframe.wd{width:100%;max-width:760px;border:1px solid var(--line);border-radius:10px;display:block;min-height:240px;margin:12px 0;background:#fff}
+.wd-cap{font-size:13px;color:var(--muted);margin:-4px 0 8px}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>TNY266 ile 85–265 V AC → 12 V / 750 mA Flyback SMPS</h1>
+  <p>Girişten çıkışa her elemanın görevi. Adımları sırayla izleyin ya da şemadaki herhangi bir elemana tıklayın.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="specs">
+      <span class="chip">Giriş: 85–265 V AC</span><span class="chip">Çıkış: 12 V, 750 mA (≈9 W, sitedeki değer)</span><span class="chip" style="border-color:#f3c7a8;background:#fff1e7">Hesaplanan sınır: ≈0,45–0,57 A (datasheet akım sınırıyla)</span>
+      <span class="chip">Topoloji: İzoleli flyback</span><span class="chip">Anahtarlama: 132 kHz (jitter'lı)</span>
+      <span class="chip">Trafo: EE16, Lp = 0,8 mH, 90 : 11 tur</span><span class="chip">Kontrol: ON/OFF (çevrim atlama)</span>
+    </div>
+    <div class="chain" style="margin-top:10px" id="chain"></div>
+    <div class="toc" style="margin-top:10px"><a href="#flyback">↓ Flyback trafosu: ayrıntılı anlatım ve etkileşimli çizimler</a></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0">Devre şeması (tıklanabilir)</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn" href="https://www.electronics-lab.com/wp-content/uploads/2025/11/sch-3.jpg" target="_blank" rel="noopener">🖼 Orijinal şema</a>
+        <a class="btn" href="https://www.electronics-lab.com/project/simple-smps-85-265vac-input-with-output-12vdc-750ma/" target="_blank" rel="noopener">↗ Proje sayfası</a>
+      </div>
+    </div>
+    <div class="schem-wrap">
+<svg id="sch" viewBox="0 0 1090 440" aria-label="SMPS devre şeması">
+  <!-- bölge arka planları -->
+  <rect x="5" y="5" width="586" height="430" rx="10" fill="var(--prim)" opacity=".55"/>
+  <rect x="593" y="5" width="492" height="430" rx="10" fill="var(--sec)" opacity=".7"/>
+  <text x="16" y="425" class="val" style="fill:var(--on);font-weight:600">PRİMER (şebeke tarafı — tehlikeli gerilim)</text>
+  <text x="1076" y="425" class="val" text-anchor="end" style="fill:var(--off);font-weight:600">SEKONDER (izole, güvenli taraf)</text>
+  <line x1="592" y1="5" x2="592" y2="435" stroke="#9c36b5" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="598" y="198" class="pin" style="fill:#9c36b5" transform="rotate(90 598 198)">izolasyon bariyeri</text>
+
+  <!-- ortak teller (bileşene ait olmayan) -->
+  <path class="w" d="M280,50 H575 V85"/>
+  <path class="w" d="M120,400 H560"/>
+  <path class="w" d="M460,190 H575"/>
+  <path class="w" d="M490,190 V240"/>
+  <path class="w" d="M716,80 H1040 M1020,80 V220 H1040"/>
+  <path class="w" d="M625,370 H1020 V270 H1040"/>
+  <path class="w" d="M612,80 H659 a6,6 0 0 1 12,0 H700"/>
+  <path class="w" d="M612,190 H665 V370"/>
+  <path class="w" d="M625,265 H659 a6,6 0 0 1 12,0 H780"/>
+  <circle class="dot" cx="330" cy="50" r="3.5"/><circle class="dot" cx="330" cy="400" r="3.5"/>
+  <circle class="dot" cx="400" cy="50" r="3.5"/><circle class="dot" cx="460" cy="50" r="3.5"/>
+  <circle class="dot" cx="575" cy="50" r="3.5"/><circle class="dot" cx="490" cy="190" r="3.5"/>
+  <circle class="dot" cx="420" cy="400" r="3.5"/><circle class="dot" cx="470" cy="400" r="3.5"/>
+  <circle class="dot" cx="665" cy="190" r="3.5"/><circle class="dot" cx="665" cy="370" r="3.5"/>
+  <circle class="dot" cx="780" cy="80" r="3.5"/><circle class="dot" cx="860" cy="80" r="3.5"/>
+  <circle class="dot" cx="950" cy="80" r="3.5"/><circle class="dot" cx="860" cy="370" r="3.5"/>
+  <circle class="dot" cx="950" cy="370" r="3.5"/>
+
+  <!-- CN2 -->
+  <g class="comp" data-id="cn2">
+    <rect class="hit" x="8" y="222" width="100" height="90" rx="6"/>
+    <rect class="sym" x="14" y="228" width="36" height="74" rx="3"/>
+    <circle class="sym" cx="32" cy="245" r="10"/><path class="sym" d="M25,252 L39,238"/>
+    <circle class="sym" cx="32" cy="285" r="10"/><path class="sym" d="M25,292 L39,278"/>
+    <path class="w" d="M50,245 H100 V85 H190 V100"/>
+    <path class="w" d="M50,285 H190 V256"/>
+    <text x="14" y="320" class="lbl">CN2</text><text x="14" y="334" class="val">AC giriş</text>
+    <text x="56" y="240" class="pin">L</text><text x="56" y="280" class="pin">N</text>
+  </g>
+  <!-- R3 -->
+  <g class="comp" data-id="r3">
+    <rect class="hit" x="172" y="203" width="80" height="58" rx="6"/>
+    <path class="sym" d="M190,200 V212 l6,4 l-12,6 l12,6 l-12,6 l12,6 l-12,6 l6,4 V256"/>
+    <text x="202" y="226" class="lbl">R3</text><text x="202" y="240" class="val">10 Ω / 3 W</text>
+  </g>
+  <!-- BR1 -->
+  <g class="comp" data-id="br1">
+    <rect class="hit" x="135" y="95" width="150" height="110" rx="6"/>
+    <polygon class="sym" points="190,100 240,150 190,200 140,150"/>
+    <g transform="translate(165,125) rotate(-45)"><path class="fill" d="M-7,-7 L-7,7 L6,0 Z"/><path class="sym" d="M7,-7 V7"/></g>
+    <g transform="translate(165,175) rotate(45)"><path class="fill" d="M-7,-7 L-7,7 L6,0 Z"/><path class="sym" d="M7,-7 V7"/></g>
+    <g transform="translate(215,125) rotate(45)"><path class="fill" d="M-7,-7 L-7,7 L6,0 Z"/><path class="sym" d="M7,-7 V7"/></g>
+    <g transform="translate(215,175) rotate(-45)"><path class="fill" d="M-7,-7 L-7,7 L6,0 Z"/><path class="sym" d="M7,-7 V7"/></g>
+    <path class="w" d="M140,150 H120 V400"/>
+    <path class="w" d="M240,150 H280 V50"/>
+    <text x="222" y="104" class="lbl">BR1</text><text x="222" y="117" class="val">W04M</text>
+    <text x="245" y="146" class="lbl">+</text><text x="128" y="146" class="lbl">−</text>
+  </g>
+  <!-- C1 -->
+  <g class="comp" data-id="c1">
+    <rect class="hit" x="300" y="128" width="95" height="52" rx="6"/>
+    <path class="w" d="M330,50 V150"/>
+    <path class="sym" d="M314,150 H346"/><path class="sym" d="M314,162 Q330,154 346,162"/>
+    <path class="w" d="M330,158 V400"/>
+    <text x="313" y="145" class="pin">+</text>
+    <text x="350" y="148" class="lbl">C1</text><text x="350" y="162" class="val">10 µF</text><text x="350" y="174" class="val">450 V</text>
+  </g>
+  <!-- C5 DNP -->
+  <g class="comp dnp" data-id="c5">
+    <rect class="hit" x="392" y="80" width="50" height="44" rx="6"/>
+    <path class="w" d="M400,50 V105 H418" stroke-dasharray="4 3"/>
+    <path class="sym" d="M418,95 V115 M426,95 V115"/>
+    <path class="w" d="M426,105 H460" stroke-dasharray="4 3"/>
+    <text x="398" y="78" class="lbl">C5</text><text x="414" y="134" class="val" text-anchor="end">takılı değil</text>
+  </g>
+  <!-- D1 TVS + D3 -->
+  <g class="comp" data-id="clamp">
+    <rect class="hit" x="440" y="56" width="110" height="128" rx="6"/>
+    <path class="w" d="M460,50 V62"/>
+    <path class="fill" d="M451,62 L469,62 L460,77 Z"/>
+    <path class="sym" d="M447,74 L451,78 H469 L473,82"/>
+    <path class="w" d="M460,78 V134"/>
+    <path class="fill" d="M451,150 L469,150 L460,135 Z"/>
+    <path class="sym" d="M451,134 H469"/>
+    <path class="w" d="M460,150 V190"/>
+    <circle class="dot" cx="460" cy="105" r="3.5"/>
+    <text x="476" y="70" class="lbl">D1</text><text x="476" y="83" class="val">P6KE200A</text>
+    <text x="476" y="140" class="lbl">D3</text><text x="476" y="153" class="val">FR106</text>
+  </g>
+  <!-- TR1 -->
+  <g class="comp" data-id="tr1">
+    <rect class="hit" x="548" y="64" width="80" height="140" rx="6"/>
+    <path class="sym" d="M575,80 V85 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25 V190"/>
+    <path class="sym" d="M612,80 V85 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25 V190"/>
+    <path class="sym" d="M590,78 V192 M596,78 V192"/>
+    <circle class="dot" cx="565" cy="92" r="3"/><circle class="dot" cx="622" cy="180" r="3"/>
+    <text x="563" y="78" class="pin">1</text><text x="563" y="202" class="pin">3</text>
+    <text x="616" y="76" class="pin">6</text><text x="616" y="202" class="pin">4</text>
+    <text x="555" y="218" class="lbl">TR1</text><text x="555" y="231" class="val">EE16</text>
+  </g>
+  <!-- C4 -->
+  <g class="comp" data-id="c4">
+    <rect class="hit" x="567" y="2" width="106" height="36" rx="6"/>
+    <path class="w" d="M575,50 V20 H618 M626,20 H665 V184"/>
+    <path class="sym" d="M618,10 V30 M626,10 V30"/>
+    <text x="636" y="15" class="lbl">C4</text><text x="676" y="15" class="val">1 nF / 1 kV</text>
+  </g>
+  <!-- U1 -->
+  <g class="comp" data-id="u1">
+    <rect class="hit" x="395" y="234" width="135" height="112" rx="6"/>
+    <rect class="sym" x="400" y="240" width="120" height="100" rx="4" style="fill:#fff"/>
+    <text x="460" y="285" class="lbl" text-anchor="middle" style="font-size:15px">TNY266</text>
+    <text x="460" y="300" class="val" text-anchor="middle">U1</text>
+    <text x="415" y="254" class="pin" text-anchor="middle">S</text><text x="440" y="254" class="pin" text-anchor="middle">S</text>
+    <text x="465" y="254" class="pin" text-anchor="middle" style="fill:var(--clamp)">6</text><text x="490" y="254" class="pin" text-anchor="middle">D</text>
+    <text x="420" y="334" class="pin" text-anchor="middle">BP</text><text x="445" y="334" class="pin" text-anchor="middle">S</text>
+    <text x="470" y="334" class="pin" text-anchor="middle">S</text><text x="505" y="334" class="pin" text-anchor="middle">EN/UV</text>
+    <text x="419" y="236" class="pin">8</text><text x="444" y="236" class="pin">7</text><text x="469" y="236" class="pin" style="fill:var(--clamp)">6</text><text x="494" y="236" class="pin">5</text>
+    <text x="424" y="352" class="pin">1</text><text x="449" y="352" class="pin">2</text><text x="474" y="352" class="pin">3</text><text x="509" y="352" class="pin">4</text>
+    <path class="w" d="M415,240 V228 M440,240 V228 M465,240 V228 M330,228 H465"/>
+    <path class="w" d="M445,340 V356 H470 M470,340 V400"/>
+    <path class="w" d="M505,340 V364 H535 V292 H556"/>
+    <circle class="dot" cx="330" cy="228" r="3.5"/><circle class="dot" cx="415" cy="228" r="3.5"/><circle class="dot" cx="440" cy="228" r="3.5"/><circle class="dot" cx="470" cy="356" r="3.5"/>
+  </g>
+  <!-- C3 -->
+  <g class="comp" data-id="c3">
+    <rect class="hit" x="400" y="342" width="90" height="40" rx="6"/>
+    <path class="w" d="M420,340 V362 M420,370 V400"/>
+    <path class="sym" d="M408,362 H432 M408,370 H432"/>
+    <text x="404" y="366" class="lbl" text-anchor="end">C3</text><text x="404" y="379" class="val" text-anchor="end">100 nF</text>
+  </g>
+  <!-- U2 opto -->
+  <g class="comp" data-id="u2">
+    <rect class="hit" x="536" y="270" width="118" height="92" rx="6"/>
+    <rect class="sym" x="545" y="280" width="100" height="75" rx="3" style="fill:#fff"/>
+    <path class="sym" d="M575,295 V340"/>
+    <path class="sym" d="M575,305 L556,292 M575,330 L560,343"/>
+    <path class="fill" d="M560,343 L561,335 L567,340 Z"/>
+    <path class="w" d="M560,343 V400"/>
+    <path class="w" d="M625,265 V300 M625,314 V370"/>
+    <path class="fill" d="M616,300 L634,300 L625,314 Z"/>
+    <path class="sym" d="M616,314 H634"/>
+    <path class="sym" d="M607,305 L589,311 M607,318 L589,324"/>
+    <path class="fill" d="M589,311 L595,306 L596,312 Z M589,324 L595,319 L596,325 Z"/>
+    <text x="560" y="275" class="lbl">U2 PC817</text>
+  </g>
+  <!-- D2 -->
+  <g class="comp" data-id="d2">
+    <rect class="hit" x="690" y="50" width="58" height="50" rx="6"/>
+    <path class="fill" d="M700,71 L700,89 L715,80 Z"/><path class="sym" d="M716,71 V89"/>
+    <text x="694" y="64" class="lbl">D2</text><text x="694" y="104" class="val">1N5822</text>
+  </g>
+  <!-- R1 + ZD1 -->
+  <g class="comp" data-id="fb">
+    <rect class="hit" x="760" y="88" width="78" height="126" rx="6"/>
+    <path class="sym" d="M780,80 V100 l6,4 l-12,6 l12,6 l-12,6 l12,6 l-12,6 l6,4 V186"/>
+    <path class="fill" d="M771,200 L789,200 L780,186 Z"/>
+    <path class="sym" d="M767,183 L771,186 H789 L793,189"/>
+    <path class="w" d="M780,200 V265"/>
+    <text x="792" y="118" class="lbl">R1</text><text x="792" y="131" class="val">1 kΩ</text>
+    <text x="796" y="190" class="lbl">ZD1</text><text x="796" y="203" class="val">12 V</text>
+  </g>
+  <!-- C2 -->
+  <g class="comp" data-id="c2">
+    <rect class="hit" x="842" y="190" width="80" height="50" rx="6"/>
+    <path class="w" d="M860,80 V214 M860,222 V370"/>
+    <path class="sym" d="M844,214 H876"/><path class="sym" d="M844,226 Q860,218 876,226"/>
+    <text x="843" y="209" class="pin">+</text>
+    <text x="880" y="212" class="lbl">C2</text><text x="880" y="226" class="val">470 µF</text><text x="880" y="238" class="val">25 V</text>
+  </g>
+  <!-- R2 + D4 -->
+  <g class="comp" data-id="led">
+    <rect class="hit" x="932" y="88" width="78" height="120" rx="6"/>
+    <path class="sym" d="M950,80 V100 l6,4 l-12,6 l12,6 l-12,6 l12,6 l-12,6 l6,4 V180"/>
+    <path class="fill" d="M941,180 L959,180 L950,195 Z"/><path class="sym" d="M941,196 H959"/>
+    <path class="sym" d="M962,186 L976,178 M962,195 L976,187"/>
+    <path class="w" d="M950,196 V370"/>
+    <text x="962" y="118" class="lbl">R2</text><text x="962" y="131" class="val">2,2 kΩ</text>
+    <text x="962" y="212" class="lbl">D4</text><text x="962" y="225" class="val">LED</text>
+  </g>
+  <!-- CN1 -->
+  <g class="comp" data-id="cn1">
+    <rect class="hit" x="1030" y="190" width="56" height="110" rx="6"/>
+    <rect class="sym" x="1040" y="200" width="36" height="90" rx="3"/>
+    <circle class="sym" cx="1058" cy="220" r="10"/><path class="sym" d="M1051,227 L1065,213"/>
+    <circle class="sym" cx="1058" cy="270" r="10"/><path class="sym" d="M1051,277 L1065,263"/>
+    <text x="1040" y="192" class="lbl">CN1</text>
+    <text x="1036" y="74" class="val" text-anchor="end">+12 V</text>
+    <text x="1036" y="364" class="val" text-anchor="end">GND (çıkış)</text>
+  </g>
+
+  <!-- akım yolu katmanları -->
+  <path id="f-on" class="flow" stroke="var(--on)" d="M330,158 V50 H575 V190 H490 V262 H440 V228 H330 V162"/>
+  <path id="f-clamp" class="flow" stroke="var(--clamp)" d="M575,85 V190 H460 V50 H575 V85"/>
+  <path id="f-off" class="flow" stroke="var(--off)" d="M612,190 V80 H1020 V220 M1020,270 V370 H665 V190 H612 M860,80 V370 M950,80 V370"/>
+  <path id="f-skip" class="flow" stroke="var(--skip)" d="M860,214 V80 H1020 V220 M1020,270 V370 H860 V226"/>
+  <path id="f-fb" class="flow" stroke="var(--fb)" d="M780,80 V265 H625 V370 H665 M505,340 V364 H535 V292 H556 L575,305 V330 L560,343 V400 H470"/>
+  <path id="f-ac" class="flow" stroke="var(--accent)" d="M50,245 H100 V85 H190 V100 L240,150 H280 V50 H330 V400 H120 V150 H140 L190,200 V285 H50"/>
+</svg>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>şebeke/şarj akımı</span>
+      <span><i style="background:var(--on)"></i>MOSFET iletimde (enerji depolama)</span>
+      <span><i style="background:var(--clamp)"></i>kaçak enerji kenetleme</span>
+      <span><i style="background:var(--off)"></i>MOSFET kesimde (enerji aktarımı)</span>
+      <span><i style="background:var(--fb)"></i>geri besleme</span>
+      <span><i style="background:var(--skip)"></i>atlanan çevrim: yükü C2 besler</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="steps-nav">
+        <button id="prev">◀ Geri</button>
+        <button id="next" class="primary">İleri ▶</button>
+        <button id="play">▶ Otomatik</button>
+        <div class="dots" id="dots"></div>
+      </div>
+      <h3 id="stepTitle"></h3>
+      <div id="stepBody"></div>
+    </section>
+    <section class="card" id="compBox">
+      <h3>Eleman ayrıntısı</h3>
+      <div class="sub">Şemada bir elemana tıklayın.</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Deneme tezgâhı: giriş gerilimi ve yük değişince ne olur?</h2>
+    <div class="controls">
+      <div><label>AC giriş gerilimi: <b id="vacV"></b></label><input id="vac" type="range" min="85" max="265" value="230"></div>
+      <div><label>Çıkış yük akımı: <b id="ioV"></b></label><input id="io" type="range" min="0" max="750" step="10" value="400"></div>
+    </div>
+    <div class="readouts" id="ro"></div>
+    <svg id="wave" viewBox="0 0 900 330"></svg>
+    <p class="val" style="color:var(--muted);font-size:13px;margin:8px 0 0">Dalga şekilleri ve aktif çevrim oranı <b>basitleştirilmiş bir eğitim modelidir</b> (süreksiz iletim, verim %80, 50 Hz şebeke). Tepe akım datasheet'ten alınır: TNY266 akım sınırı tipik 350 mA, sınır algılandıktan sonra MOSFET 150 ns gecikmeyle kapanır; bu yüzden yüksek gerilimde tepe akım ≈0,41 A'e çıkar. “En fazla çıkış”, her çevrim kullanıldığında aktarılabilecek güçten (½·L·I²·f) hesaplanır. Gerilim stresleri (tepe gerilim, VOR, D2 ters gerilimi) ise doğrudan trafo oranı ve şebeke tepe değerinden hesaplanır.</p>
+  </section>
+
+  <!-- ================= FLYBACK AYRINTILI ================= -->
+  <section class="card" id="flyback">
+    <h2>Flyback trafosu: ayrıntılı anlatım</h2>
+    <p class="prose" style="margin:0 0 10px">Bu bölüm MOSFET'ten başlayıp flyback trafosunun nasıl enerji depolayıp aktardığını, hava aralığının görevini, sekonder polaritesini ve çekirdek doyumunu adım adım anlatır.</p>
+    <nav class="toc">
+      <a href="#fb-ac">0. Trafo AC ister: neden önce DC, sonra yine AC?</a><a href="#fb-mosfet">1. MOSFET ve C1</a><a href="#fb-iki">2. Doldur – boşalt</a><a href="#fb-hava">3. Enerji hava aralığında</a>
+      <a href="#fb-cevrim">4. Primer ve sekonder bir çevrimde</a><a href="#fb-polarite">5. Sekonderin polaritesi</a>
+      <a href="#fb-sagel">6. Sağ el kuralı</a><a href="#fb-rol">7. Hava aralığının rolü</a><a href="#fb-doyum">8. Çekirdeğin doyması</a>
+    </nav>
+  </section>
+
+  <section class="card" id="fb-ac"><div class="prose">
+    <h2>0. Trafolar AC ile çalışmaz mı? Bu devrede AC doğrultulmadı mı?</h2>
+    <p>İkisi de doğru: trafo değişken gerilim ister ve şebeke AC'si gerçekten doğrultuluyor. Ama sonra <b>MOSFET o DC'yi yeniden değişken bir gerilime çeviriyor</b>, bu kez çok daha yüksek frekansta:</p>
+<pre class="ascii">şebeke AC (50 Hz) → BR1 + C1 → DC (≈325 V) → MOSFET → 132 kHz darbeler → trafo → D2 + C2 → DC (12 V)</pre>
+    <p>Trafo hiçbir zaman sabit DC görmüyor. Primere bir çevrimde şunlar uygulanıyor:</p>
+    <ul><li>MOSFET iletimdeyken: <b>+325 V</b> (1. adım)</li><li>MOSFET kesimdeyken: <b>−102 V</b> (2. adım, yansıyan çıkış gerilimi)</li></ul>
+    <p>Bu simetrik bir sinüs değil ama yönü sürekli değişen bir gerilim, yani trafo açısından bir tür AC.</p>
+    <h3>Volt-saniye dengesi</h3>
+    <p>Trafonun bir şartı daha var: uygulanan gerilimin ortalaması sıfır olmalı. Yoksa akı her çevrimde biraz daha birikir ve çekirdek doyar. Bu devrenin değerleriyle:</p>
+    <table class="tbl"><tr><th>Aralık</th><th>Gerilim × süre</th></tr>
+      <tr><td>iletimde</td><td>325 V × 1,0 µs ≈ <b>325 V·µs</b></td></tr>
+      <tr><td>kesimde</td><td>102 V × 3,2 µs ≈ <b>326 V·µs</b></td></tr></table>
+    <p>İki taraf eşit: akı her çevrimde ne kadar artıyorsa o kadar azalıyor ve sıfıra dönüyor.</p>
+    <h3>Neden şebekenin AC'si doğrudan bir trafoya verilmiyor?</h3>
+    <ol>
+      <li><b>Boyut:</b> Trafonun büyüklüğü frekansla ters orantılıdır. 50 Hz'te 9 W'lık bir trafo yumruk büyüklüğünde ve yüzlerce gram olur. 132 kHz'te (≈2600 kat yüksek frekans) aynı işi parmak ucu kadar bir EE16 çekirdek yapar.</li>
+      <li><b>Evrensel giriş:</b> 50 Hz'lik bir trafonun çıkışı girişle orantılıdır; 110 V'ta 6 V, 230 V'ta 12 V verir. Burada TNY266 her çevrimde aktarılan enerjiyi kontrol ettiği için 85–265 V arası her girişte çıkış 12 V kalır.</li>
+      <li><b>Regülasyon:</b> Çevrim atlayarak yük değişse de çıkış sabit tutulur. 50 Hz'lik trafoda bunun için ayrıca bir regülatör (ör. 7812) gerekir ve fazla gerilim ısı olarak harcanır.</li>
+    </ol>
+    <div class="info">Kısacası SMPS'te şebeke AC'si önce DC'ye çevrilir, sonra küçük bir trafo kullanabilmek için yeniden yüksek frekanslı AC'ye çevrilir.</div>
+  </div></section>
+
+  <section class="card prose-card" id="fb-mosfet"><div class="prose">
+    <h2>1. MOSFET nedir, C1 neden “akım darbelerini yakından karşılar”?</h2>
+    <p>MOSFET'i <b>elektronikle kumanda edilen bir anahtar</b> gibi düşünebilirsin. Duvardaki ışık anahtarına benzer, ama elle değil küçük bir elektrik sinyaliyle açılıp kapanır ve bunu saniyede <b>132.000 kez</b> yapabilir. İki ucu vardır: <b>Drain (D)</b> ve <b>Source (S)</b>.</p>
+    <ul><li><b>Açıkken (iletimde):</b> D ile S arası neredeyse kısa devredir, akım geçer.</li><li><b>Kapalıyken (kesimde):</b> D ile S arası kopuktur, akım geçmez.</li></ul>
+    <p>Bu devrede MOSFET ayrı bir parça değil, TNY266'nın içinde. Trafo sabit DC ile çalışmaz, değişen akım ister. MOSFET de C1'deki DC'yi primere “aç–kapa” uygulayarak kesik kesik bir akım oluşturur.</p>
+    <p>Her açılışta akım sıfırdan başlayıp hızla yükselir (230 V'ta ≈0,41 A'e kadar), MOSFET kapanınca bir anda kesilir. Bu her 7,6 µs'de bir tekrarlanır:</p>
+<pre class="ascii">akım
+ ▲    /|      /|      /|
+ │   / |     / |     / |
+ │  /  |    /  |    /  |
+ └─/───┴───/───┴───/───┴──► zaman
+   ←7,6µs→</pre>
+    <h3>C1'in iki görevi: su deposu benzetmesi</h3>
+    <ul>
+      <li><b>Şebeke</b> depoyu yavaş yavaş doldurur. Köprü yalnızca gerilim tepesine yakın kısa anlarda, saniyede 100 kez iletir.</li>
+      <li><b>MOSFET</b> ise depoya takılı, saniyede 132.000 kez kısa kısa açılan bir musluktur.</li>
+    </ul>
+    <ol>
+      <li><b>Düzleştirme (yavaş iş):</b> Şebekenin dolduramadığı aralarda C1 enerjiyi tutar ve 120–375 V'luk düzgüne yakın bir DC sağlar.</li>
+      <li><b>Darbeleri karşılama (hızlı iş):</b> MOSFET'in istediği hızlı akımı şebeke veremez. Çoğu an köprü kapalıdır, uzun şebeke kablosu da bu kadar hızlı değişen akımı geçirmez. Bu akımı anında verebilecek tek kaynak hemen yanındaki C1'dir.</li>
+    </ol>
+    <p><b>“Yakından” neden önemli:</b> Her darbede akım <b>C1+ → trafo → MOSFET (D→S) → C1−</b> döngüsünde dolaşır. Bu döngü kartta büyük olursa tel istenmeyen bir bobin gibi davranır ve gerilim sıçramaları artar; ayrıca döngü bir anten gibi parazit (EMI) yayar. Şemada C1'in − ucunun doğrudan TNY266'nın S bacaklarına (7–8) bağlanmasının nedeni budur.</p>
+  </div></section>
+
+  <section class="card" id="fb-iki"><div class="prose">
+    <h2>2. Flyback trafosu: önce doldur, sonra boşalt</h2>
+    <p>Normal trafoda primerden akım geçerken sekonderden de <b>aynı anda</b> akım alınır; enerji içinden doğrudan geçip gider. Flyback'te ise primer ile sekonder <b>hiçbir zaman aynı anda çalışmaz</b>:</p>
+    <ol><li><b>Doldur:</b> MOSFET iletimdeyken enerji yalnızca çekirdeğe yüklenir.</li><li><b>Boşalt:</b> MOSFET kesildiğinde o enerji sekondere ve yüke boşalır.</li></ol>
+    <p>Bu yüzden ona trafodan çok <b>“iki sargılı bir enerji deposu”</b> demek daha doğru. <b>Yay benzetmesi:</b> Bir yayı sıkıştırırken öbür tarafa bir şey vermezsin, sadece enerji biriktirirsin; elini çekince yay açılır ve karşıdaki cismi iter. Çekirdek bu yaydır, MOSFET de yayı sıkıştırıp bırakan eldir.</p>
+    <p><b>1. adımda sekonder neden akım vermez?</b> Primerin noktası üstte, sekonderin noktası altta: iki sargı ters yönde sarılmış. MOSFET iletime geçince primerin üst ucu artı, sekonderin alt ucu artı, üst ucu eksi olur. D2'nin anodu üst uca bağlı olduğu için diyot ters kutuplanır. Enerjinin gidebileceği tek yer çekirdektir.</p>
+    <p><b>2. adımda:</b> Primer akımı kesilince çekirdekteki manyetik alan bir anda yok olamaz; sargı gerilimleri ters döner, sekonderin üst ucu artı olur, D2 iletir ve enerji C2'ye ve yüke akar.</p>
+  </div>
+    <iframe class="wd" data-w="w-iki" title="Flyback iki adım çizimi"></iframe>
+    <div class="wd-cap">Düğmelerle adımları tek tek ya da otomatik döngüyle izleyebilirsin.</div>
+  </section>
+
+  <section class="card" id="fb-hava"><div class="prose">
+    <h2>3. Enerji hava aralığında nasıl depolanır?</h2>
+    <p>Enerji demirde ya da bakır telde değil, <b>manyetik alanın kendisinde</b> depolanır. Kondansatörde de enerji plakalarda değil, aradaki elektrik alanında saklanır. Bir hacimdeki enerji:</p>
+    <p style="text-align:center"><b>enerji yoğunluğu = B² / (2·μ)</b></p>
+    <ul>
+      <li><b>B, demirde ve havada aynıdır.</b> Akı kapalı bir halkada dolaşır; demirden ne kadar geçerse aralıktan da o kadar geçmek zorundadır.</li>
+      <li><b>Fark μ'de.</b> Ferritin geçirgenliği havanınkinden ≈2000 kat büyük. μ paydada olduğu için aynı B'de havanın her milimetreküpü, ferritten ≈2000 kat daha fazla enerji taşır.</li>
+    </ul>
+    <table class="tbl"><tr><th colspan="2">Bu devre için kaba hesap (EE16: kesit ≈19 mm², yol ≈35 mm, μr ≈2000)</th></tr>
+      <tr><td>0,8 mH için gereken hava aralığı</td><td><b>≈ 0,24 mm</b></td></tr>
+      <tr><td>Tepe akımda B (≈0,41 A)</td><td>≈ 0,19 T (ferrit ≈0,3 T'da doyar)</td></tr>
+      <tr><td>Bir döngüde depolanan enerji (½·L·I²)</td><td>≈ 67 µJ</td></tr>
+      <tr><td>Bu enerjinin hava aralığındaki payı</td><td><b>≈ %90</b></td></tr></table>
+    <p><b>Benzetme: uç uca bağlı iki yay.</b> Çok sert bir çelik yay ile çok yumuşak bir yayı uç uca bağlayıp çekersen kuvvet ikisinde de aynıdır, tıpkı B gibi. Sert yay (ferrit) neredeyse hiç uzamaz; yumuşak yay (hava aralığı) çok uzar ve enerjiyi o biriktirir.</p>
+    <p><b>Aralık olmasa:</b> Aralıksız ferrit çok küçük bir akımda doyar. Hava aralığı doyumu daha büyük akımlara erteler ve çok daha fazla enerji depolanmasını sağlar. Normal trafolarda aralık istenmez; flyback'te ise bilerek konur, çünkü flyback'in işi enerjiyi bir süre <b>saklamaktır</b>.</p>
+  </div>
+    <iframe class="wd" data-w="w-hava" title="Hava aralığı enerji paylaşımı çizimi"></iframe>
+    <div class="wd-cap">Dene: aralığı 0'a çek (doyum ≈46 mA, en fazla ≈12 µJ), 0,24 mm'ye getir (≈690 mA, ≈180 µJ), sonra 0,6 mm'ye aç (L 0,3 mH'nin altına iner). Endüktansın yüksek olması, çok enerji depolanacağı anlamına gelmez.</div>
+  </section>
+
+  <section class="card" id="fb-cevrim"><div class="prose">
+    <h2>4. Bir anahtarlama çevriminde primer ve sekonder</h2>
+    <p><b>Akım bir sargıdan ötekine “atlar”, ama amper × tur korunur.</b> MOSFET'in kapandığı anda:</p>
+    <ul><li>hemen önce primerde: 90 tur × 0,41 A ≈ <b>36,9 A·tur</b></li><li>hemen sonra sekonderde: 11 tur × 3,35 A ≈ <b>36,9 A·tur</b></li></ul>
+    <p>Çekirdekteki akı bir anda değişemez; akıyı oluşturan amper × tur da aynı kalmak zorundadır. Sekonderin turu 8 kat az olduğu için akımı ≈8 kat büyüktür. Bu geçiş sırasında çekirdekteki enerji değişmez; enerji yalnızca 2. adımda sekonder onu yüke aktardıkça azalır.</p>
+    <p><b>Boşaltma neden daha uzun?</b> Doldurmayı C1'in 325 V'u yapar; boşaltmayı ise çıkışın primere yansıyan ≈102 V'u (VOR). Daha düşük gerilimle aynı enerjiyi taşımak daha uzun sürer.</p>
+    <table class="tbl"><tr><th>Zaman</th><th>MOSFET</th><th>D2</th><th>Ne oluyor</th></tr>
+      <tr><td>0 – 1,0 µs</td><td>iletimde</td><td>kapalı</td><td>Çekirdek doluyor</td></tr>
+      <tr><td>1,0 – 4,2 µs</td><td>kesimde</td><td><b>iletimde</b></td><td>Enerji C2'ye ve yüke akıyor</td></tr>
+      <tr><td>4,2 – 7,6 µs</td><td>kesimde</td><td>kapalı</td><td>Bekleme; yükü C2 besliyor (süreksiz iletim)</td></tr></table>
+    <p><b>Yön kontrolü için kural:</b> Bir diyottan akım yalnızca <b>anottan katoda</b>, yani üçgenin gösterdiği yönde akar. 2. adımda akım sekonderin üst ucundan çıkar, D2'den A → K geçer, C2'yi ve yükü üstten besler, alttan sekonderin noktalı ucuna döner.</p>
+  </div>
+    <iframe class="wd" data-w="w-cevrim" title="Primer ve sekonder çevrim çizimi"></iframe>
+    <div class="wd-cap">Zaman kaydırıcısıyla MOSFET'in kapandığı ana (≈1 µs) gelip amper × tur değerlerini karşılaştır. “Her çevrim kullanılırsa” kartı ≈8–9 W giriş gücü gösteriyor; %80 verimle bu ≈7 W çıkış demek. Yani bu trafo ve TNY266 ile 9 W'lık (750 mA) çıkış, çevrim atlamadan bile verilemez. (C1 sabit 325 V, ideal trafo, model endüktansı ≈0,76 mH.)</div>
+  </section>
+
+  <section class="card" id="fb-polarite"><div class="prose">
+    <h2>5. Sekonderin üstü neden artı, altı neden eksi oluyor?</h2>
+    <p><b>Gerilimi akının kendisi değil, değişim hızı belirler</b> (Faraday): <b>V = N × (akının değişim hızı)</b>. Akı artıyorsa bir yönde, azalıyorsa ters yönde gerilim oluşur.</p>
+<pre class="ascii">akı Φ
+  ▲      /\
+  │     /  \
+  │    /    \
+  └───/──────\──────► zaman
+     1. adım  2. adım
+     (artıyor) (azalıyor)</pre>
+    <p>Akının <b>yönü</b> değişmez; yalnızca artmaktan azalmaya geçer. Bu yüzden bütün sargılardaki gerilim ters döner. Noktaların anlamı: <b>noktalı uçlar her an aynı polaritededir.</b></p>
+    <table class="tbl"><tr><th></th><th>Primer (nokta üstte)</th><th>Sekonder (nokta altta)</th><th>D2</th></tr>
+      <tr><td>1. adım: akı artıyor</td><td>üst <b>+</b> (C1 böyle bağlı)</td><td>alt <b>+</b>, üst <b>−</b></td><td>kapalı</td></tr>
+      <tr><td>2. adım: akı azalıyor</td><td>üst <b>−</b></td><td>alt <b>−</b>, üst <b>+</b></td><td>iletir</td></tr></table>
+    <p><b>Lenz yasası:</b> Sargıda oluşan gerilim değişime karşı koyar. Akı azalmaya başlayınca sekonder, akıyı aynı yönde tutmaya çalışan bir akım akıtır. Kontrol: noktalı uçlardan <b>giren</b> akımlar akıyı aynı yönde destekler. 1. adımda primer akımı noktalı uçtan girer; 2. adımda sekonder akımı alt (noktalı) uçtan girer. İkisi de aynı akıyı oluşturur, 36,9 A·tur'un korunması da budur.</p>
+  </div></section>
+
+  <section class="card" id="fb-sagel"><div class="prose">
+    <h2>6. Aynı sonuç sağ el kuralıyla</h2>
+    <p>Bunun için sargıların çekirdeğe <b>hangi yönde sarıldığını</b> görmek gerekir. <b>Kural:</b> Sağ elinin dört parmağını sargıdaki akımın döndüğü yöne kıvır; başparmağın akının yönünü gösterir.</p>
+    <ol>
+      <li><b>MOSFET iletimde:</b> Primer akımı üst uçtan girip aşağı iner; önden bakınca teller soldan sağa gider. Başparmak yukarıyı gösterir. Akı sol bacakta yukarı çıkar ve halka boyunca saat yönünde döner: sağ bacakta aşağı.</li>
+      <li><b>MOSFET kesimde:</b> Akı aynı yönde ama azalıyor. Lenz'e göre sekonder, sağ bacaktaki aşağı yönlü akıyı korumak ister. Başparmağını aşağı doğrult: önden bakınca parmaklar sağdan sola kıvrılır. Akım alttan girip yukarı ilerler ve <b>üst uçtan çıkar</b>. Sekonder o anda kaynak gibi davrandığı için akımın çıktığı uç artıdır: <b>üst uç artı</b>.</li>
+    </ol>
+  </div>
+    <iframe class="wd" data-w="w-sagel" title="Sağ el kuralı çizimi"></iframe>
+    <div class="prose">
+    <p>Gerçek trafoda sarım yönünü göremezsin; şemadaki <b>noktalar</b>, iki sargıya ayrı ayrı uygulanmış sağ el kuralının kısa yoldan işaretlenmiş halidir. İkisi her zaman aynı sonucu verir.</p>
+    <ol><li>Sağ el kuralı: akımdan <b>akının yönünü</b> bul.</li><li>Lenz: sargı akının <b>değişimine karşı koyar</b>.</li><li>Kuralı tersten uygula: korunmak istenen akıdan <b>sekonder akımının yönünü</b> bul.</li><li>Akımın sargıdan <b>çıktığı uç artıdır</b>.</li></ol>
+    </div>
+  </section>
+
+  <section class="card" id="fb-rol"><div class="prose">
+    <h2>7. Hava aralığının rolü: yön değil, miktar</h2>
+    <p>Sağ el kuralı çiziminde halka bilerek kapalı çizildi, çünkü hava aralığı <b>yönleri değiştirmez</b>:</p>
+    <ul>
+      <li><b>Akının yönü:</b> Akı aralığı aynı yönde geçer, orada dönmez.</li>
+      <li><b>Polariteler:</b> Sağ el kuralı ve Lenz, aralıklı ya da aralıksız çekirdekte aynı sonucu verir.</li>
+      <li><b>Akının artış hızı:</b> Akının değişim hızı = V / N. Primere C1'in gerilimi uygulandığı için akı, aralık olsa da olmasa da aynı hızla artar.</li>
+    </ul>
+    <p>Hava aralığı, <b>aynı akıyı oluşturmak için ne kadar akım gerektiğini</b> değiştirir. Aralık yokken akı çok küçük bir akımda doyum sınırına (≈0,3 T) ulaşır; TNY266'nın akım sınırı (tipik 0,35 A) daha gelmeden çekirdek doyar. 0,24 mm aralıkla akım ≈0,41 A'e ulaştığında akı ancak ≈0,19 T'dir ve TNY266 tam bu anda MOSFET'i kapatır.</p>
+    <p><b>Hava aralığının üç görevi:</b> (1) Akım sınırında çekirdeğin doyumdan uzak kalmasını sağlar. (2) Enerjiyi depolayan yerdir (≈%90). (3) Endüktansı ayarlar, böylece doldurma ve boşaltma 132 kHz'lik çevrime sığar.</p>
+  </div></section>
+
+  <section class="card" id="fb-doyum"><div class="prose">
+    <h2>8. Çekirdeğin doyması ne demek?</h2>
+    <p>Ferritin içinde <b>manyetik bölgeler (domainler)</b> denen milyonlarca minik mıknatıs vardır. Akım yokken rastgele yönlere bakarlar. Sargıdan akım geçince akının yönüne dönerler ve her biri akıya katkı ekler; ferritin akıyı havadan ≈2000 kat daha kolay taşımasının nedeni budur.</p>
+    <p>Akım artmaya devam ettikçe bir noktada <b>minik mıknatısların hepsi dönmüş olur.</b> Bundan sonra ferrit akıya yeni katkı veremez ve neredeyse hava gibi davranır. Buna <b>doyum</b> denir. Benzetme: tamamen ıslanmış bir sünger daha fazla su emmez.</p>
+<pre class="ascii">B (akı yoğunluğu)
+ ▲
+ │            ___________   ← doyum (≈0,3 T)
+ │          /
+ │         /   ← dik bölge: ferrit akıyı kolay taşır
+ │        /
+ │       /
+ └──────/───────────────► sargı akımı</pre>
+    <p><b>Flyback'te neden tehlikeli?</b> Doyumdan önce L yüksektir ve akım düzgün bir rampa ile artar. Doyumdan sonra L çok küçülür; primere hâlâ 325 V uygulandığı için akım bir anda fırlar. Bu MOSFET'i ve trafoyu aşırı ısıtır, en kötü durumda MOSFET'i birkaç mikrosaniyede yakabilir. TNY266'nın akım sınırı bunu bir ölçüde yakalar, ama tepki gecikmesi sırasında akım sınırı aşar.</p>
+    <p><b>Hava aralığı burada:</b> Aralık yokken ferrit ≈46 mA'de doyar. 0,24 mm aralıkla doyum ≈690 mA'e ertelenir; TNY266 akımı ≈0,35–0,41 A'de kestiği için çekirdek her zaman doyumun altında kalır. Ferrit ısındıkça doyum sınırı düşer (100 °C civarında ≈0,25 T'ye inebilir); bu yüzden tasarımcılar güvenlik payı bırakır.</p>
+  </div>
+    <iframe class="wd" data-w="w-doyum" title="Çekirdek doyum dalga şekli çizimi"></iframe>
+    <div class="wd-cap">Dene: “Bu devredeki değerler” (güvenli rampa), “Hava aralığını kapat” (akım fırlıyor), sonra 0,24 mm'de akım sınırını 0,65 A'in üstüne çek (doyuma yakın). Model: tanh B–H eğrisi, doyum 0,30 T, kapatma gecikmesi 150 ns, en uzun iletim %65.</div>
+  </section>
+</main>
+<footer>Kaynak: electronics-lab.com, “Simple SMPS, 85-265VAC Input with Output 12VDC @ 750mA” (şema, parça listesi ve trafo verileri). Sayısal kontroller ve uyarılar bu sayfa için yapılan hesaplardır.</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const COMP={
+ cn2:{t:"CN2 — AC giriş klemensi",s:"Giriş",d:[
+  ["Görev","Şebekenin faz (L) ve nötr (N) uçlarının bağlandığı vidalı klemens."],
+  ["Değer","85–265 V AC: dünyadaki tüm şebekelerde (110 V ve 230 V) çalışan “evrensel giriş”."],
+  ["Not","Devrede ayrı bir sigorta ya da EMI filtresi yok; bu görevleri kısmen R3 ve TNY266'nın frekans titreşimi üstlenir."]]},
+ r3:{t:"R3 — 10 Ω / 3 W seri direnç",s:"Giriş koruması",d:[
+  ["Görev","İlk açılışta boş olan C1'in çektiği ani şarj akımını (inrush) sınırlar. Bir arıza olursa aşırı ısınıp açılarak sigorta gibi devreyi keser."],
+  ["Hesap","En kötü durum: 265 V AC, fiş tam tepe anında takılırsa 375 V / 10 Ω ≈ 37 A. R3 olmasa yalnızca kablo ve kondansatör direnci (≈1–2 Ω) sınırlardı: 150–300 A."],
+  ["37 A çok mu?","Büyük ama çok kısa: zaman sabiti τ = R3 × C1 = 10 Ω × 10 µF = 100 µs, akım ≈0,3 ms içinde söner. W04M köprüsü tek seferlik ≈50 A darbe akımına (8,3 ms) dayanır. R3'ün yuttuğu enerji ½·C·V² ≈ 0,7 J'dür. Diğer anlarda takılırsa tepe akım daha da düşüktür."],
+  ["Bedel","Normal çalışmada da akım taşıdığı için biraz ısınır (verim kaybı). Bu yüzden 3 W'lık, darbeye dayanıklı tip seçilmiş."]]},
+ br1:{t:"BR1 — W04M köprü doğrultmaç",s:"AC → DC",d:[
+  ["Görev","Dört diyot AC'nin iki yarım dalgasını da aynı yöne çevirir (tam dalga doğrultma)."],
+  ["Değer","400 V / 1 A. Tepe gerilim en fazla ≈ 375 V olduğundan 400 V yeterli (küçük bir payla)."],
+  ["Davranış","Diyotlar yalnızca şebeke tepesine yakın kısa anlarda, C1 geriliminin üstüne çıkıldığında iletir. Bu yüzden şebekeden sivri akım darbeleri çekilir."]]},
+ c1:{t:"C1 — 10 µF / 450 V elektrolitik (DC bara)",s:"Depo kondansatörü",d:[
+  ["Görev","Doğrultulmuş gerilimi düzleştirir (120–375 V DC). Ayrıca MOSFET'in her anahtarlamada çektiği 132 kHz'lik akım darbelerini yakından karşılar."],
+  ["Gerilim","450 V > 375 V (265 V AC'nin tepesi): güvenli pay."],
+  ["Dikkat","10 µF bu güç için küçük. Kabaca hesapla tam yükte 50 Hz'de C1 gerilimi ~100 V AC'nin altında çok derin çukurlara iner (aşağıdaki deneme tezgâhında görün). Evrensel girişte genellikle watt başına 2–3 µF önerilir: ≈ 22 µF."]]},
+ c5:{t:"C5 — takılmamış (DNP)",s:"İsteğe bağlı",d:[
+  ["Görev","Kenetleme diyodu D1'e paralel konabilecek küçük kondansatör. Takılırsa kenetleme RCD tipi bir yapıya yaklaşır, sivri tepeleri yumuşatır ve EMI'yi biraz azaltabilir."],
+  ["Bu kartta","Boş bırakılmış (Do Not Populate). Devre onsuz da çalışır."]]},
+ clamp:{t:"D1 P6KE200A + D3 FR106 — kenetleme (clamp) devresi",s:"MOSFET'i koruma",d:[
+  ["Sorun","Trafonun kaçak endüktansındaki enerji sekondere geçemez. MOSFET kapandığı anda drain'de yüzlerce voltluk sivri bir tepe oluşturur."],
+  ["Çözüm","Drain, bara gerilimini aştığında D3 (hızlı diyot) iletir. D1 (200 V TVS) ters yönde kırılarak tepeyi “bara + ≈200…275 V” seviyesine kenetler; enerji D1'de ısıya dönüşür."],
+  ["Hesap","En kötü durumda 375 V + ≈275 V ≈ 650 V < 700 V (TNY266'nın içindeki MOSFET'in dayanımı)."],
+  ["Seçim kuralı","TVS gerilimi, yansıyan gerilimden (VOR ≈ 102 V) büyük olmalı. Yoksa her çevrimde iletir, verim düşer. 200 V > 102 V ✓. D3 hızlı tip olmalı (FR106: hızlı toparlanmalı, 800 V)."]]},
+ tr1:{t:"TR1 — EE16 flyback trafosu",s:"Enerji deposu + izolasyon",d:[
+  ["Görev","Aslında bir “bağlı bobin”: enerjiyi önce çekirdekte depolar, sonra sekondere aktarır. Aynı anda şebeke ile çıkış arasında galvanik izolasyon sağlar."],
+  ["Değerler","Primer 90 tur, 0,2 mm tel, 0,8 mH; sekonder 11 tur, çift tel 0,5 mm."],
+  ["Nokta yönleri","Sargılar ters fazlı bağlıdır. MOSFET iletimdeyken sekonder gerilimi D2'yi ters kutuplar, akım akmaz; enerji çekirdekte birikir. MOSFET kapanınca gerilimler ters döner ve D2 iletir."],
+  ["VOR","Sekonderden primere yansıyan gerilim: (90/11) × (12 + 0,45) ≈ 102 V."]]},
+ c4:{t:"C4 — 1 nF / 1 kV (primer–sekonder arası)",s:"EMI dönüş yolu",d:[
+  ["Görev","Trafonun sargılar arası kapasitesi üzerinden sekondere kaçan yüksek frekanslı ortak mod gürültüsünü kısa yoldan primere geri döndürür. Böylece çıkış kablosundan yayılan EMI azalır (“Y kondansatörü” görevi)."],
+  ["Güvenlik notu","Bu eleman izolasyon bariyerini köprüler. Ticari üründe burada mutlaka Y1/Y2 sınıfı güvenlik kondansatörü kullanılmalı; sıradan 1 kV seramik bu iş için sertifikalı değildir."]]},
+ u1:{t:"U1 — TNY266 (TinySwitch-II)",s:"Beyin + anahtar",d:[
+  ["İçinde","700 V güç MOSFET'i, 132 kHz osilatör, akım sınırı, ısıl koruma, otomatik yeniden başlatma, frekans titreşimi (jitter)."],
+  ["Akım sınırı","Datasheet: 325 / 350 / 375 mA (en az / tipik / en çok). Sınır algılandıktan sonra MOSFET ≈150 ns gecikmeyle kapanır; 325 V'ta akım bu sürede ≈60 mA daha artar, tepe ≈0,41 A olur."],
+  ["Besleme","Ek sargı gerekmez: kendi beslemesini doğrudan Drain (D) pinindeki yüksek gerilimden üretir."],
+  ["ON/OFF kontrolü","Her saat darbesinde EN/UV pinine bakar. Pinden akım çekilmiyorsa o çevrimde MOSFET'i açar; drain akımı iç sınıra ulaşınca kapatır. Optokuplör EN pininden akım çekiyorsa o çevrim atlanır. Klasik PWM'deki gibi döngü kompanzasyonu gerekmez."],
+  ["Koruma","Kısa devre ya da geri besleme kopması gibi bir arızada belirli bir süre EN sinyali gelmezse “auto-restart” moduna geçer: kısa denemeler yapar, aralarında uzun süre durur. Çıkış gücü güvenli seviyede kalır."],
+  ["S pinleri","2, 3, 7 ve 8 numaralı bacaklar. Hem kaynak (toprak) hem soğutma yolu: kartta geniş bakır alana bağlanır. 7–8 doğrudan C1'in − ucuna gider; böylece yüksek frekanslı akım döngüsü (C1+ → trafo → MOSFET → S → C1−) en kısa olur."],
+  ["6 numara","Şemada (orijinaldeki gibi) 7 ve 8 ile birlikte S hattına bağlı çizildi. Ancak gerçek DIP-8B kılıfta 6. bacak yoktur: Drain (5) ile Source (7) arasındaki yüzey mesafesini (creepage) büyütmek için üretici bilerek çıkarmıştır. Bu yüzden şemadaki bağlantı yalnızca sembolik; kartta 6 için delik bulunmaz."]]},
+ c3:{t:"C3 — 100 nF bypass (BP) kondansatörü",s:"U1'in iç beslemesi",d:[
+  ["Görev","TNY266'nın iç devresini besleyen ≈5,8 V'luk dahili gerilimi tutar ve dekuple eder. MOSFET kapalıyken entegre bu kondansatörü drain üzerinden doldurur."],
+  ["Değer","0,1 µF entegre üreticisinin önerdiği değerdir. Açılış süresini ve auto-restart zamanlamasını da etkiler."]]},
+ d2:{t:"D2 — 1N5822 Schottky çıkış diyodu",s:"Sekonder doğrultma",d:[
+  ["Görev","MOSFET kapalıyken sekonderden gelen enerjiyi C2'ye ve yüke iletir. MOSFET açıkken ters kutuplanır ve kapalı kalır."],
+  ["Neden Schottky","İletim düşümü düşüktür (≈0,45 V), yani daha az kayıp. Ters toparlanma yükü olmadığından 132 kHz'de hızlı ve serin çalışır. 3 A anma akımı, darbe akımları için pay bırakır."],
+  ["⚠ Ters gerilim","MOSFET iletimde iken D2'nin gördüğü ters gerilim = Vbara × 11/90 + 12 V. 230 V AC'de ≈ 52 V, 265 V'ta ≈ 58 V. 1N5822 ve 1N5819 ise yalnızca 40 V'luk. Yüksek şebekede pay yok; 60–100 V'luk bir Schottky (ör. SB3100/SR3100) daha güvenli olur."]]},
+ c2:{t:"C2 — 470 µF / 25 V çıkış kondansatörü",s:"Çıkış filtresi",d:[
+  ["Görev","D2'den gelen üçgen biçimli darbe akımını düzleştirir. MOSFET'in açık olduğu ve atlanan çevrimlerde yükü tek başına besler."],
+  ["Seçim","25 V > 12 V. Düşük ESR'li olması dalgalanmayı ve ısınmayı azaltır. ON/OFF kontrolde çıkış dalgalanması doğrudan bu kondansatörün büyüklüğüne bağlıdır."]]},
+ fb:{t:"R1 1 kΩ + ZD1 12 V — gerilim algılama",s:"Geri besleme (sekonder)",d:[
+  ["Görev","Çıkış gerilimini ölçen basit referans. Çıkış ≈ Vzener + V(LED) değerini aştığında zenerden, R1'den ve optokuplör LED'inden akım akar."],
+  ["R1","LED akımını sınırlar ve geri beslemenin hassasiyetini belirler."],
+  ["Çıkış değeri","Zener, düşük akımda etiketinden biraz düşük gerilim verir. Çıkış pratikte ≈ 12–13 V civarına oturur. Daha hassas regülasyon için TL431 tercih edilir."]]},
+ u2:{t:"U2 — PC817 optokuplör",s:"İzoleli geri besleme",d:[
+  ["Görev","Çıkış bilgisini ışıkla, elektriksel bağlantı kurmadan primere taşır ve izolasyonu korur."],
+  ["Nasıl","LED yanınca fototransistör iletir ve TNY266'nın EN/UV pininden akım çeker. TNY266 da sonraki anahtarlama çevrimlerini atlar."],
+  ["Sonuç","Çıkış yükselirse daha çok çevrim atlanır, düşerse daha az. Gerilim böylece sabit tutulur."]]},
+ led:{t:"R2 2,2 kΩ + D4 LED — çıkış göstergesi",s:"Gösterge + küçük ön yük",d:[
+  ["Görev","Çıkışta gerilim varken yanar."],
+  ["Akım","(12 − 2) V / 2,2 kΩ ≈ 4,5 mA."],
+  ["Ek fayda","Yük tamamen kalksa bile küçük bir sabit yük (preload) oluşturur, çıkışın boşta kararlı kalmasına yardım eder."]]},
+ cn1:{t:"CN1 — DC çıkış klemensi",s:"Çıkış",d:[
+  ["Görev","+12 V ve GND çıkışı. Bu uçlar şebekeden trafo ve optokuplör sayesinde izole edilmiştir."],
+  ["Sitedeki değer","750 mA × 12 V ≈ 9 W."],["⚠ Hesap","TNY266'nın akım sınırı tipik 350 mA (datasheet). 0,8 mH primerle bir çevrimde en fazla ≈ ½·L·I² ≈ 67 µJ aktarılır; her çevrim kullanılsa bile çıkış ≈7 W (≈0,57 A, 230 V) ve düşük şebekede ≈0,45 A ile sınırlı. Datasheet de TNY266 için 85–265 V girişte kapalı adaptörde 6 W, açık kartta 9,5 W veriyor. 750 mA için primer endüktansının ≈1,5 mH olması gerekir."]]}
+};
+
+const STEPS=[
+ {t:"1. Şebeke girişi (CN2)",c:["cn2"],f:["ac"],b:`<p><span class="tag t-prim">Primer</span>Şebeke gerilimi CN2'den girer. 85–265 V AC aralığı, tepe değer olarak <b>120–375 V</b> demektir (V<sub>tepe</sub> = √2 × V<sub>etkin</sub>).</p><p>Turuncu akış: AC akım köprüden geçip C1'i doldurur ve geri döner.</p>`},
+ {t:"2. Ani akım sınırlama (R3)",c:["r3"],f:["ac"],b:`<p>Fiş takıldığı an C1 boştur ve kısa devre gibi davranır. Seri bağlı <b>R3 (10 Ω)</b> bu ani şarj akımını sınırlar. Arıza durumunda yanıp açılarak <b>sigorta</b> görevi de görür.</p>`},
+ {t:"3. Doğrultma (BR1)",c:["br1"],f:["ac"],b:`<p><b>W04M</b> köprüsü AC'yi tam dalga doğrultur. Pozitif ve negatif yarım dalgaların ikisi de “+” ucundan çıkar.</p><p>Diyotlar yalnızca şebeke tepesine yakın anlarda iletir. Bu nedenle şebekeden sivri akım darbeleri çekilir; düşük güçlü adaptörlerde bu kabul edilir.</p>`},
+ {t:"4. DC bara (C1)",c:["c1"],f:[],b:`<p><b>C1 (10 µF / 450 V)</b> tepe gerilimi tutar ve devrenin geri kalanı için 120–375 V'luk bir DC bara oluşturur. 100 Hz'lik dalgalanma bu kondansatörün büyüklüğüne bağlıdır.</p><div class="warn">Bu değer 9 W için küçük: düşük şebekede tam yükte bara çok çöker. Deneme tezgâhında 85–100 V'u deneyin.</div>`},
+ {t:"5. Kontrol entegresi (U1 TNY266 + C3)",c:["u1","c3"],f:[],b:`<p>Devrenin beyni ve anahtarı tek pakette. <b>TNY266</b> içinde 700 V MOSFET, 132 kHz saat, akım sınırı ve korumalar var.</p><p>Ek besleme sargısı gerekmez: entegre kendini <b>drain pininden</b> besler ve bu enerjiyi BP pinindeki <b>C3 (100 nF)</b>'te tutar.</p>`},
+ {t:"6. MOSFET iletimde → enerji depolama",c:["u1","tr1"],f:["on"],b:`<p><span class="tag t-prim">Primer</span>Saat darbesi gelince MOSFET kapanır (iletir). Bara gerilimi primer sargıya uygulanır ve akım <b>doğrusal olarak artar</b>: di/dt = V<sub>bara</sub>/L<sub>p</sub>.</p><p>Bu sırada sekonder gerilimi ters yöndedir: <b>D2 kapalı</b>, sekonderden akım akmaz. Enerji (½·L·I²) çekirdeğin hava aralığında birikir. Yükü bu aralıkta C2 besler.</p><p>Akım iç sınıra ulaşınca TNY266 MOSFET'i kapatır.</p>`},
+ {t:"7. Kapanma anı → kenetleme (D3 + D1)",c:["clamp","c5"],f:["clamp"],b:`<p>MOSFET kapanır kapanmaz trafonun <b>kaçak endüktansındaki</b> enerji sekondere geçemez ve drain'de sivri bir tepe oluşturmaya çalışır.</p><p>Drain baranın üstüne çıkınca <b>D3</b> iletir, <b>D1 (200 V TVS)</b> kırılır. Tepe “bara + ≈200–275 V”ta tutulur ve MOSFET'in 700 V sınırı aşılmaz. Kırmızı akış bu kısa süreli akımı gösterir.</p>`},
+ {t:"8. MOSFET kesimde → enerji aktarımı (D2)",c:["tr1","d2"],f:["off"],b:`<p><span class="tag t-sec">Sekonder</span>Çekirdekteki manyetik alan akımı sürdürmek ister. Sargı gerilimleri ters döner, <b>D2 iletir</b> ve depolanan enerji C2'ye ve yüke boşalır. Sekonder akımı tepe değerden sıfıra doğru azalır.</p><p>Bu sırada sekonderdeki ≈12,45 V, primere <b>VOR ≈ 102 V</b> olarak yansır. Drain'de V<sub>bara</sub> + VOR görülür.</p>`},
+ {t:"9. Çıkış filtresi (C2)",c:["c2"],f:["off"],b:`<p><b>C2 (470 µF)</b> darbeli gelen akımı düzleştirir ve MOSFET'in iletimde olduğu ya da hiç anahtarlama olmadığı anlarda yükü tek başına besler.</p>`},
+ {t:"10. Geri besleme (R1 + ZD1 + U2)",c:["fb","u2"],f:["fb"],b:`<p>Çıkış ≈ V<sub>zener</sub> + V<sub>LED</sub> değerini aşınca zener iletime geçer. Akım <b>R1 → ZD1 → PC817 LED'i</b> üzerinden akar.</p><p>LED'in ışığı izolasyon bariyerini aşar ve fototransistörü iletime sokar. Transistör de <b>TNY266'nın EN/UV pininden</b> akım çeker. Mor akış bu yolu gösterir.</p>`},
+ {t:"11. ON/OFF kontrol: çevrim atlama",c:["u1","u2","c2"],f:["fb","skip"],b:`<p>EN/UV pininden akım çekildiği sürece TNY266 <b>bir sonraki çevrimi atlar</b>: MOSFET hiç açılmaz. Bu sırada yükü C2 besler (gri akış).</p><p>Çıkış biraz düşünce LED söner ve çevrimler yeniden başlar. Yük hafifken çevrimlerin çoğu atlanır, ağırken çoğu kullanılır. Klasik PWM'deki gibi darbe genişliği değil, <b>darbe sayısı</b> ayarlanır. Deneme tezgâhında yük kaydırıcısıyla görün.</p>`},
+ {t:"12. EMI dönüş yolu (C4)",c:["c4"],f:[],b:`<p><b>C4</b>, sargılar arası kapasite üzerinden sekondere kaçan yüksek frekanslı gürültüyü primere geri döndürür. Ayrıca TNY266'nın <b>frekans titreşimi (jitter)</b> gürültü enerjisini geniş banda yayar (≈10 dB azalma). Bu ikisi sayesinde büyük bir EMI filtresine gerek kalmaz.</p><div class="warn">Güvenlik: Bu kondansatör izolasyonu köprülediği için gerçek üründe Y-sınıfı olmalıdır.</div>`},
+ {t:"13. Gösterge ve çıkış (R2 + D4, CN1)",c:["led","cn1"],f:["off"],b:`<p><b>D4 LED</b>'i R2 üzerinden ≈4,5 mA ile yanar. Aynı zamanda küçük bir ön yük oluşturur. Regüleli ve izoleli <b>12 V</b>, CN1'den alınır.</p><div class="info">Özet zincir: AC → R3 → BR1 → C1 (DC bara) → TNY266 anahtarlar → TR1 (depola/aktar) → D2 → C2 → çıkış; çıkış → ZD1 → PC817 → EN/UV ile döngü kapanır.</div>`}
+];
+
+const DET=[
+/* 1 CN2 */ `<ul>
+<li><b>Gerilim:</b> 85–265 V etkin değer, <b>120–375 V tepe</b> demektir (×√2). 50 Hz'te gerilim saniyede 100 kez tepe yapar; köprü yalnızca bu tepelerde iletir.</li>
+<li><b>Eksik olanlar:</b> Kartta sigorta, X kondansatörü (faz–nötr arası parazit kondansatörü) ve ortak mod bobini yok. Bir üründe bunlar normalde bulunur.</li>
+<li><b>Dikkat:</b> CN2'den TNY266'ya kadar her yer şebeke potansiyelinde. Kart fişteyken primer tarafına dokunulmaz.</li></ul>`,
+/* 2 R3 */ `<ul>
+<li><b>Açılış akımı:</b> En kötü durumda (265 V, tam tepe anında takılırsa) 375 / 10 ≈ <b>37 A</b>. Akım τ = 10 Ω × 10 µF = <b>100 µs</b> sürede söner. W04M'nin dayanabildiği tek seferlik darbe akımı ≈50 A.</li>
+<li><b>Sigorta görevi:</b> Bir arızada (örneğin MOSFET kısa devre olursa) R3 sürekli aşırı akım taşır, ısınır ve açılır.</li>
+<li><b>Bedeli:</b> Normal çalışmada da akım taşıdığı için kabaca birkaç yüz mW ile 1 W arası ısı üretir; düşük şebekede daha fazla (tahmin).</li></ul>`,
+/* 3 BR1 */ `<ul>
+<li><b>Hangi diyotlar:</b> Pozitif yarım dalgada iki diyot, negatif yarım dalgada diğer iki diyot iletir. İki diyot üzerinde toplam ≈2 V düşer.</li>
+<li><b>Akım şekli:</b> Diyotlar yalnızca şebeke tepesine yakın kısa anlarda (yarım dalga başına 1–2 ms) iletir. Akım kısa ve sivri darbeler halinde çekilir; güç faktörü bu yüzden düşüktür (≈0,5).</li>
+<li><b>Gerilim payı:</b> Kapalı bir diyot en fazla 375 V görür. 400 V'luk W04M için bu pay küçük (%6); şebeke sıçramalarına karşı 600 V'luk W06M daha rahat olur.</li></ul>`,
+/* 4 C1 */ `<ul>
+<li><b>230 V'ta (≈9 W giriş):</b> Tepe 325 V'tan vadi ≈<b>300 V</b>'a iner. Sorun yok.</li>
+<li><b>85 V'ta:</b> Tepe yalnızca 120 V. ≈6 W girişte bile vadi ≈<b>65 V</b>'a kadar düşer. Bu devrenin düşük şebekede zorlanmasının bir nedeni bu.</li>
+<li><b>Depolanan enerji:</b> ½·C·V² ≈ <b>0,5 J</b> (325 V'ta). Fişi çektikten sonra C1 bir süre yüklü kalabilir; ölçmeden dokunulmamalı.</li></ul>`,
+/* 5 U1+C3 */ `<ul>
+<li><b>Açılış:</b> Fiş takılınca TNY266, drain pininden C3'ü (0,1 µF) ≈3–4,6 mA ile doldurur. BP gerilimi <b>5,85 V</b>'a ulaşınca (≈0,15 ms) anahtarlama başlar.</li>
+<li><b>Çalışırken:</b> MOSFET kapalıyken C3'ü yine drain üzerinden doldurur. Entegrenin kendi tüketimi ≈0,27 mA × 325 V ≈ <b>0,09 W</b>.</li>
+<li><b>Koruma:</b> Isıl koruma <b>135 °C</b>'de MOSFET'i durdurur, entegre 70 °C soğuyunca yeniden başlar. EN/UV pinine direnç bağlanmadığı için düşük gerilim algılama kapalı.</li>
+<li><b>Saat:</b> 132 kHz ± 4 kHz titreşimli (jitter). En uzun iletim süresi çevrimin <b>%65</b>'i.</li></ul>`,
+/* 6 ON */ `<ul>
+<li><b>Akım rampası:</b> di/dt = V/L: 325 V / 0,8 mH ≈ <b>0,41 A/µs</b>.</li>
+<li><b>Kapanma:</b> Akım 0,35 A sınırına ulaşınca entegre 150 ns içinde MOSFET'i kapatır; tepe akım ≈ <b>0,41 A</b>. İletim süresi 230 V'ta ≈ <b>1,0 µs</b>, 85 V'ta ≈ <b>2,5 µs</b>.</li>
+<li><b>Öndeki sivri tepe:</b> MOSFET açıldığı anda kondansatörlerin boşalmasından kısa bir akım sivrisi oluşur. Entegre bunu akım sınırı sanmasın diye ilk <b>215 ns</b> akımı ölçmez (leading edge blanking).</li>
+<li><b>Enerji:</b> ½·L·I² ≈ <b>67 µJ</b> çekirdekte (çoğu hava aralığında) birikir. Sekonderde D2 ters kutuplu, akım yok.</li></ul>`,
+/* 7 clamp */ `<ul>
+<li><b>Kaçak endüktans:</b> Genelde primerin %1–3'ü kadardır (≈10–25 µH, tahmin). Bu enerji sekondere geçemez.</li>
+<li><b>Kenetleme:</b> Drain baranın üstüne çıkınca D3 iletir, D1 (200 V TVS) kırılır. Tepe baranın ≈200–275 V üstünde tutulur. 265 V AC'de en kötü durum ≈ 375 + 275 = <b>650 V &lt; 700 V</b>.</li>
+<li><b>Kayıp:</b> Her çevrimde ≈ ½·20 µH·(0,41 A)² ≈ 1,7 µJ D1'de ısıya döner; her çevrim kullanılırsa ≈<b>0,2 W</b>.</li></ul>`,
+/* 8 OFF */ `<ul>
+<li><b>Akım:</b> Amper × tur korunduğu için sekonder akımı 0,41 × 90/11 ≈ <b>3,35 A</b> ile başlar ve ≈ <b>3,2 µs</b>'de sıfıra iner.</li>
+<li><b>Yansıyan gerilim:</b> VOR ≈ <b>102 V</b>. Drain bu sırada bara + 102 V görür.</li>
+<li><b>⚠ D2 ters gerilimi:</b> MOSFET iletimdeyken D2 325 × 11/90 + 12 ≈ <b>52 V</b> görür; 1N5822'nin 40 V'luk sınırını aşar. 60–100 V'luk bir Schottky gerekir.</li></ul>`,
+/* 9 C2 */ `<ul>
+<li><b>Dalgalanma akımı:</b> D2'den gelen üçgen darbelerin etkin değeri ≈1,2 A; bunun ≈<b>1,1 A</b>'i kondansatörün içinden geçer. Sıradan bir 470 µF genelde 0,5–0,8 A'e dayanır; düşük iç dirençli (low-ESR) tip gerekir (tahmin).</li>
+<li><b>Gerilim dalgalanması:</b> Her darbe C2'ye ≈5 µC getirir (≈11 mV). Ama 3,35 A'lik tepe akım kondansatörün iç direncinden (≈0,1 Ω) geçerken <b>≈0,3 V'luk sivri tepeler</b> oluşturur; dalgalanmanın çoğu buradan gelir.</li>
+<li><b>İyileştirme:</b> Çıkışa küçük bir LC filtre eklenebilir; bu kartta yok.</li></ul>`,
+/* 10 FB */ `<ul>
+<li><b>Eşik:</b> TNY266, EN/UV pininden <b>240 µA</b>'den fazla akım çekilirse o çevrimi atlar.</li>
+<li><b>LED akımı:</b> PC817'nin akım kazancı (CTR) %50–600 arasında değişir; LED'den yalnızca ≈0,05–0,5 mA geçmesi yeter.</li>
+<li><b>Çıkış gerilimi:</b> ≈ V<sub>zener</sub> + V<sub>LED</sub> (≈1,0 V) + I·R1 (≈0,1–0,5 V). 1N4742A'nın 12 V'u 21 mA'de tanımlıdır, düşük akımda biraz daha düşük verir. Çıkış pratikte ≈<b>12,5–13 V</b>; zener toleransı (±%5) yüzünden karttan karta değişir.</li></ul>`,
+/* 11 skip */ `<ul>
+<li><b>Kural:</b> Her saat darbesinde EN pininden 240 µA'den fazla akım çekiliyorsa çevrim atlanır, çekilmiyorsa MOSFET açılır.</li>
+<li><b>Hafif yükte:</b> Entegre akım sınırını kademeli düşürür; trafodan vızıltı duyulması önlenir.</li>
+<li><b>Arıza:</b> Çıkış kısa devre olur ya da optokuplör koparsa geri besleme gelmez; entegre auto-restart moduna geçer: kısa denemeler, aralarında uzun bekleme.</li>
+<li><b>Yan etki:</b> Çevrimler gruplar halinde atlandığı için çıkışta düşük frekanslı küçük bir dalgalanma oluşur.</li></ul>`,
+/* 12 C4 */ `<ul>
+<li><b>Gürültünün kaynağı:</b> Drain her çevrimde birkaç on nanosaniyede yüzlerce volt değişir; sargılar arasındaki küçük kapasiteden (onlarca pF) sekondere akım sızar.</li>
+<li><b>C4:</b> Bu akımın kısa yoldan primere dönmesini sağlar. 230 V / 50 Hz'te üzerinden ≈ 2π·50·1 nF·230 ≈ <b>72 µA</b> kaçar; miktar kabul edilebilir ama Y sınıfı kondansatör şart.</li>
+<li><b>Titreşim:</b> Frekansın ±4 kHz oynaması gürültüyü geniş banda yayar, tepeleri ≈10 dB düşürür.</li>
+<li><b>Sonuç:</b> X kondansatörü ve ortak mod bobini olmadığı için kart iletilen parazit testlerini muhtemelen geçemez.</li></ul>`,
+/* 13 LED+CN1 */ `<ul>
+<li><b>LED:</b> D4 ≈4,5 mA ile yanar (≈54 mW) ve küçük bir ön yük oluşturur.</li>
+<li><b>Çıkış:</b> CN1'den izole ≈12,5–13 V alınır.</li>
+<li><b>⚠ Verilebilecek akım:</b> Datasheet akım sınırıyla (tipik 350 mA) bir çevrimde ≈67 µJ aktarılır; her çevrim kullanılsa bile çıkış 230 V'ta ≈<b>0,57 A</b>, 85 V'ta ≈<b>0,45 A</b> civarında sınırlanır. Sitedeki 750 mA için primer endüktansının ≈1,5 mH olması gerekir. Deneme tezgâhında “Bu girişte en fazla çıkış” kartına bakın.</li></ul>`
+];
+
+const chainItems=[["CN2","cn2"],["R3","r3"],["BR1","br1"],["C1","c1"],["U1","u1"],["TR1","tr1"],["D1/D3","clamp"],["D2","d2"],["C2","c2"],["ZD1/U2","fb"],["CN1","cn1"]];
+$("#chain").innerHTML=chainItems.map(([n,id],i)=>`<span data-id="${id}">${n}</span>${i<chainItems.length-1?"<em>→</em>":""}`).join("");
+$("#chain").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.id;if(id){showComp(id);hl([id]);}});
+
+function hl(ids){document.querySelectorAll("#sch .comp").forEach(g=>g.classList.toggle("hl",ids.includes(g.dataset.id)));}
+function flows(ids){["on","off","clamp","fb","skip","ac"].forEach(k=>$("#f-"+k).classList.toggle("show",ids.includes(k)));}
+function showComp(id){const c=COMP[id];if(!c)return;
+ $("#compBox").innerHTML=`<h3>${c.t}</h3><div class="sub">${c.s}</div><dl>${c.d.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;}
+
+let cur=0,timer=null;
+$("#dots").innerHTML=STEPS.map((s,i)=>`<span data-i="${i}">${i+1}</span>`).join("");
+function go(i){cur=(i+STEPS.length)%STEPS.length;const s=STEPS[cur];
+ $("#stepTitle").textContent=s.t;$("#stepBody").innerHTML=s.b+(DET[cur]?`<details class="det" open><summary>Ayrıntılar ve sayılar</summary>${DET[cur]}</details>`:"");hl(s.c);flows(s.f);showComp(s.c[0]);
+ document.querySelectorAll("#dots span").forEach((d,j)=>{d.className=j===cur?"act":(j<cur?"done":"");});}
+$("#dots").addEventListener("click",e=>{if(e.target.dataset.i){stop();go(+e.target.dataset.i);}});
+$("#prev").onclick=()=>{stop();go(cur-1)};$("#next").onclick=()=>{stop();go(cur+1)};
+function stop(){if(timer){clearInterval(timer);timer=null;$("#play").textContent="▶ Otomatik";}}
+$("#play").onclick=()=>{if(timer){stop();return;}$("#play").textContent="⏸ Durdur";timer=setInterval(()=>go(cur+1),6500);};
+document.querySelectorAll("#sch .comp").forEach(g=>g.addEventListener("click",()=>{stop();hl([g.dataset.id]);flows([]);showComp(g.dataset.id);}));
+go(0);
+
+/* ---------- deneme tezgâhı ---------- */
+/* TNY266 datasheet: I_LIMIT tipik 350 mA, akım sınırı gecikmesi t_ILD 150 ns, DCmax %65 */
+const Lp=0.8e-3,Np=90,Ns=11,Vo=12,Vf=0.45,fsw=132e3,T=1/fsw,ILIM=0.35,tILD=150e-9,DMAX=0.65,eta=0.8,C1=10e-6,tdis=0.008;
+let Ipk=0.41;
+function ipkAt(v){const i=ILIM+v/Lp*tILD;return Math.min(i,v*DMAX*T/Lp);}
+function calc(){
+ const vac=+$("#vac").value,io=+$("#io").value/1000;
+ $("#vacV").textContent=vac+" V AC";$("#ioV").textContent=(io*1000).toFixed(0)+" mA";
+ const vpk=Math.SQRT2*vac-1.6, vor=(Np/Ns)*(Vo+Vf);
+ const pin=(io*(Vo+Vf)+0.055)/eta;
+ const v2=vpk*vpk-2*pin*tdis/C1, vmin=v2>0?Math.sqrt(v2):0;
+ const vds=vpk+vor, vclamp=vpk+275, vr=vpk*Ns/Np+Vo;
+ const vavg=(vpk+vmin)/2;
+ Ipk=ipkAt(vpk);
+ const pmaxIn=0.5*Lp*Math.pow(ipkAt(Math.max(vavg,1)),2)*fsw;
+ const ioMax=pmaxIn*eta/(Vo+Vf)*1000;
+ const need=pin/pmaxIn, frac=Math.min(1,need);
+ const ro=[
+  ["Bu girişte en fazla çıkış","≈ "+ioMax.toFixed(0)+" mA",need>1?"bad":"ok"],
+  ["Tepe primer akımı (sınır + gecikme)",(Ipk*1000).toFixed(0)+" mA",""],
+  ["C1 tepe gerilimi",vpk.toFixed(0)+" V",""],
+  ["C1 en düşük (vadi)",vmin<1?"çöküyor!":vmin.toFixed(0)+" V",vmin<90?"bad":"ok"],
+  ["Yansıyan gerilim VOR",vor.toFixed(0)+" V",""],
+  ["Drain: bara + VOR",vds.toFixed(0)+" V",""],
+  ["Drain kenetli tepe (en kötü)","≈ "+vclamp.toFixed(0)+" V / 700",vclamp>700?"bad":"ok"],
+  ["D2 ters gerilimi",vr.toFixed(0)+" V / 40 V",vr>40?"bad":"ok"],
+  ["Aktif çevrim oranı",need>1?"%100 — yetmiyor!":"%"+(frac*100).toFixed(0),need>1?"bad":""],
+  ["Giriş gücü (≈%80 verim)",pin.toFixed(1)+" W",""]];
+ $("#ro").innerHTML=ro.map(([k,v,c])=>`<div class="ro ${c}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+ draw(vpk,vor,frac);
+}
+function draw(vdc,vor,frac){
+ const N=18,W=900,x0=60,x1=W-12,dx=(x1-x0)/N;
+ const tr=[{n:"V_DS (drain)",y0:105,h:85,max:720,col:"var(--on)"},{n:"I primer",y0:200,h:55,max:0.5,col:"var(--clamp)"},{n:"I sekonder (D2)",y0:290,h:55,max:Ipk*Np/Ns*1.05,col:"var(--off)"}];
+ let acc=0.5,en=[];for(let i=0;i<N;i++){acc+=frac;if(acc>=1){acc-=1;en.push(1)}else en.push(0);}
+ const ton=Math.min(Lp*Ipk/vdc,0.65*T), trs=Math.min(Lp*Ipk/vor,T-ton-0.05*T);
+ let p=[[],[],[]];
+ const X=t=>x0+t/T*dx;
+ for(let i=0;i<N;i++){const t0=i*T;
+  if(!en[i]){p[0].push([t0,vdc],[t0+T,vdc]);p[1].push([t0,0],[t0+T,0]);p[2].push([t0,0],[t0+T,0]);continue;}
+  const a=t0+ton,b=a+trs;
+  p[0].push([t0,vdc],[t0,2],[a,2],[a,Math.min(vdc+240,vdc+vor+260)],[a+0.03*T,vdc+vor],[b,vdc+vor]);
+  for(let k=1;k<=12;k++){const tt=b+k*(t0+T-b)/12;p[0].push([tt,vdc+vor*Math.cos(k*1.3)*Math.exp(-k/3)]);}
+  p[1].push([t0,0],[t0,0],[a,Ipk],[a,0],[t0+T,0]);
+  const isp=Ipk*Np/Ns;p[2].push([t0,0],[a,0],[a,isp],[b,0],[t0+T,0]);
+ }
+ let s=`<rect x="0" y="0" width="${W}" height="330" fill="none"/>`;
+ for(let i=0;i<N;i++){const xx=x0+i*dx;s+=`<rect x="${xx}" y="8" width="${dx}" height="10" rx="2" fill="${en[i]?"var(--accent)":"#dee2e6"}" opacity="${en[i]?0.85:1}"/>`;}
+ s+=`<text x="4" y="17" font-size="11" fill="var(--muted)">çevrim</text>`;
+ tr.forEach((r,k)=>{
+  s+=`<line x1="${x0}" x2="${x1}" y1="${r.y0}" y2="${r.y0}" stroke="#ced4da"/>`;
+  s+=`<text x="4" y="${r.y0-r.h+10}" font-size="11" fill="${r.col}" font-weight="700">${r.n}</text>`;
+  const pts=p[k].map(([t,v])=>`${X(t).toFixed(1)},${(r.y0-Math.max(-0.1*r.max,v)/r.max*r.h).toFixed(1)}`).join(" ");
+  s+=`<polyline points="${pts}" fill="none" stroke="${r.col}" stroke-width="1.6" stroke-linejoin="round"/>`;
+ });
+ const yv=v=>105-v/720*85;
+ [[700,"700 V sınır"],[vdc,"bara"]].forEach(([v,l])=>{s+=`<line x1="${x0}" x2="${x1}" y1="${yv(v)}" y2="${yv(v)}" stroke="${v===700?"var(--clamp)":"#adb5bd"}" stroke-dasharray="4 4"/><text x="${x1-2}" y="${yv(v)-3}" font-size="10" text-anchor="end" fill="var(--muted)">${l}</text>`;});
+ s+=`<text x="${x0}" y="326" font-size="11" fill="var(--muted)">Her kutu bir 132 kHz çevrimi (≈7,6 µs). Turuncu: MOSFET açıldı · Gri: çevrim atlandı (EN/UV aktif)</text>`;
+ $("#wave").innerHTML=s;
+}
+$("#vac").oninput=calc;$("#io").oninput=calc;calc();
+</script>
+
+<!-- ============ Etkileşimli çizimler (her biri kendi çerçevesinde çalışır) ============ -->
+<template id="w-iki">
+<style>
+@media (prefers-reduced-motion: no-preference){.fl{stroke-dasharray:8 10;animation:mv .8s linear infinite}}
+@keyframes mv{to{stroke-dashoffset:-18}}
+.fl{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s}
+.fl.on{opacity:.9}
+.wr{fill:none;stroke:var(--text-secondary);stroke-width:1.5;stroke-linejoin:round}
+</style>
+<svg width="100%" viewBox="0 0 680 330" role="img">
+<title>Flyback trafosu çalışma adımları</title>
+<path class="wr" d="M80,110 V60 H250 V90"/>
+<path class="wr" d="M250,90 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25 a12.5,12.5 0 0 1 0,25"/>
+<path class="wr" d="M250,190 V250 H190 M150,250 H80 V170"/>
+<circle cx="150" cy="250" r="4" fill="var(--text-secondary)"/><circle cx="190" cy="250" r="4" fill="var(--text-secondary)"/>
+<line id="sw" x1="150" y1="250" x2="186" y2="250" stroke="var(--text-primary)" stroke-width="3" stroke-linecap="round"/>
+<text class="ts" x="170" y="280" text-anchor="middle">MOSFET (anahtar)</text>
+<g class="c-gray"><rect x="35" y="110" width="90" height="60" rx="6" stroke-width="0.5"/>
+<text class="th" x="80" y="133" text-anchor="middle" dominant-baseline="central">C1</text>
+<text class="ts" x="80" y="152" text-anchor="middle" dominant-baseline="central">DC bara</text></g>
+<rect id="core" x="284" y="80" width="20" height="120" fill="#EF9F27" opacity="0"/>
+<line x1="286" y1="76" x2="286" y2="204" stroke="var(--text-primary)" stroke-width="2"/>
+<line x1="302" y1="76" x2="302" y2="204" stroke="var(--text-primary)" stroke-width="2"/>
+<circle cx="238" cy="96" r="3.5" fill="var(--text-primary)"/><circle cx="350" cy="184" r="3.5" fill="var(--text-primary)"/>
+<text class="ts" x="226" y="80" text-anchor="end">primer</text>
+<text class="ts" x="362" y="80">sekonder</text>
+<path class="wr" d="M338,90 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25 a12.5,12.5 0 0 0 0,25"/>
+<path class="wr" d="M338,90 V60 H430 M447,60 H605 V110 M605,180 V250 H338 V190"/>
+<g id="dio"><path d="M430,50 L430,70 L446,60 Z" fill="var(--text-primary)"/><line x1="447" y1="50" x2="447" y2="70" stroke="var(--text-primary)" stroke-width="2"/></g>
+<text class="ts" x="438" y="38" text-anchor="middle" id="dtxt">D2</text>
+<g class="c-gray"><rect x="560" y="110" width="90" height="70" rx="6" stroke-width="0.5"/>
+<text class="th" x="605" y="136" text-anchor="middle" dominant-baseline="central">C2 + yük</text>
+<text class="ts" x="605" y="156" text-anchor="middle" dominant-baseline="central">12 V</text></g>
+<path id="fp" class="fl" stroke="#378ADD" d="M80,110 V60 H250 V190 V250 H80 V170"/>
+<path id="fs" class="fl" stroke="#1D9E75" d="M338,190 V60 H605 V110 M605,180 V250 H338 V190"/>
+<rect x="234" y="292" width="120" height="12" rx="3" fill="none" stroke="var(--text-secondary)" stroke-width="0.5"/>
+<rect id="bar" x="234" y="292" width="0" height="12" rx="3" fill="#EF9F27"/>
+<text class="ts" x="364" y="302">çekirdekteki enerji</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+<button id="b1">1. MOSFET iletimde</button>
+<button id="b2">2. MOSFET kesimde</button>
+<button id="b3">Otomatik döngü</button>
+</div>
+<p id="st" style="font-size:14px;color:var(--text-secondary);margin:4px 0 0;min-height:48px"></p>
+<script>
+let ph='on',E=0,auto=true,last=performance.now();
+const T={on:'MOSFET iletimde: C1 primere bağlanır, primer akımı artar (mavi). Sekonderdeki gerilim D2 yi ters kutuplar, sekonderden akım akmaz. Enerji çekirdekte birikir (turuncu).',
+off:'MOSFET kesimde: primer akımı birden kesilir. Çekirdek enerjiyi bırakmak ister, sargı gerilimleri ters döner, D2 iletir. Enerji sekonderden C2 ye ve yüke akar (yeşil).'};
+function set(p){ph=p;const on=p==='on';
+document.getElementById('sw').setAttribute('x2',on?186:180);document.getElementById('sw').setAttribute('y2',on?250:226);
+document.getElementById('fp').classList.toggle('on',on);
+document.getElementById('dio').style.opacity=on?.35:1;
+document.getElementById('dtxt').textContent=on?'D2 kapalı (ters kutuplu)':'D2 iletimde';
+document.getElementById('st').textContent=T[p];}
+function setFs(){document.getElementById('fs').classList.toggle('on',ph==='off'&&E>0.02);}
+function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+if(ph==='on'){E=Math.min(1,E+dt/1.6);if(auto&&E>=1)set('off');}
+else{E=Math.max(0,E-dt/1.6);if(auto&&E<=0)set('on');}
+document.getElementById('bar').setAttribute('width',(120*E).toFixed(1));
+document.getElementById('core').setAttribute('opacity',(0.85*E).toFixed(2));
+setFs();requestAnimationFrame(tick);}
+document.getElementById('b1').onclick=()=>{auto=false;set('on')};
+document.getElementById('b2').onclick=()=>{auto=false;set('off')};
+document.getElementById('b3').onclick=()=>{auto=true};
+set('on');requestAnimationFrame(tick);
+</script>
+</template>
+
+<template id="w-hava">
+<style>
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.mc{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+.mc .k{font-size:13px;color:var(--text-secondary)}
+.mc .v{font-size:22px;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.row label{font-size:14px;color:var(--text-secondary);min-width:120px}
+.row span{font-size:14px;font-weight:500;min-width:70px;text-align:right}
+</style>
+<svg width="100%" viewBox="0 0 680 290" role="img">
+<title>Hava aralıklı çekirdek</title>
+<g id="core">
+<rect x="150" y="40" width="260" height="36" rx="3" class="cr"/>
+<rect x="150" y="204" width="260" height="36" rx="3" class="cr"/>
+<rect x="150" y="76" width="36" height="128" class="cr"/>
+<rect id="ru" x="374" y="76" width="36" height="60" class="cr"/>
+<rect id="rl" x="374" y="144" width="36" height="60" class="cr"/>
+</g>
+<rect id="gap" x="374" y="136" width="36" height="8" fill="#EF9F27" opacity=".3"/>
+<g stroke="#378ADD" stroke-width="2" fill="none">
+<path d="M140,96 H196"/><path d="M140,108 H196"/><path d="M140,120 H196"/><path d="M140,132 H196"/><path d="M140,144 H196"/><path d="M140,156 H196"/><path d="M140,168 H196"/><path d="M140,180 H196"/>
+</g>
+<text class="ts" x="130" y="140" text-anchor="end">sargı</text>
+<text class="ts" x="130" y="156" text-anchor="end">90 tur</text>
+<g id="dots"></g>
+<line class="leader" x1="410" y1="140" x2="460" y2="140"/>
+<text class="th" x="466" y="137">Hava aralığı</text>
+<text class="ts" x="466" y="155" id="gtxt">0,24 mm</text>
+<line class="leader" x1="300" y1="58" x2="460" y2="58"/>
+<text class="th" x="466" y="62">Ferrit çekirdek</text>
+<text class="ts" x="466" y="80">μr ≈ 2000</text>
+<circle cx="472" cy="196" r="4" fill="#EF9F27"/>
+<text class="ts" x="482" y="200">her nokta ≈ enerjinin %2,5'i</text>
+<text class="ts" x="466" y="226" id="sat"></text>
+<text class="ts" x="150" y="272">Aralık genişliği çizimde abartılı gösterilmiştir</text>
+</svg>
+<div class="row"><label>Hava aralığı</label><input type="range" id="g" min="0" max="0.6" step="0.01" value="0.24" style="flex:1"><span id="gv"></span></div>
+<div class="row"><label>Sargı akımı</label><input type="range" id="i" min="0" max="0.8" step="0.01" value="0.41" style="flex:1"><span id="iv"></span></div>
+<div class="mg">
+<div class="mc"><div class="k">Endüktans L</div><div class="v" id="mL"></div></div>
+<div class="mc"><div class="k">B (doyum ≈ 0,30 T)</div><div class="v" id="mB"></div></div>
+<div class="mc"><div class="k">Depolanan enerji</div><div class="v" id="mE"></div></div>
+<div class="mc"><div class="k">Enerjinin havadaki payı</div><div class="v" id="mP"></div></div>
+<div class="mc"><div class="k">Doyum akımı</div><div class="v" id="mI"></div></div>
+<div class="mc"><div class="k">Doyuma kadar en fazla enerji</div><div class="v" id="mM"></div></div>
+</div>
+<button id="rs">Bu devredeki değerlere dön</button>
+<script>
+const mu0=4e-7*Math.PI,ur=2000,N=90,Ae=19.2e-6,le=0.035,Bs=0.3;
+const f=(x,d)=>x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const cpts=[];for(let k=0;k<40;k++){const r=rnd(),a=rnd(),b=rnd();let x,y;
+if(r<.3){x=156+a*248;y=46+b*24}else if(r<.6){x=156+a*248;y=210+b*24}else if(r<.85){x=156+a*24;y=82+b*116}else{x=380+a*24;y=82+b*116}cpts.push([x,y]);}
+const gpts=[];for(let k=0;k<40;k++)gpts.push([rnd(),rnd()]);
+document.querySelectorAll('.cr').forEach(e=>{e.setAttribute('fill','var(--bg-neutral)');e.setAttribute('stroke','var(--text-secondary)');e.setAttribute('stroke-width','1')});
+function up(){
+const lg=+g.value/1000,I=+i.value;
+document.getElementById('gv').textContent=f(+g.value,2)+' mm';document.getElementById('iv').textContent=f(I,2)+' A';
+document.getElementById('gtxt').textContent=f(+g.value,2)+' mm';
+const Rc=le/(mu0*ur*Ae),Rg=lg/(mu0*Ae),R=Rc+Rg,L=N*N/R;
+const Isat=Bs*N*Ae/L,sat=I>Isat,Ieff=Math.min(I,Isat);
+const B=N*Ieff/(R*Ae);
+const Ec=B*B/(2*mu0*ur)*Ae*le,Eg=B*B/(2*mu0)*Ae*lg,E=Ec+Eg,share=E>0?Eg/E:0;
+const Emax=0.5*L*Isat*Isat;
+document.getElementById('mL').textContent=f(L*1e3,2)+' mH';
+document.getElementById('mB').textContent=f(B,2)+' T';
+document.getElementById('mE').textContent=f(E*1e6,0)+' µJ';
+document.getElementById('mP').textContent='%'+f(share*100,0);
+document.getElementById('mI').textContent=f(Isat*1000,0)+' mA';
+document.getElementById('mM').textContent=f(Emax*1e6,0)+' µJ';
+const gp=Math.max(2,4+(+g.value)*70);
+document.getElementById('ru').setAttribute('height',64-gp/2);
+document.getElementById('rl').setAttribute('y',140+gp/2);document.getElementById('rl').setAttribute('height',64-gp/2);
+const gr=document.getElementById('gap');gr.setAttribute('y',140-gp/2);gr.setAttribute('height',gp);gr.setAttribute('opacity',(0.15+0.6*Math.min(1,B/Bs)).toFixed(2));
+const n=Math.round(40*Math.min(1,E/180e-6)),ng=Math.round(n*share),nc=n-ng;
+let s='';for(let k=0;k<nc;k++)s+=`<circle cx="${cpts[k][0].toFixed(1)}" cy="${cpts[k][1].toFixed(1)}" r="4" fill="#EF9F27"/>`;
+for(let k=0;k<ng;k++){const x=376+gpts[k][0]*32,y=140-gp/2+2+gpts[k][1]*Math.max(0,gp-4);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#D85A30"/>`;}
+document.getElementById('dots').innerHTML=s;
+document.querySelectorAll('.cr').forEach(e=>e.setAttribute('stroke',sat?'#E24B4A':'var(--text-secondary)'));
+const st=document.getElementById('sat');st.textContent=sat?'Doyum: akım '+f(Isat*1000,0)+' mA üstünde':'';st.style.fill=sat?'#E24B4A':'';
+}
+const g=document.getElementById('g'),i=document.getElementById('i');
+g.oninput=up;i.oninput=up;document.getElementById('rs').onclick=()=>{g.value=0.24;i.value=0.41;up()};up();
+</script>
+</template>
+
+<template id="w-cevrim">
+<style>
+@media (prefers-reduced-motion: no-preference){.fl{stroke-dasharray:8 10;animation:mv .8s linear infinite}}
+@keyframes mv{to{stroke-dashoffset:-18}}
+.fl{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.wr{fill:none;stroke:var(--text-secondary);stroke-width:1.5;stroke-linejoin:round}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.mc{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+.mc .k{font-size:13px;color:var(--text-secondary)}
+.mc .v{font-size:20px;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.row label{font-size:14px;color:var(--text-secondary);min-width:110px}
+.row span{font-size:14px;font-weight:500;min-width:64px;text-align:right}
+</style>
+<svg width="100%" viewBox="0 0 680 450" role="img">
+<title>Flyback çevrimi: primer, çekirdek ve sekonder</title>
+<path class="wr" d="M65,110 V70 H170 V100 H190"/>
+<path class="wr" d="M190,184 H170 V262 H120 M80,262 H65 V170"/>
+<circle cx="80" cy="262" r="4" fill="var(--text-secondary)"/><circle cx="120" cy="262" r="4" fill="var(--text-secondary)"/>
+<line id="sw" x1="80" y1="262" x2="116" y2="262" stroke="var(--text-primary)" stroke-width="3" stroke-linecap="round"/>
+<text class="ts" x="100" y="290" text-anchor="middle">MOSFET</text>
+<g class="c-gray"><rect x="20" y="110" width="90" height="60" rx="6" stroke-width="0.5"/>
+<text class="th" x="65" y="132" text-anchor="middle" dominant-baseline="central">C1</text>
+<text class="ts" x="65" y="151" text-anchor="middle" dominant-baseline="central">325 V</text></g>
+<g id="core">
+<rect x="200" y="50" width="240" height="34" class="cr"/>
+<rect x="200" y="84" width="34" height="122" class="cr"/>
+<rect x="406" y="84" width="34" height="122" class="cr"/>
+<rect id="bl" x="200" y="206" width="116" height="34" class="cr"/>
+<rect id="br" x="324" y="206" width="116" height="34" class="cr"/>
+</g>
+<rect id="gap" x="316" y="206" width="8" height="34" fill="#EF9F27" opacity=".25"/>
+<g stroke="#378ADD" stroke-width="1.5"><path d="M190,100 H244 M190,112 H244 M190,124 H244 M190,136 H244 M190,148 H244 M190,160 H244 M190,172 H244 M190,184 H244"/></g>
+<g stroke="#1D9E75" stroke-width="4"><path d="M396,100 H450 M396,128 H450 M396,156 H450 M396,184 H450"/></g>
+<circle cx="184" cy="100" r="3.5" fill="var(--text-primary)"/><circle cx="456" cy="184" r="3.5" fill="var(--text-primary)"/>
+<path class="wr" d="M450,100 H480 V70 H510 M526,70 H605 V110"/>
+<path class="wr" d="M450,184 H480 V262 H605 V170"/>
+<g id="dio"><path d="M510,60 L510,80 L525,70 Z" fill="var(--text-primary)"/><line x1="526" y1="60" x2="526" y2="80" stroke="var(--text-primary)" stroke-width="2"/></g>
+<text class="ts" x="518" y="48" text-anchor="middle" id="dtx">D2</text>
+<text class="ts" x="500" y="94" text-anchor="middle">A</text><text class="ts" x="538" y="94" text-anchor="middle">K</text>
+<g class="c-gray"><rect x="560" y="110" width="90" height="60" rx="6" stroke-width="0.5"/>
+<text class="th" x="605" y="132" text-anchor="middle" dominant-baseline="central">C2 + yük</text>
+<text class="ts" x="605" y="151" text-anchor="middle" dominant-baseline="central">12 V</text></g>
+<g id="dots"></g>
+<path id="fp" class="fl" stroke="#378ADD" d="M65,110 V70 H170 V100 H190 M190,184 H170 V262 H65 V170"/>
+<path id="fs" class="fl" stroke="#1D9E75" d="M450,100 H480 V70 H605 V110 M605,170 V262 H480 V184 H450"/>
+<text class="ts" x="217" y="262" text-anchor="middle">primer 90 tur</text>
+<text class="ts" x="320" y="262" text-anchor="middle">hava aralığı</text>
+<text class="ts" x="423" y="262" text-anchor="middle">sekonder 11 tur</text>
+<line x1="70" y1="300" x2="70" y2="440" stroke="var(--border-strong)" stroke-width="0.5"/>
+<line x1="70" y1="360" x2="660" y2="360" stroke="var(--border-strong)" stroke-width="0.5"/>
+<line x1="70" y1="435" x2="660" y2="435" stroke="var(--border-strong)" stroke-width="0.5"/>
+<text class="ts" x="10" y="335" fill="#378ADD">I primer</text>
+<text class="ts" x="10" y="410" fill="#1D9E75">I sekon.</text>
+<polyline id="wp" fill="none" stroke="#378ADD" stroke-width="2"/>
+<polyline id="ws" fill="none" stroke="#1D9E75" stroke-width="2"/>
+<line id="cur" x1="70" y1="300" x2="70" y2="440" stroke="var(--text-primary)" stroke-width="1" stroke-dasharray="3 3"/>
+</svg>
+<p id="st" style="font-size:14px;margin:4px 0;min-height:44px"></p>
+<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
+<button id="pp">Duraklat</button>
+<input type="range" id="tt" min="0" max="1000" step="1" value="0" style="flex:1" aria-label="Çevrim içindeki zaman">
+<span id="tv" style="font-size:14px;min-width:70px;text-align:right"></span>
+</div>
+<div class="row"><label>Hava aralığı</label><input type="range" id="g" min="0" max="0.6" step="0.01" value="0.24" style="flex:1"><span id="gv"></span></div>
+<div class="row"><label>Akım sınırı</label><input type="range" id="ip" min="0.1" max="0.7" step="0.01" value="0.41" style="flex:1"><span id="ipv"></span></div>
+<div class="mg">
+<div class="mc"><div class="k">Endüktans L</div><div class="v" id="mL"></div></div>
+<div class="mc"><div class="k">Primer tepe akımı</div><div class="v" id="mIp"></div></div>
+<div class="mc"><div class="k">Sekonder tepe akımı</div><div class="v" id="mIs"></div></div>
+<div class="mc"><div class="k">Enerji / çevrim</div><div class="v" id="mE"></div></div>
+<div class="mc"><div class="k">Doldurma · boşaltma</div><div class="v" id="mT"></div></div>
+<div class="mc"><div class="k">Her çevrim kullanılırsa</div><div class="v" id="mP"></div></div>
+</div>
+<button id="rs">Bu devredeki değerlere dön</button>
+<script>
+const mu0=4e-7*Math.PI,ur=2000,Np=90,Ns=11,Ae=19.2e-6,le=0.035,Bs=0.3,Vdc=325,VOR=(90/11)*12.45,T=1/132e3;
+const f=(x,d)=>x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.cr').forEach(e=>{e.setAttribute('fill','var(--bg-neutral)');e.setAttribute('stroke','var(--text-secondary)');e.setAttribute('stroke-width','1')});
+let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const cp=[];for(let k=0;k<40;k++){const r=rnd(),a=rnd(),b=rnd();cp.push(r<.45?[206+a*228,56+b*22]:r<.72?[206+a*22,92+b*108]:[412+a*22,92+b*108]);}
+const gpp=[];for(let k=0;k<40;k++)gpp.push([rnd(),rnd()]);
+let M={},t=0,play=true,last=performance.now();
+function model(){const lg=+$('g').value/1000,Ipk0=+$('ip').value;
+const R=le/(mu0*ur*Ae)+lg/(mu0*Ae),L=Np*Np/R,Isat=Bs*Np*Ae/L,Ipk=Math.min(Ipk0,Isat);
+const ton=L*Ipk/Vdc,toff=L*Ipk/VOR,E=0.5*L*Ipk*Ipk,Rg=lg/(mu0*Ae),share=Rg/R;
+M={L,Isat,Ipk,Ipk0,ton,toff,E,share,sat:Ipk0>Isat,gp:Math.max(2,4+(+$('g').value)*70)};
+$('gv').textContent=f(+$('g').value,2)+' mm';$('ipv').textContent=f(Ipk0,2)+' A';
+$('mL').textContent=f(L*1e3,2)+' mH';$('mIp').textContent=f(Ipk,2)+' A';$('mIs').textContent=f(Ipk*Np/Ns,2)+' A';
+$('mE').textContent=f(E*1e6,0)+' µJ';$('mT').textContent=f(ton*1e6,1)+' · '+f(toff*1e6,1)+' µs';$('mP').textContent=f(E/T,1)+' W';
+const gp=M.gp;$('bl').setAttribute('width',120-gp/2);$('br').setAttribute('x',320+gp/2);$('br').setAttribute('width',120-gp/2);
+$('gap').setAttribute('x',320-gp/2);$('gap').setAttribute('width',gp);
+document.querySelectorAll('.cr').forEach(e=>e.setAttribute('stroke',M.sat?'#E24B4A':'var(--text-secondary)'));
+const X=s=>70+590*Math.min(1,s/T),Ys=(v,b)=>b-v/0.7*55,Yi=(v,b)=>b-v/(0.7*Np/Ns)*55;
+const a=X(M.ton),b=X(M.ton+M.toff);
+$('wp').setAttribute('points',`70,360 ${a},${Ys(Ipk,360)} ${a},360 660,360`);
+$('ws').setAttribute('points',`70,435 ${a},435 ${a},${Yi(Ipk*Np/Ns,435)} ${b},435 660,435`);}
+function draw(){const tc=t*T,{ton,toff,Ipk,L}=M;let ip=0,is=0,ph;
+if(tc<ton){ip=Ipk*tc/ton;ph=1}else if(tc<ton+toff){is=Ipk*Np/Ns*(1-(tc-ton)/toff);ph=2}else ph=3;
+const Ls=L*(Ns/Np)**2,E=ph===1?0.5*L*ip*ip:ph===2?0.5*Ls*is*is:0;
+$('sw').setAttribute('x2',ph===1?116:112);$('sw').setAttribute('y2',ph===1?262:240);
+$('fp').style.opacity=ph===1?.9:0;$('fs').style.opacity=ph===2?.9:0;
+$('dio').style.opacity=ph===2?1:.35;$('dtx').textContent=ph===2?'D2 iletimde':'D2 kapalı';
+$('gap').setAttribute('opacity',(0.15+0.65*Math.min(1,E/180e-6)).toFixed(2));
+const n=Math.round(40*Math.min(1,E/180e-6)),ng=Math.round(n*M.share),gp=M.gp;let s='';
+for(let k=0;k<n-ng;k++)s+=`<circle cx="${cp[k][0].toFixed(1)}" cy="${cp[k][1].toFixed(1)}" r="4" fill="#EF9F27"/>`;
+for(let k=0;k<ng;k++)s+=`<circle cx="${(322-gp/2+gpp[k][0]*Math.max(0,gp-4)).toFixed(1)}" cy="${(210+gpp[k][1]*26).toFixed(1)}" r="4" fill="#D85A30"/>`;
+$('dots').innerHTML=s;const cx=70+590*t;$('cur').setAttribute('x1',cx);$('cur').setAttribute('x2',cx);
+$('tv').textContent=f(tc*1e6,2)+' µs';$('tt').value=Math.round(t*1000);
+const at=(n,i)=>n+' × '+f(i,2)+' A = '+f(n*i,1)+' A·tur';
+$('st').textContent=ph===1?'1 · MOSFET iletimde: primer akımı artıyor, enerji çekirdekte birikiyor. Primer: '+at(90,ip)+'. Sekonder: 0 (D2 ters kutuplu).'
+:ph===2?'2 · MOSFET kesimde: sekonderin üst ucu artı oldu, akım D2 den anottan katoda geçip C2 ve yüke akıyor. Sekonder: '+at(11,is)+'. Primer: 0.'
+:'3 · Bekleme: çekirdek boşaldı, iki sargıda da akım yok. Yükü C2 besliyor; bir sonraki saat darbesi bekleniyor.';}
+function tick(n){const dt=(n-last)/1000;last=n;if(play){t=(t+dt/6)%1;}draw();requestAnimationFrame(tick);}
+$('pp').onclick=()=>{play=!play;$('pp').textContent=play?'Duraklat':'Oynat'};
+$('tt').oninput=()=>{play=false;$('pp').textContent='Oynat';t=+$('tt').value/1000};
+$('g').oninput=model;$('ip').oninput=model;
+$('rs').onclick=()=>{$('g').value=0.24;$('ip').value=0.41;model()};
+model();requestAnimationFrame(tick);
+</script>
+</template>
+
+<template id="w-sagel">
+<style>.ar{transition:opacity .25s}</style>
+<svg width="100%" viewBox="0 0 680 350" role="img">
+<title>Sağ el kuralı ile flyback sargıları</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="ring"></g>
+<path id="fxT" fill="none" stroke="#EF9F27" stroke-linecap="round" marker-end="url(#arrow)" d="M260,60 H420"/>
+<path id="fxB" fill="none" stroke="#EF9F27" stroke-linecap="round" marker-end="url(#arrow)" d="M420,280 H260"/>
+<g id="hp"></g><g id="hs"></g>
+<path d="M160,100 H112 M160,240 H112" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"/>
+<path d="M520,100 H568 M520,240 H568" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"/>
+<circle cx="106" cy="100" r="5" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/><circle cx="106" cy="240" r="5" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/>
+<circle cx="574" cy="100" r="5" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/><circle cx="574" cy="240" r="5" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/>
+<circle cx="130" cy="88" r="3.5" fill="var(--text-primary)"/><circle cx="550" cy="252" r="3.5" fill="var(--text-primary)"/>
+<text class="th" x="88" y="105" text-anchor="end" id="p1">+</text><text class="th" x="88" y="245" text-anchor="end" id="p2">−</text>
+<text class="th" x="592" y="105" id="s1">−</text><text class="th" x="592" y="245" id="s2">+</text>
+<text class="ts" x="60" y="174" text-anchor="middle">primer</text>
+<text class="ts" x="620" y="174" text-anchor="middle">sekonder</text>
+<text class="th" x="340" y="164" text-anchor="middle" id="ph">Akı artıyor</text>
+<text class="ts" x="340" y="186" text-anchor="middle">akı yönü: saat yönü</text>
+<text class="ts" x="610" y="290" text-anchor="middle" id="dd">D2 kapalı</text>
+<text class="ts" x="340" y="330" text-anchor="middle">Kalın çizgi: sargının önden görünen kısmı · kesikli: arkası</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+<button id="b1">1. MOSFET iletimde</button>
+<button id="b2">2. MOSFET kesimde</button>
+<button id="b3">Otomatik</button>
+</div>
+<p id="st" style="font-size:14px;color:var(--text-secondary);margin:4px 0;min-height:66px"></p>
+<script>
+const $=id=>document.getElementById(id);
+$('ring').innerHTML=[[170,40,340,40],[170,260,340,40],[170,80,40,180],[470,80,40,180]].map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="var(--bg-neutral)" stroke="var(--text-secondary)" stroke-width="1"/>`).join('');
+function helix(x0,start,col,dir){let s='';
+for(let k=0;k<5;k++){const y=100+28*k;
+if(start==='L'){s+=`<path d="M220,${y+14} L160,${y+28}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 3" fill="none" opacity=".6"/>`;
+const d=dir>0?`M160,${y} L220,${y+14}`:`M220,${y+14} L160,${y}`;s+=`<path class="ar fr" d="${d}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;}
+else{s+=`<path d="M520,${y} L460,${y+14}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 3" fill="none" opacity=".6"/>`;
+const d=dir>0?`M460,${y+14} L520,${y+28}`:`M520,${y+28} L460,${y+14}`;s+=`<path class="ar fr" d="${d}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;}}
+return s;}
+let ph=1,F=0,auto=true,last=performance.now();
+const TX={1:'1. adım. Primer akımı üst (noktalı) uçtan girip aşağı iniyor; önden bakınca teller soldan sağa. Sağ elin parmaklarını bu yöne kıvır: başparmak yukarıyı gösterir. Akı sol bacakta yukarı, sağ bacakta aşağı, ve artıyor. Sekonder bu artışa karşı koymak ister; bunun için alt ucu artı olur. D2 ters kutuplandığı için akım akmaz.',
+2:'2. adım. Primer akımı kesildi; akı aynı yönde ama azalıyor. Sekonder, sağ bacaktaki aşağı yönlü akıyı korumak ister. Başparmağını aşağı doğrult: önden bakınca parmaklar sağdan sola kıvrılır. Akım alttan girip yukarı ilerler ve üst uçtan çıkar. Akımın çıktığı uç artıdır: üst uç artı, D2 iletir.'};
+function set(p){ph=p;
+$('hp').innerHTML=helix(0,'L','#378ADD',1);$('hs').innerHTML=helix(0,'R','#1D9E75',-1);
+$('hp').querySelectorAll('.fr').forEach(e=>{e.setAttribute('marker-end',p===1?'url(#arrow)':'');e.style.opacity=p===1?1:.35});
+$('hs').querySelectorAll('.fr').forEach(e=>{e.setAttribute('marker-end',p===2?'url(#arrow)':'');e.style.opacity=p===2?1:.35});
+$('p1').textContent=p===1?'+':'−';$('p2').textContent=p===1?'−':'+';
+$('s1').textContent=p===1?'−':'+';$('s2').textContent=p===1?'+':'−';
+$('ph').textContent=p===1?'Akı artıyor':'Akı azalıyor';$('dd').textContent=p===1?'D2 kapalı':'D2 iletir';
+$('st').textContent=TX[p];}
+function tick(n){const dt=Math.min(.05,(n-last)/1000);last=n;
+if(ph===1){F=Math.min(1,F+dt/2.5);if(auto&&F>=1)set(2)}else{F=Math.max(0,F-dt/2.5);if(auto&&F<=0)set(1)}
+const w=(1+6*F).toFixed(1);$('fxT').setAttribute('stroke-width',w);$('fxB').setAttribute('stroke-width',w);
+$('fxT').style.opacity=$('fxB').style.opacity=(0.25+0.75*F).toFixed(2);
+requestAnimationFrame(tick);}
+$('b1').onclick=()=>{auto=false;set(1)};$('b2').onclick=()=>{auto=false;set(2)};$('b3').onclick=()=>{auto=true};
+set(1);requestAnimationFrame(tick);
+</script>
+</template>
+
+<template id="w-doyum">
+<style>
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.mc{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+.mc .k{font-size:13px;color:var(--text-secondary)}
+.mc .v{font-size:20px;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.row label{font-size:14px;color:var(--text-secondary);min-width:110px}
+.row span{font-size:14px;font-weight:500;min-width:70px;text-align:right}
+</style>
+<svg width="100%" viewBox="0 0 680 300" role="img">
+<title>Doyum dalga şekli</title>
+<g id="axes"></g>
+<path id="lin" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path id="wav" fill="none" stroke="#378ADD" stroke-width="2.5" stroke-linejoin="round"/>
+<line id="lim" stroke="#BA7517" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="ts" id="limt" fill="#BA7517"></text>
+<line id="off" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="2 3"/>
+<text class="ts" id="offt"></text>
+<text class="ts" id="clip" fill="#E24B4A"></text>
+<circle id="m1" r="5" fill="#378ADD"/>
+<path id="bh" fill="none" stroke="#1D9E75" stroke-width="2.5"/>
+<line id="bs" stroke="#E24B4A" stroke-width="1" stroke-dasharray="4 3"/>
+<circle id="m2" r="5" fill="#1D9E75"/>
+</svg>
+<div class="row"><label>Hava aralığı</label><input type="range" id="g" min="0" max="0.6" step="0.01" value="0.24" style="flex:1"><span id="gv"></span></div>
+<div class="row"><label>Akım sınırı</label><input type="range" id="il" min="0.1" max="0.9" step="0.01" value="0.35" style="flex:1"><span id="ilv"></span></div>
+<div class="row"><label>C1 gerilimi</label><input type="range" id="vd" min="120" max="375" step="5" value="325" style="flex:1"><span id="vdv"></span></div>
+<div class="mg">
+<div class="mc"><div class="k">Durum</div><div class="v" id="mS"></div></div>
+<div class="mc"><div class="k">Kapanmadaki tepe akım</div><div class="v" id="mI"></div></div>
+<div class="mc"><div class="k">Tepe akı yoğunluğu</div><div class="v" id="mB"></div></div>
+<div class="mc"><div class="k">Doyumun başladığı akım</div><div class="v" id="mD"></div></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="rs">Bu devredeki değerler</button>
+<button id="z">Hava aralığını kapat</button>
+</div>
+<script>
+const mu0=4e-7*Math.PI,ur=2000,N=90,Ae=19.2e-6,le=0.035,Bs=0.3,T=1/132e3,tmax=0.65*T,td=0.15e-6;
+const $=id=>document.getElementById(id);
+const f=(x,d)=>x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const Bof=H=>Bs*Math.tanh(mu0*ur*H/Bs)+mu0*H;
+function Hof(B){let lo=0,hi=2e6;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(Bof(m)<B)lo=m;else hi=m;}return (lo+hi)/2;}
+const iof=(B,lg)=>(Hof(B)*le+B*lg/mu0)/N;
+const L1={x0:50,x1:390,y0:250,y1:30},L2={x0:450,x1:650,y0:250,y1:30},IMAX=2,BMAX=0.4;
+const X1=t=>L1.x0+(L1.x1-L1.x0)*t/tmax,Y1=i=>L1.y0-(L1.y0-L1.y1)*Math.min(i,IMAX)/IMAX;
+const X2=i=>L2.x0+(L2.x1-L2.x0)*Math.min(i,IMAX)/IMAX,Y2=B=>L2.y0-(L2.y0-L2.y1)*Math.min(B,BMAX)/BMAX;
+let ax='';
+ax+=`<line x1="${L1.x0}" y1="${L1.y0}" x2="${L1.x1}" y2="${L1.y0}" stroke="var(--border-strong)"/><line x1="${L1.x0}" y1="${L1.y0}" x2="${L1.x0}" y2="${L1.y1}" stroke="var(--border-strong)"/>`;
+for(const v of [0.5,1,1.5,2])ax+=`<text class="ts" x="${L1.x0-6}" y="${Y1(v)+4}" text-anchor="end">${f(v,1)}</text><line x1="${L1.x0}" x2="${L1.x1}" y1="${Y1(v)}" y2="${Y1(v)}" stroke="var(--border)" stroke-width="0.5"/>`;
+for(const us of [0,1,2,3,4])ax+=`<text class="ts" x="${X1(us*1e-6)}" y="${L1.y0+16}" text-anchor="middle">${us}</text>`;
+ax+=`<text class="ts" x="${L1.x1}" y="${L1.y0+32}" text-anchor="end">zaman (µs)</text><text class="ts" x="${L1.x0}" y="18">primer akımı (A)</text>`;
+ax+=`<line x1="${L2.x0}" y1="${L2.y0}" x2="${L2.x1}" y2="${L2.y0}" stroke="var(--border-strong)"/><line x1="${L2.x0}" y1="${L2.y0}" x2="${L2.x0}" y2="${L2.y1}" stroke="var(--border-strong)"/>`;
+for(const b of [0.1,0.2,0.3,0.4])ax+=`<text class="ts" x="${L2.x0-6}" y="${Y2(b)+4}" text-anchor="end">${f(b,1)}</text>`;
+for(const v of [0,1,2])ax+=`<text class="ts" x="${X2(v)}" y="${L2.y0+16}" text-anchor="middle">${v}</text>`;
+ax+=`<text class="ts" x="${L2.x1}" y="${L2.y0+32}" text-anchor="end">akım (A)</text><text class="ts" x="${L2.x0}" y="18">akı yoğunluğu B (T)</text>`;
+$('axes').innerHTML=ax;
+let P=[],tEnd=0,ph=0,last=performance.now();
+function model(){const lg=+$('g').value/1000,Il=+$('il').value,V=+$('vd').value;
+$('gv').textContent=f(+$('g').value,2)+' mm';$('ilv').textContent=f(Il,2)+' A';$('vdv').textContent=V+' V';
+const rate=V/(N*Ae);P=[];let tl=null;const n=500;
+for(let k=0;k<=n;k++){const t=tmax*k/n,B=rate*t,i=iof(B,lg);P.push([t,B,i]);if(tl===null&&i>=Il)tl=t;}
+tEnd=tl===null?tmax:Math.min(tmax,tl+td);
+const pts=P.filter(p=>p[0]<=tEnd);const pk=pts[pts.length-1];
+$('wav').setAttribute('d','M'+pts.map(p=>X1(p[0]).toFixed(1)+','+Y1(p[2]).toFixed(1)).join(' L')+` L${X1(tEnd).toFixed(1)},${L1.y0}`);
+const L0=N*N/(le/(mu0*ur*Ae)+lg/(mu0*Ae)),tl2=Math.min(tmax,L0*IMAX/V);
+$('lin').setAttribute('d',`M${L1.x0},${L1.y0} L${X1(tl2).toFixed(1)},${Y1(V*tl2/L0).toFixed(1)}`);
+$('lim').setAttribute('x1',L1.x0);$('lim').setAttribute('x2',L1.x1);$('lim').setAttribute('y1',Y1(Il));$('lim').setAttribute('y2',Y1(Il));
+$('limt').setAttribute('x',L1.x1-4);$('limt').setAttribute('y',Y1(Il)-5);$('limt').setAttribute('text-anchor','end');$('limt').textContent='akım sınırı';
+$('off').setAttribute('x1',X1(tEnd));$('off').setAttribute('x2',X1(tEnd));$('off').setAttribute('y1',L1.y0);$('off').setAttribute('y2',L1.y1);
+$('offt').setAttribute('x',X1(tEnd)+4);$('offt').setAttribute('y',L1.y0-8);$('offt').textContent=tl===null?'en uzun süre':'MOSFET kapandı';
+$('clip').setAttribute('x',X1(tEnd)-4);$('clip').setAttribute('y',L1.y1+12);$('clip').setAttribute('text-anchor','end');$('clip').textContent=pk[2]>IMAX?'akım grafiğin dışına çıktı':'';
+const bp=[];for(let k=0;k<=200;k++){const B=BMAX*k/200;bp.push([iof(B,lg),B]);}
+$('bh').setAttribute('d','M'+bp.filter(p=>p[0]<=IMAX).map(p=>X2(p[0]).toFixed(1)+','+Y2(p[1]).toFixed(1)).join(' L'));
+$('bs').setAttribute('x1',L2.x0);$('bs').setAttribute('x2',L2.x1);$('bs').setAttribute('y1',Y2(Bs));$('bs').setAttribute('y2',Y2(Bs));
+const iS=iof(0.9*Bs,lg),sat=pk[1]>0.9*Bs,bad=pk[2]>1.5*Il;
+$('mS').textContent=bad?'Tehlikeli doyum':sat?'Doyuma yakın':'Güvenli';$('mS').style.color=bad?'var(--text-danger)':sat?'var(--text-warning)':'var(--text-success)';
+$('mI').textContent=pk[2]>20?'> 20 A':f(pk[2],2)+' A';$('mB').textContent=f(pk[1],2)+' T';$('mD').textContent=iS<0.1?f(iS*1000,0)+' mA':f(iS,2)+' A';
+ph=0;}
+function tick(n){const dt=(n-last)/1000;last=n;ph+=dt/3.5;if(ph>1.3)ph=0;
+const t=Math.min(1,ph)*tEnd;let k=Math.round(t/tmax*500);k=Math.min(k,P.length-1);const p=P[k];
+$('m1').setAttribute('cx',X1(p[0]));$('m1').setAttribute('cy',Y1(p[2]));$('m2').setAttribute('cx',X2(p[2]));$('m2').setAttribute('cy',Y2(p[1]));
+requestAnimationFrame(tick);}
+['g','il','vd'].forEach(id=>$(id).oninput=model);
+$('rs').onclick=()=>{$('g').value=0.24;$('il').value=0.35;$('vd').value=325;model()};
+$('z').onclick=()=>{$('g').value=0;model()};
+model();requestAnimationFrame(tick);
+</script>
+</template>
+
+<script>
+(function(){
+  const SHIM='<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>'+
+  ':root{--text-primary:#1d2330;--text-secondary:#5f6b7a;--text-muted:#8a94a3;--bg-neutral:#f1f3f5;--border:#e3e7ec;--border-strong:#c9d0d8;--radius:8px;--text-danger:#c92a2a;--text-warning:#b35c00;--text-success:#2b8a3e}'+
+  'html,body{margin:0;background:#fff;color:var(--text-primary);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}'+
+  'body{padding:10px 12px}'+
+  'button{font:inherit;font-size:14px;border:1px solid var(--border-strong);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--text-primary)}'+
+  'button:hover{border-color:#e8590c}input[type=range]{accent-color:#e8590c}'+
+  'svg .t:not([fill]){font-size:14px;fill:var(--text-primary)}svg .ts{font-size:12px}svg .ts:not([fill]){fill:var(--text-secondary)}'+
+  'svg .th{font-size:14px;font-weight:500}svg .th:not([fill]){fill:var(--text-primary)}'+
+  'svg .leader{stroke:var(--text-muted);stroke-width:.8;stroke-dasharray:3 3;fill:none}'+
+  '.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}.c-gray>.th{fill:#444441}.c-gray>.ts{fill:#5F5E5A}'+
+  '</style></head><body>';
+  document.querySelectorAll('iframe.wd[data-w]').forEach(fr=>{
+    const tpl=document.getElementById(fr.dataset.w); if(!tpl) return;
+    const tail='<script>(function(){var s=function(){parent.postMessage({wid:"'+fr.dataset.w+'",h:document.documentElement.scrollHeight},"*")};'+
+      'new ResizeObserver(s).observe(document.body);window.addEventListener("load",s);s();})()<\/script></body></html>';
+    fr.srcdoc=SHIM+tpl.innerHTML+tail;
+  });
+  window.addEventListener('message',e=>{
+    const d=e.data; if(!d||!d.wid) return;
+    const fr=document.querySelector('iframe.wd[data-w="'+d.wid+'"]'); if(fr) fr.style.height=(d.h+2)+'px';
+  });
+})();
+</script>
+</body>
+</html>
