@@ -129,6 +129,45 @@ function Vdyn(a,b,fn){return {a,b,mdyn:true,v:0,r:1,on:false,nodes:[a,b],
   pre(){const s=fn();this.on=!!s;if(s){this.v=s.v;this.r=s.r;}},
   dyn(c){if(this.on){c.G(a,b,1/this.r);c.I(b,a,this.v/this.r);}else c.G(a,b,1e-12);},
   cur(x){return this.on?(this.v-(x[a]-x[b]))/this.r:0;}};}
+/* Üç uçlu lineer regülatör: girişten çıkışa akım aktarır.
+   set(vin): referansa göre hedef çıkış; giriş dropout altındaysa hedef otomatik düşer.
+   Çıkış akımı ilim'i aşınca sabit akım moduna geçer. Bu eğitim modeli, 7805 ve
+   LM317'nin regülasyon/dropout/akım sınırı davranışını gösterir; ısıl koruma içermez. */
+function RegLin(inp,out,ref,set,drop,ilim,st){
+  if(!st.mode)st.mode='cv';
+  const rout=0.08;
+  return {inp,out,ref,st,nl:true,nodes:[inp,out,ref],target:0,i:0,lim:false,
+    dyn(c,x){
+      const vin=x[inp]-x[ref],vo=x[out]-x[ref];
+      const want=Math.max(0,set(vin,x)),dropout=vin<want+drop;
+      const target=dropout?Math.max(0,vin-drop):want;
+      this.target=target;this.mode=st.mode;this.lim=false;
+      if(st.mode==='cc'){ // CC: girişten çıkışa sınırlı akım
+        this.i=ilim;
+        c.I(inp,out,ilim);c.G(out,ref,GMIN);
+      }else{ // CV: girişten çıkışa Norton eşdeğeri
+        const G=1/rout;
+        if(dropout){
+          // (Vout − Vref) = (Vin − Vref) − dropout → Vout = Vin − dropout
+          this.i=(x[inp]-x[out]-drop)/rout;c.I(inp,out,-drop*G);
+          c.A(inp,inp,G);c.A(inp,out,-G);c.A(out,inp,-G);c.A(out,out,G);
+        }else{
+          this.i=(target-vo)/rout;c.I(inp,out,target*G);
+          // i = G·(target − (Vout − Vref)); akım IN → OUT aktarılır
+          c.A(out,out,G);c.A(out,ref,-G);c.A(inp,out,-G);c.A(inp,ref,G);
+        }
+        this.dropout=dropout;
+      }
+    },
+    accept(x){
+      const vo=x[out]-x[ref],icv=this.dropout?(x[inp]-x[out]-drop)/rout:(this.target-vo)/rout;
+      const was=st.mode;
+      if(was==='cv'&&icv>ilim)st.mode='cc';
+      else if(was==='cc'&&icv<ilim*.98)st.mode='cv';
+      st.i=was==='cc'?ilim:icv;st.vin=x[inp]-x[ref];st.vout=vo;st.target=this.target;st.dropout=!!this.dropout;
+    },
+    cur(){return this.i;}};
+}
 /* İşlemsel kuvvetlendirici / ses kuvvetlendirici entegresi.
    vo = orta + yarı·tanh(A·(v+ − v−)/yarı); raylar besleme uçlarından (vp, vn) alınır.
    mid: 'rail' → (Vp+Vn)/2 (ör. LM386 / TBA820 tek beslemeli), sayı → sabit. Çıkış Rout üzerinden sürülür. */
@@ -322,6 +361,6 @@ function parseSI(s,unit){
   if(m)return r12(parseFloat(m[1]+'.'+m[3])*(m[2]==='R'?1:SIP[m[2]]));
   return NaN;
 }
-return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,OpAmp,Xfmr,P,LEDV,VT,parseSI};
+return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,P,LEDV,VT,parseSI};
 })();
 if(typeof module!=='undefined')module.exports=Solver;

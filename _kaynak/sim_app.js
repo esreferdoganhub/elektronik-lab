@@ -35,6 +35,8 @@ const TYPES={
  btn:{name:'Buton',rigid:true,pins:[[0,0],[2,0]],props:{},info:'Basılıyken kontak kapanır (anlık buton). Bas-bırak; çift tıklarsan basılı kilitlenir.'},
  sw:{name:'Anahtar',rigid:true,pins:[[0,0],[2,0]],props:{on:false},info:'Kalıcı aç/kapa anahtarı. Tıklayarak konum değiştir.'},
  mos:{name:'MOSFET IRFZ44N',rigid:true,pins:[[0,0],[1,0],[2,0]],props:{},info:'N kanallı güç MOSFET\'i. Bacaklar soldan: G (kapı), D (savak), S (kaynak). Vgs > ~3 V olunca D–S iletime geçer (Rds(on) ≈ 17 mΩ). İçinde S→D gövde diyotu vardır.'},
+ r7805:{name:'7805 sabit regülatör',rigid:true,pins:[[0,0],[2,0],[4,0]],props:{},info:'Pozitif sabit 5 V lineer regülatör. Ön yüz sana bakarken bacaklar soldan: IN (giriş), GND (ortak), OUT (5 V çıkış). Girişin en az ≈7 V olması gerekir; çıkış akımı 1 A civarında sınırlanır.'},
+ lm317:{name:'LM317 ayarlı regülatör',rigid:true,pins:[[0,0],[2,0],[4,0]],props:{},info:'Ayarlı pozitif lineer regülatör. Ön yüz sana bakarken bacaklar soldan: ADJ (ayar), OUT (çıkış), IN (giriş). OUT–ADJ arasına R1, ADJ–GND arasına R2 bağlanır: Vout ≈ 1.25·(1 + R2/R1).'},
  bat:{name:'9 V pil',rigid:false,np:2,props:{V:9},pinNames:['+','−'],info:'9 V pil, iç direnci ≈1.5 Ω. Kırmızı uç +, siyah uç −. Kısa devre edilirse hızla ısınır.'},
  dcs:{name:'Ayarlı DC kaynak',rigid:false,np:2,props:{V:12,I:1},pinNames:['+','−'],info:'Laboratuvar güç kaynağı: gerilimi (CV) ve akım sınırını (CC) ayarlanır. Yük akım sınırını aşarsa CC moduna geçer ve gerilimi düşürür. +/− düğmeleriyle ya da özellikler panelinden ayarla.'},
  trafo:{name:'Trafo 230 V / 12-0-12 V',rigid:false,np:3,props:{Vrms:12},pinNames:['A','CT','B'],info:'Şebekeden yalıtılmış orta uçlu trafo. A–CT ve CT–B arası 12 V rms (tepe ≈17 V), A ile B ters fazlıdır. Çıkışı yalıtımlıdır, bu yüzden osiloskop toprağı herhangi bir uca bağlanabilir.'},
@@ -123,6 +125,7 @@ function drawEl(el){
    case 'btn':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2],on=el.pressed||pr.latch;body=`<g transform="translate(${m[0]} ${m[1]})"><rect x="-16" y="-14" width="32" height="28" rx="3" fill="#2d2d2d" stroke="#111"/><g data-act="btn" data-id="${el.id}" style="cursor:pointer"><circle r="${on?8:9.5}" fill="${on?'#6b6b6b':'#8d8d8d'}" stroke="#222" stroke-width="2"/></g><g data-act="btnlock" data-id="${el.id}" style="cursor:pointer"><title>Kalıcı bas (kilit)</title><rect x="9" y="-29" width="18" height="15" rx="4" fill="${pr.latch?'#d62828':'#f1f1f1'}" stroke="${pr.latch?'#7a1010':'#777'}"/><path d="M14.5 -21.5 v-2.5 a3.5 3.5 0 0 1 7 0 ${pr.latch?'v2.5':'v-1'}" fill="none" stroke="${pr.latch?'#fff':'#555'}" stroke-width="1.6"/><rect x="13" y="-22" width="10" height="6" rx="1" fill="${pr.latch?'#fff':'#555'}"/></g>${pr.latch?'<text x="-4" y="-18" font-size="7" font-weight="700" text-anchor="middle" fill="#d62828">BASILI</text>':''}</g>`;break;}
    case 'sw':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];body=`<g transform="translate(${m[0]} ${m[1]-8})" data-act="sw" data-id="${el.id}" style="cursor:pointer"><rect x="-17" y="-7" width="34" height="14" rx="3" fill="#3a3a3a"/><rect x="${pr.on?2:-14}" y="-5" width="12" height="10" rx="2" fill="#e8e8e8"/><text y="-10" font-size="7" text-anchor="middle" fill="#333">${pr.on?'AÇIK':'KAPALI'}</text></g>`;break;}
    case 'mos':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI;body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-15" y="-46" width="30" height="16" rx="2" fill="#b8bcc2" stroke="#7d8288"/><circle cy="-38" r="4" fill="#e7ebef"/><rect x="-15" y="-31" width="30" height="24" rx="2" fill="#1d1d1d"/><text y="-17" font-size="5.5" fill="#ddd" text-anchor="middle">IRFZ44N</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-1" font-size="6.5" font-weight="700" fill="#334e68" text-anchor="middle">${'GDS'[i]}</text>`).join('')}</g>`;break;}
+   case 'r7805':case 'lm317':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI,islm=el.type==='lm317',pn=islm?['ADJ','OUT','IN']:['IN','GND','OUT'],nm=islm?'LM317':'7805';body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-31" y="-43" width="62" height="23" rx="3" fill="#20252b" stroke="#080a0c"/><rect x="-31" y="-43" width="62" height="6" rx="3" fill="#77818b"/><circle cy="-40" r="2.5" fill="#dfe5ec"/><text y="-27" font-size="8" font-weight="800" fill="#f2f4f6" text-anchor="middle">${nm}</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-11" font-size="5.8" font-weight="700" fill="#334e68" text-anchor="middle">${pn[i]}</text>`).join('')}</g>`;break;}
    case 'bat':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="56" height="84" rx="6" fill="#222"/><rect x="${x}" y="${y+46}" width="56" height="38" rx="6" fill="#c9a227"/><text x="${x+28}" y="${y+38}" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">9V</text><circle cx="${x+16}" cy="${y-4}" r="6" fill="#c9a227" stroke="#7a6212"/><circle cx="${x+40}" cy="${y-4}" r="6" fill="#d7dce2" stroke="#8a929c"/><text x="${x+16}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">+</text><text x="${x+40}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">−</text></g>`;
      s+=lead([x+16,y-4],pts[0],'#d62828')+lead([x+40,y-4],pts[1],'#222');break;}
    case 'dcs':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="150" height="92" rx="8" fill="#e9e6dd" stroke="#9c9a90" stroke-width="2"/><text x="${x+8}" y="${y+14}" font-size="9" font-weight="700" fill="#333">DC GÜÇ KAYNAĞI</text><rect x="${x+8}" y="${y+20}" width="92" height="40" rx="3" fill="#0b1a12"/><text id="dcsV${el.id}" x="${x+96}" y="${y+37}" font-size="14" font-family="Menlo,monospace" font-weight="700" fill="#5dff7a" text-anchor="end">${pr.V.toFixed(2)}V</text><text id="dcsI${el.id}" x="${x+96}" y="${y+55}" font-size="12" font-family="Menlo,monospace" fill="#ff8a5d" text-anchor="end">0.000A</text>
@@ -167,7 +170,7 @@ let drawnVer=0;
 
 /* ---------- Devre kurulumu ---------- */
 const sim=new Solver.Sim();
-let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[]},needBuild=true,shortWarn='';
+let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[]},needBuild=true,shortWarn='';
 function genV(i,t){return GEN.sample(i,t)*(GEN.G.load==='50Ω'?2:1);}
 function genFmax(c){return c.mod==='FM'?c.freq+c.freqDev:c.mod==='FSK'?Math.max(c.freq,c.hopFreq):(c.mod==='LIN'||c.mod==='LOG')?Math.max(c.swStart,c.swStop):c.freq;}
 function build(){
@@ -182,7 +185,7 @@ function build(){
   const node=net=>{if(!net)return null;add(net);const r=find(net);if(r===find('EARTH'))return 0;if(!NETNODE.has(r))NETNODE.set(r,++N);return NETNODE.get(r);};
   const fresh=()=>++N;
   const S=Solver,els=[];
-  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],node};
+  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[],node};
   let fmax=0;shortWarn='';
   ELS.forEach(el=>{
     if(el.type==='wire'||el.burnt)return;
@@ -202,6 +205,8 @@ function build(){
      case 'btn':if(two()&&(el.pressed||pr.latch))els.push(S.R(nd[0],nd[1],0.05));break;
      case 'sw':if(two()&&pr.on)els.push(S.R(nd[0],nd[1],0.05));break;
      case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(S.Mos(g,d,s,S.P.irfz44n,el.st));el.st.body=el.st.body||{};els.push(S.Diode(s,d,S.P.body,el.st.body));els.push(S.R(g,s,1e7));break;}
+     case 'r7805':{const inp=nn(0),gnd=nn(1),out=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,gnd,()=>5,2.0,1.0,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:gnd});break;}
+     case 'lm317':{const adj=nn(0),out=nn(1),inp=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,adj,()=>1.25,2.2,1.5,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:adj});break;}
      case 'bat':if(two()){if(nd[0]===nd[1])shortWarn='9 V pilin uçları kısa devre!';const v=S.Vsrc(nd[0],nd[1],()=>pr.V,1.5);els.push(v);MODEL.srcs.push({el,v,max:3,name:'9 V pil'});}break;
      case 'dcs':if(two()){el.st.dc=el.st.dc||{};const v=S.Vlim(nd[0],nd[1],()=>pr.V,0.05,pr.I,el.st.dc);els.push(v);MODEL.dcs.push({el,v});}break;
      case 'trafo':{fmax=Math.max(fmax,50);const a=nn(0),ct=nn(1),b=nn(2),vp=pr.Vrms*Math.SQRT2;const v1=S.Vsrc(a,ct,t=>vp*Math.sin(2*Math.PI*50*t),0.6),v2=S.Vsrc(ct,b,t=>vp*Math.sin(2*Math.PI*50*t),0.6);els.push(v1,v2);MODEL.srcs.push({el,v:v1,max:2,name:'trafo'},{el,v:v2,max:2,name:'trafo'});break;}

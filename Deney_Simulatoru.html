@@ -941,6 +941,45 @@ function Vdyn(a,b,fn){return {a,b,mdyn:true,v:0,r:1,on:false,nodes:[a,b],
   pre(){const s=fn();this.on=!!s;if(s){this.v=s.v;this.r=s.r;}},
   dyn(c){if(this.on){c.G(a,b,1/this.r);c.I(b,a,this.v/this.r);}else c.G(a,b,1e-12);},
   cur(x){return this.on?(this.v-(x[a]-x[b]))/this.r:0;}};}
+/* Üç uçlu lineer regülatör: girişten çıkışa akım aktarır.
+   set(vin): referansa göre hedef çıkış; giriş dropout altındaysa hedef otomatik düşer.
+   Çıkış akımı ilim'i aşınca sabit akım moduna geçer. Bu eğitim modeli, 7805 ve
+   LM317'nin regülasyon/dropout/akım sınırı davranışını gösterir; ısıl koruma içermez. */
+function RegLin(inp,out,ref,set,drop,ilim,st){
+  if(!st.mode)st.mode='cv';
+  const rout=0.08;
+  return {inp,out,ref,st,nl:true,nodes:[inp,out,ref],target:0,i:0,lim:false,
+    dyn(c,x){
+      const vin=x[inp]-x[ref],vo=x[out]-x[ref];
+      const want=Math.max(0,set(vin,x)),dropout=vin<want+drop;
+      const target=dropout?Math.max(0,vin-drop):want;
+      this.target=target;this.mode=st.mode;this.lim=false;
+      if(st.mode==='cc'){ // CC: girişten çıkışa sınırlı akım
+        this.i=ilim;
+        c.I(inp,out,ilim);c.G(out,ref,GMIN);
+      }else{ // CV: girişten çıkışa Norton eşdeğeri
+        const G=1/rout;
+        if(dropout){
+          // (Vout − Vref) = (Vin − Vref) − dropout → Vout = Vin − dropout
+          this.i=(x[inp]-x[out]-drop)/rout;c.I(inp,out,-drop*G);
+          c.A(inp,inp,G);c.A(inp,out,-G);c.A(out,inp,-G);c.A(out,out,G);
+        }else{
+          this.i=(target-vo)/rout;c.I(inp,out,target*G);
+          // i = G·(target − (Vout − Vref)); akım IN → OUT aktarılır
+          c.A(out,out,G);c.A(out,ref,-G);c.A(inp,out,-G);c.A(inp,ref,G);
+        }
+        this.dropout=dropout;
+      }
+    },
+    accept(x){
+      const vo=x[out]-x[ref],icv=this.dropout?(x[inp]-x[out]-drop)/rout:(this.target-vo)/rout;
+      const was=st.mode;
+      if(was==='cv'&&icv>ilim)st.mode='cc';
+      else if(was==='cc'&&icv<ilim*.98)st.mode='cv';
+      st.i=was==='cc'?ilim:icv;st.vin=x[inp]-x[ref];st.vout=vo;st.target=this.target;st.dropout=!!this.dropout;
+    },
+    cur(){return this.i;}};
+}
 /* İşlemsel kuvvetlendirici / ses kuvvetlendirici entegresi.
    vo = orta + yarı·tanh(A·(v+ − v−)/yarı); raylar besleme uçlarından (vp, vn) alınır.
    mid: 'rail' → (Vp+Vn)/2 (ör. LM386 / TBA820 tek beslemeli), sayı → sabit. Çıkış Rout üzerinden sürülür. */
@@ -1134,7 +1173,7 @@ function parseSI(s,unit){
   if(m)return r12(parseFloat(m[1]+'.'+m[3])*(m[2]==='R'?1:SIP[m[2]]));
   return NaN;
 }
-return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,OpAmp,Xfmr,P,LEDV,VT,parseSI};
+return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,P,LEDV,VT,parseSI};
 })();
 
 
@@ -1830,6 +1869,8 @@ const TYPES={
  btn:{name:'Buton',rigid:true,pins:[[0,0],[2,0]],props:{},info:'Basılıyken kontak kapanır (anlık buton). Bas-bırak; çift tıklarsan basılı kilitlenir.'},
  sw:{name:'Anahtar',rigid:true,pins:[[0,0],[2,0]],props:{on:false},info:'Kalıcı aç/kapa anahtarı. Tıklayarak konum değiştir.'},
  mos:{name:'MOSFET IRFZ44N',rigid:true,pins:[[0,0],[1,0],[2,0]],props:{},info:'N kanallı güç MOSFET\'i. Bacaklar soldan: G (kapı), D (savak), S (kaynak). Vgs > ~3 V olunca D–S iletime geçer (Rds(on) ≈ 17 mΩ). İçinde S→D gövde diyotu vardır.'},
+ r7805:{name:'7805 sabit regülatör',rigid:true,pins:[[0,0],[2,0],[4,0]],props:{},info:'Pozitif sabit 5 V lineer regülatör. Ön yüz sana bakarken bacaklar soldan: IN (giriş), GND (ortak), OUT (5 V çıkış). Girişin en az ≈7 V olması gerekir; çıkış akımı 1 A civarında sınırlanır.'},
+ lm317:{name:'LM317 ayarlı regülatör',rigid:true,pins:[[0,0],[2,0],[4,0]],props:{},info:'Ayarlı pozitif lineer regülatör. Ön yüz sana bakarken bacaklar soldan: ADJ (ayar), OUT (çıkış), IN (giriş). OUT–ADJ arasına R1, ADJ–GND arasına R2 bağlanır: Vout ≈ 1.25·(1 + R2/R1).'},
  bat:{name:'9 V pil',rigid:false,np:2,props:{V:9},pinNames:['+','−'],info:'9 V pil, iç direnci ≈1.5 Ω. Kırmızı uç +, siyah uç −. Kısa devre edilirse hızla ısınır.'},
  dcs:{name:'Ayarlı DC kaynak',rigid:false,np:2,props:{V:12,I:1},pinNames:['+','−'],info:'Laboratuvar güç kaynağı: gerilimi (CV) ve akım sınırını (CC) ayarlanır. Yük akım sınırını aşarsa CC moduna geçer ve gerilimi düşürür. +/− düğmeleriyle ya da özellikler panelinden ayarla.'},
  trafo:{name:'Trafo 230 V / 12-0-12 V',rigid:false,np:3,props:{Vrms:12},pinNames:['A','CT','B'],info:'Şebekeden yalıtılmış orta uçlu trafo. A–CT ve CT–B arası 12 V rms (tepe ≈17 V), A ile B ters fazlıdır. Çıkışı yalıtımlıdır, bu yüzden osiloskop toprağı herhangi bir uca bağlanabilir.'},
@@ -1918,6 +1959,7 @@ function drawEl(el){
    case 'btn':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2],on=el.pressed||pr.latch;body=`<g transform="translate(${m[0]} ${m[1]})"><rect x="-16" y="-14" width="32" height="28" rx="3" fill="#2d2d2d" stroke="#111"/><g data-act="btn" data-id="${el.id}" style="cursor:pointer"><circle r="${on?8:9.5}" fill="${on?'#6b6b6b':'#8d8d8d'}" stroke="#222" stroke-width="2"/></g><g data-act="btnlock" data-id="${el.id}" style="cursor:pointer"><title>Kalıcı bas (kilit)</title><rect x="9" y="-29" width="18" height="15" rx="4" fill="${pr.latch?'#d62828':'#f1f1f1'}" stroke="${pr.latch?'#7a1010':'#777'}"/><path d="M14.5 -21.5 v-2.5 a3.5 3.5 0 0 1 7 0 ${pr.latch?'v2.5':'v-1'}" fill="none" stroke="${pr.latch?'#fff':'#555'}" stroke-width="1.6"/><rect x="13" y="-22" width="10" height="6" rx="1" fill="${pr.latch?'#fff':'#555'}"/></g>${pr.latch?'<text x="-4" y="-18" font-size="7" font-weight="700" text-anchor="middle" fill="#d62828">BASILI</text>':''}</g>`;break;}
    case 'sw':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];body=`<g transform="translate(${m[0]} ${m[1]-8})" data-act="sw" data-id="${el.id}" style="cursor:pointer"><rect x="-17" y="-7" width="34" height="14" rx="3" fill="#3a3a3a"/><rect x="${pr.on?2:-14}" y="-5" width="12" height="10" rx="2" fill="#e8e8e8"/><text y="-10" font-size="7" text-anchor="middle" fill="#333">${pr.on?'AÇIK':'KAPALI'}</text></g>`;break;}
    case 'mos':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI;body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-15" y="-46" width="30" height="16" rx="2" fill="#b8bcc2" stroke="#7d8288"/><circle cy="-38" r="4" fill="#e7ebef"/><rect x="-15" y="-31" width="30" height="24" rx="2" fill="#1d1d1d"/><text y="-17" font-size="5.5" fill="#ddd" text-anchor="middle">IRFZ44N</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-1" font-size="6.5" font-weight="700" fill="#334e68" text-anchor="middle">${'GDS'[i]}</text>`).join('')}</g>`;break;}
+   case 'r7805':case 'lm317':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI,islm=el.type==='lm317',pn=islm?['ADJ','OUT','IN']:['IN','GND','OUT'],nm=islm?'LM317':'7805';body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-31" y="-43" width="62" height="23" rx="3" fill="#20252b" stroke="#080a0c"/><rect x="-31" y="-43" width="62" height="6" rx="3" fill="#77818b"/><circle cy="-40" r="2.5" fill="#dfe5ec"/><text y="-27" font-size="8" font-weight="800" fill="#f2f4f6" text-anchor="middle">${nm}</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-11" font-size="5.8" font-weight="700" fill="#334e68" text-anchor="middle">${pn[i]}</text>`).join('')}</g>`;break;}
    case 'bat':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="56" height="84" rx="6" fill="#222"/><rect x="${x}" y="${y+46}" width="56" height="38" rx="6" fill="#c9a227"/><text x="${x+28}" y="${y+38}" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">9V</text><circle cx="${x+16}" cy="${y-4}" r="6" fill="#c9a227" stroke="#7a6212"/><circle cx="${x+40}" cy="${y-4}" r="6" fill="#d7dce2" stroke="#8a929c"/><text x="${x+16}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">+</text><text x="${x+40}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">−</text></g>`;
      s+=lead([x+16,y-4],pts[0],'#d62828')+lead([x+40,y-4],pts[1],'#222');break;}
    case 'dcs':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="150" height="92" rx="8" fill="#e9e6dd" stroke="#9c9a90" stroke-width="2"/><text x="${x+8}" y="${y+14}" font-size="9" font-weight="700" fill="#333">DC GÜÇ KAYNAĞI</text><rect x="${x+8}" y="${y+20}" width="92" height="40" rx="3" fill="#0b1a12"/><text id="dcsV${el.id}" x="${x+96}" y="${y+37}" font-size="14" font-family="Menlo,monospace" font-weight="700" fill="#5dff7a" text-anchor="end">${pr.V.toFixed(2)}V</text><text id="dcsI${el.id}" x="${x+96}" y="${y+55}" font-size="12" font-family="Menlo,monospace" fill="#ff8a5d" text-anchor="end">0.000A</text>
@@ -1962,7 +2004,7 @@ let drawnVer=0;
 
 /* ---------- Devre kurulumu ---------- */
 const sim=new Solver.Sim();
-let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[]},needBuild=true,shortWarn='';
+let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[]},needBuild=true,shortWarn='';
 function genV(i,t){return GEN.sample(i,t)*(GEN.G.load==='50Ω'?2:1);}
 function genFmax(c){return c.mod==='FM'?c.freq+c.freqDev:c.mod==='FSK'?Math.max(c.freq,c.hopFreq):(c.mod==='LIN'||c.mod==='LOG')?Math.max(c.swStart,c.swStop):c.freq;}
 function build(){
@@ -1977,7 +2019,7 @@ function build(){
   const node=net=>{if(!net)return null;add(net);const r=find(net);if(r===find('EARTH'))return 0;if(!NETNODE.has(r))NETNODE.set(r,++N);return NETNODE.get(r);};
   const fresh=()=>++N;
   const S=Solver,els=[];
-  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],node};
+  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[],node};
   let fmax=0;shortWarn='';
   ELS.forEach(el=>{
     if(el.type==='wire'||el.burnt)return;
@@ -1997,6 +2039,8 @@ function build(){
      case 'btn':if(two()&&(el.pressed||pr.latch))els.push(S.R(nd[0],nd[1],0.05));break;
      case 'sw':if(two()&&pr.on)els.push(S.R(nd[0],nd[1],0.05));break;
      case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(S.Mos(g,d,s,S.P.irfz44n,el.st));el.st.body=el.st.body||{};els.push(S.Diode(s,d,S.P.body,el.st.body));els.push(S.R(g,s,1e7));break;}
+     case 'r7805':{const inp=nn(0),gnd=nn(1),out=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,gnd,()=>5,2.0,1.0,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:gnd});break;}
+     case 'lm317':{const adj=nn(0),out=nn(1),inp=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,adj,()=>1.25,2.2,1.5,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:adj});break;}
      case 'bat':if(two()){if(nd[0]===nd[1])shortWarn='9 V pilin uçları kısa devre!';const v=S.Vsrc(nd[0],nd[1],()=>pr.V,1.5);els.push(v);MODEL.srcs.push({el,v,max:3,name:'9 V pil'});}break;
      case 'dcs':if(two()){el.st.dc=el.st.dc||{};const v=S.Vlim(nd[0],nd[1],()=>pr.V,0.05,pr.I,el.st.dc);els.push(v);MODEL.dcs.push({el,v});}break;
      case 'trafo':{fmax=Math.max(fmax,50);const a=nn(0),ct=nn(1),b=nn(2),vp=pr.Vrms*Math.SQRT2;const v1=S.Vsrc(a,ct,t=>vp*Math.sin(2*Math.PI*50*t),0.6),v2=S.Vsrc(ct,b,t=>vp*Math.sin(2*Math.PI*50*t),0.6);els.push(v1,v2);MODEL.srcs.push({el,v:v1,max:2,name:'trafo'},{el,v:v2,max:2,name:'trafo'});break;}
@@ -2167,7 +2211,7 @@ function bpt(e){const pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;re
 function holeAt(x,y,tol=9){const c=Math.round((x-X0)/P),r=Math.round((y-Y0)/P);if(!validHole(c,r))return null;if(Math.hypot(hx(c)-x,hy(r)-y)>tol)return null;return [c,r];}
 const elById=id=>ELS.find(e=>e.id===+id);
 function select(el){SEL=el;VER++;renderProps();if(el)info(TYPES[el.type].name+valueText(el),TYPES[el.type].info);}
-function valueText(el){const p=el.props;switch(el.type){case 'res':return ' · '+fmtSI(p.R,'Ω');case 'led':return ' · '+LEDCOL[p.color][1];case 'zener':return ' · '+p.Vz+' V';case 'ccap':case 'ecap':return ' · '+fmtSI(p.C,'F');case 'ind':return ' · '+fmtSI(p.L,'H');case 'pot':return ' · '+fmtSI(p.R,'Ω');case 'dcs':return ' · '+p.V.toFixed(1)+' V';default:return '';}}
+function valueText(el){const p=el.props;switch(el.type){case 'res':return ' · '+fmtSI(p.R,'Ω');case 'led':return ' · '+LEDCOL[p.color][1];case 'zener':return ' · '+p.Vz+' V';case 'ccap':case 'ecap':return ' · '+fmtSI(p.C,'F');case 'ind':return ' · '+fmtSI(p.L,'H');case 'pot':return ' · '+fmtSI(p.R,'Ω');case 'dcs':return ' · '+p.V.toFixed(1)+' V';case 'r7805':return ' · sabit 5 V';case 'lm317':return ' · ayarlı';default:return '';}}
 function hlNet(h){
   const g=$('#hl');if(!g)return;if(!h){g.innerHTML='';return;}
   const n=netOf(h);let s='';for(let c=0;c<NC;c++)ROWS.forEach(r=>{if(netOf([c,r])===n)s+=`<circle cx="${hx(c)}" cy="${hy(r)}" r="5" fill="#2bdc4a" opacity=".45"/>`;});
@@ -2271,8 +2315,8 @@ document.addEventListener('keydown',()=>{if(!DRAG)histTrack();},true);
 function renderHistBtns(){const u=$('#tUndo'),r=$('#tRedo');if(u)u.disabled=!HIST.undo.length;if(r)r.disabled=!HIST.redo.length;}
 
 /* ---------- Bileşen paneli (Tinkercad tarzı) ---------- */
-const PCATS=[['Genel',['res','ccap','ecap','diode','zener','ind']],['Giriş',['btn','pot','sw']],['Çıkış',['led']],['Yarı iletken',['schottky','mos']],['Güç kaynakları',['bat','dcs','trafo']]];
-const PNAME={res:'Direnç',ccap:'Kondansatör',ecap:'Polarize Kondansatör',diode:'Diyot',zener:'Zener Diyot',ind:'İndüktör',btn:'Basmalı Buton',pot:'Potansiyometre',sw:'Sürgülü Anahtar',led:'LED',schottky:'Schottky Diyot',mos:'MOSFET (N)',bat:'9 V Pil',dcs:'Ayarlı DC Kaynak',trafo:'Trafo 12-0-12 V'};
+const PCATS=[['Genel',['res','ccap','ecap','diode','zener','ind']],['Giriş',['btn','pot','sw']],['Çıkış',['led']],['Yarı iletken',['schottky','mos']],['Regülatörler',['r7805','lm317']],['Güç kaynakları',['bat','dcs','trafo']]];
+const PNAME={res:'Direnç',ccap:'Kondansatör',ecap:'Polarize Kondansatör',diode:'Diyot',zener:'Zener Diyot',ind:'İndüktör',btn:'Basmalı Buton',pot:'Potansiyometre',sw:'Sürgülü Anahtar',led:'LED',schottky:'Schottky Diyot',mos:'MOSFET (N)',r7805:'7805 · 5 V Regülatör',lm317:'LM317 · Ayarlı Regülatör',bat:'9 V Pil',dcs:'Ayarlı DC Kaynak',trafo:'Trafo 12-0-12 V'};
 function partIcon(t){
   const leg=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a9fa6" stroke-width="2.4" stroke-linecap="round"/>`;
   switch(t){
@@ -2287,6 +2331,7 @@ function partIcon(t){
     case 'pot':{let s=`${leg(22,46,22,57)}${leg(30,46,30,57)}${leg(38,46,38,57)}<circle cx="30" cy="26" r="21" fill="#1f3550"/>`;for(let k=0;k<24;k++){const a=k*15*Math.PI/180;s+=`<line x1="${30+17*Math.sin(a)}" y1="${26-17*Math.cos(a)}" x2="${30+20*Math.sin(a)}" y2="${26-20*Math.cos(a)}" stroke="#6a8bb2" stroke-width="1.2"/>`;}return s+`<circle cx="30" cy="26" r="15" fill="#3f86d6"/><line x1="30" y1="26" x2="21" y2="35" stroke="#1f3550" stroke-width="3" stroke-linecap="round"/>`;}
     case 'sw':return `${leg(18,40,18,54)}${leg(30,40,30,54)}${leg(42,40,42,54)}<rect x="6" y="20" width="48" height="20" rx="3" fill="#2d2f33"/><rect x="11" y="24" width="18" height="12" rx="1" fill="#dcdcdc"/>${[0,1,2,3].map(k=>`<line x1="${14+k*4}" y1="26" x2="${14+k*4}" y2="34" stroke="#999" stroke-width="1.2"/>`).join('')}<rect x="32" y="25" width="18" height="10" fill="#111"/>`;
     case 'mos':return `${leg(22,44,22,58)}${leg(30,44,30,58)}${leg(38,44,38,58)}<rect x="16" y="4" width="28" height="16" rx="2" fill="#b8bcc2"/><circle cx="30" cy="12" r="4" fill="#eef1f5"/><rect x="16" y="20" width="28" height="25" rx="2" fill="#1d1d1d"/>`;
+    case 'r7805':case 'lm317':{const lm=t==='lm317',lab=lm?'LM317':'7805',pins=lm?['A','O','I']:['I','G','O'];return `${[18,30,42].map(x=>leg(x,44,x,58)).join('')}<rect x="7" y="8" width="46" height="37" rx="3" fill="#20252b" stroke="#080a0c"/><rect x="7" y="8" width="46" height="7" rx="3" fill="#77818b"/><circle cx="30" cy="11.5" r="2.5" fill="#dfe5ec"/><text x="30" y="31" font-size="9" font-weight="800" fill="#f2f4f6" text-anchor="middle">${lab}</text>${pins.map((p,i)=>`<text x="${18+i*12}" y="53" font-size="5" font-weight="700" fill="#334e68" text-anchor="middle">${p}</text>`).join('')}`;}
     case 'bat':return `<rect x="16" y="10" width="28" height="44" rx="4" fill="#222"/><rect x="16" y="34" width="28" height="20" rx="4" fill="#c9a227"/><circle cx="24" cy="8" r="3.5" fill="#c9a227"/><circle cx="36" cy="8" r="3.5" fill="#d7dce2"/><text x="30" y="28" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">9V</text>`;
     case 'dcs':return `<rect x="4" y="12" width="52" height="36" rx="4" fill="#e9e6dd" stroke="#9c9a90"/><rect x="9" y="17" width="30" height="16" rx="2" fill="#0b1a12"/><text x="36" y="29" font-size="9" font-family="Menlo,monospace" font-weight="700" fill="#5dff7a" text-anchor="end">12.0</text><circle cx="44" cy="22" r="4" fill="#cfcdc5" stroke="#888"/><circle cx="16" cy="41" r="3.5" fill="#d62828"/><circle cx="28" cy="41" r="3.5" fill="#222"/>`;
     case 'trafo':return `<rect x="6" y="12" width="48" height="34" rx="4" fill="#5b6470"/><rect x="10" y="16" width="20" height="26" rx="2" fill="#3a414a"/>${[0,1,2,3].map(k=>`<line x1="12" y1="${20+k*6}" x2="28" y2="${20+k*6}" stroke="#c98a3d" stroke-width="2.2"/>`).join('')}<text x="43" y="28" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">12V</text><text x="43" y="37" font-size="6" fill="#ddd" text-anchor="middle">~</text>${[0,1,2].map(k=>`<circle cx="${34+k*7}" cy="50" r="2.4" fill="${k===1?'#222':'#e0b000'}"/>`).join('')}`;
@@ -2452,6 +2497,8 @@ function popFields(el){
     case 'diode':F.push({t:'info',lines:['1N4007 · 1 A, 1000 V','İleri düşüm ≈ 0.7 V · gümüş halka katot']});break;
     case 'schottky':F.push({t:'info',lines:['1N5819 · 1 A, 40 V','İleri düşüm ≈ 0.3–0.4 V · çok hızlı']});break;
     case 'mos':F.push({t:'info',lines:['IRFZ44N · N kanal, Vth ≈ 3 V','Bacaklar: G (kapı) · D (savak) · S (kaynak)']});break;
+    case 'r7805':F.push({t:'info',lines:['Sabit 5 V · dropout ≈ 2 V · akım sınırı ≈ 1 A','Ön yüz: IN · GND · OUT']});break;
+    case 'lm317':F.push({t:'info',lines:['Ayarlı · dropout ≈ 2.2 V · akım sınırı ≈ 1.5 A','Ön yüz: ADJ · OUT · IN']});break;
     case 'bat':F.push({t:'info',lines:['9 V · iç direnç ≈ 1.5 Ω']});break;
   }
   return F;
@@ -2467,6 +2514,11 @@ function liveText(el){
   if(el.type==='trafo'){const pr=[];if(V[0]!==null&&V[1]!==null)pr.push('A–CT '+fv(V[0]-V[1]));if(V[1]!==null&&V[2]!==null)pr.push('CT–B '+fv(V[1]-V[2]));if(V[0]!==null&&V[2]!==null)pr.push('A–B '+fv(V[0]-V[2]));return pr.length?pr.join(' · ')+' (anlık)':'Uçları devreye takılı değil.';}
   if(V.some(v=>v===null))return 'Bacakları devreye takılı değil.';
   if(el.type==='mos')return `V<sub>GS</sub> = ${fv(V[0]-V[2])} · V<sub>DS</sub> = ${fv(V[1]-V[2])}`;
+  if(el.type==='r7805'||el.type==='lm317'){
+    const R=MODEL.regs.find(m=>m.el===el),st=R&&R.r.st;
+    if(el.type==='r7805')return `V<sub>in</sub> = ${fv(V[0]-V[1])} · V<sub>out</sub> = ${fv(V[2]-V[1])}`+(st?` · akım ${fi(st.i||0)} · <b>${st.mode==='cc'?'CC':'CV'}</b>`:'');
+    return `V<sub>in</sub> = ${fv(V[2]-V[0])} · V<sub>out</sub> = ${fv(V[1]-V[0])} · V<sub>adj</sub> = ${fv(V[0])}`+(st?` · akım ${fi(st.i||0)} · <b>${st.mode==='cc'?'CC':'CV'}</b>`:'');
+  }
   if(el.type==='pot')return `Uçlar ${fv(V[0]-V[2])} · sürgü ${fv(V[1]-V[2])}`;
   const v=V[0]-V[1];let i=null;
   if(el.type==='res')i=v/el.props.R;
@@ -2609,6 +2661,8 @@ const SCH={
   src:(x,yc)=>`<path d="M${x} ${yc-20}L${x} ${yc-14}M${x} ${yc+14}L${x} ${yc+20}" class="sw"/><circle cx="${x}" cy="${yc}" r="14" class="sc"/><text x="${x}" y="${yc-3}" text-anchor="middle" class="sp">+</text><text x="${x}" y="${yc+10}" text-anchor="middle" class="sp">−</text><path d="M${x-14} ${yc+14}L${x+15} ${yc-15}l-6 1m6 -1l-1 6" class="sw sa"/>`,
   // voltmetre
   vm:(x,yc)=>`<path d="M${x} ${yc-20}L${x} ${yc-11}M${x} ${yc+11}L${x} ${yc+20}" class="sw"/><circle cx="${x}" cy="${yc}" r="11" class="sc"/><text x="${x}" y="${yc+4.5}" text-anchor="middle" class="sp">V</text>`,
+  // üç uçlu lineer regülatör bloğu (sol: giriş, sağ: çıkış, alt: ortak/ayar)
+  reg:(x,y,n,bot)=>`<path d="M${x-30} ${y}H${x-18}M${x+18} ${y}H${x+30}M${x} ${y+14}V${y+28}" class="sw"/><rect x="${x-18}" y="${y-14}" width="36" height="28" rx="3" class="sc"/><text x="${x}" y="${y-2}" text-anchor="middle" class="sp">${n}</text><text x="${x-11}" y="${y+10}" class="sv">IN</text><text x="${x+11}" y="${y+10}" text-anchor="end" class="sv">OUT</text><text x="${x}" y="${y+25}" text-anchor="middle" class="sv">${bot}</text>`,
   svg:(w,h,body)=>`<svg class="schem" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img">${body}</svg>`
 };
 const SCHEM_REG=SCH.svg(400,175,
@@ -2631,6 +2685,20 @@ const SCHEM_IND=SCH.svg(400,190,
   SCH.t(244,66,'D<tspan class="ss">Z</tspan> 5.1 V')+SCH.t(244,86,'ters yönde','start','sv')+
   SCH.t(262,122,'LED')+SCH.t(262,140,'≈ 1.9 V','start','sv')+
   SCH.t(322,40,'Eşik:','start','sv')+SCH.t(322,58,'V<tspan class="ss">Z</tspan> + V<tspan class="ss">LED</tspan>','start')+SCH.t(322,80,'≈ 7 V','start'));
+const SCHEM_7805=SCH.svg(420,180,
+  SCH.src(46,100)+SCH.w(46,80,46,34,130,34)+SCH.reg(150,34,'7805','GND')+SCH.w(180,34,330,34)+SCH.w(150,62,150,150,46,150,46,120)+
+  SCH.w(250,34,250,70)+SCH.rV(250,90)+SCH.w(250,110,250,150)+SCH.w(330,34,330,70)+SCH.vm(330,90)+SCH.w(330,110,330,150)+
+  SCH.dot(250,34)+SCH.dot(250,150)+
+  SCH.t(28,96,'V<tspan class="ss">in</tspan>','end')+SCH.t(28,112,'7–20 V','end','sv')+SCH.t(208,28,'V<tspan class="ss">out</tspan> ≈ 5 V','start')+
+  SCH.t(262,86,'R<tspan class="ss">L</tspan> 220 Ω')+SCH.t(262,102,'yük','start','sv')+SCH.t(345,86,'ölçüm')+SCH.t(150,173,'Dropout: V<tspan class="ss">in</tspan> < 7 V ise V<tspan class="ss">out</tspan> düşer','middle','sv'));
+const SCHEM_LM317=SCH.svg(440,205,
+  SCH.src(46,108)+SCH.w(46,88,46,35,150,35)+SCH.reg(170,35,'LM317','ADJ')+SCH.w(200,35,350,35)+SCH.w(170,63,170,105)+
+  SCH.rH(210,105)+SCH.w(230,105,260,105)+SCH.rV(260,125)+SCH.w(260,145,260,170,46,170,46,128)+
+  SCH.w(350,35,350,75)+SCH.rV(350,95)+SCH.w(350,115,350,170)+
+  SCH.dot(170,105)+SCH.dot(260,105)+SCH.dot(350,35)+
+  SCH.t(28,104,'V<tspan class="ss">in</tspan>','end')+SCH.t(28,120,'8–20 V','end','sv')+SCH.t(206,94,'R1 240 Ω','middle')+
+  SCH.t(273,122,'R2 720 Ω')+SCH.t(273,138,'ayar','start','sv')+SCH.t(362,91,'R<tspan class="ss">L</tspan> 1 kΩ')+
+  SCH.t(292,27,'V<tspan class="ss">out</tspan> ≈ 1.25 · (1 + R2/R1)','middle','sv')+SCH.t(292,195,'R2 arttıkça V<tspan class="ss">out</tspan> artar','middle','sv'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -2735,6 +2803,30 @@ const EXPS=[
    {t:'LED gerilimini ölç: kırmızı prob 15. sütun, siyah prob 16. sütun. ≈ 1.9 V. Direnç üzerinde kalan: 12 − 5.1 − 1.9 ≈ 5 V → I ≈ 10.6 mA.',act(){MM.setDial(2);clip('mmR','c15');clip('mmB','c16');},check:()=>MM.mtype()==='VDC'&&inR(mval(),1.7,2.2)},
    {t:'Eşiği değiştir: zenere tıklayıp V<sub>Z</sub>\'yi 9.1 V yap ve kaynağı 10 V\'a indir. Yeni eşik 9.1 + 1.9 = 11 V olduğu için LED söner.',act(){X.z.props.Vz=9.1;X.dc.props.V=10;needBuild=true;VER++;},check:()=>X.z.props.Vz>=9&&X.dc.props.V<11&&(X.led.st.ia||0)<1e-4},
    {t:'Kendin dene: kaynağı 12 V yap, LED tekrar yanar. LED\'i maviye çevir (V<sub>LED</sub> ≈ 3 V): eşik 12.1 V olur. Hangi eşik için hangi zeneri seçerdin?'}
+  ]},
+ {tab:'11 7805 regülatör',title:'7805 ile sabit 5 V lineer regülatör',schem:SCHEM_7805,
+  intro:'7805, uygun giriş aralığında sabit 5 V üreten üç uçlu lineer regülatördür. Ön yüzü sana bakarken pin sırası IN–GND–OUT\'tur. Girişin çıkıştan yaklaşık 2 V yüksek olması gerekir: V<sub>in</sub> ≥ 7 V. Giriş yükselse de çıkış 5 V\'ta kalır; fark gerilim regülatörde ısıya dönüşür: P<sub>reg</sub> ≈ (V<sub>in</sub> − 5) · I<sub>yük</sub>.',
+  setup(){X.dc=addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');X.reg=part('r7805','c7');wire('TP6','a7','#e63946');wire('e9','TN9','#111');X.rl=part('res','e11',{props:{R:220}});wire('i11','TN11','#111');},
+  steps:[
+   {t:'Devre (şemaya bak): 7805\'in ön yüzündeki pin sırası IN–GND–OUT. IN (7. sütun) +12 V\'a, GND (9. sütun) – raya, OUT (11. sütun) ise 220 Ω yüke bağlı. Entregreye tıklayınca popup\'ta pin sırası ile anlık giriş/çıkış görülebilir.'},
+   {t:'Çıkışı ölç: multimetreyi V⎓ konumuna al; kırmızı probu OUT\'a (11. sütun), siyah probu – raya değdir. ≈5.0 V okunur.',act(){MM.setDial(2);MM.S.jack='vo';clip('mmR','e11');clip('mmB','TN13');},check:()=>MM.mtype()==='VDC'&&inR(mval(),4.8,5.2)},
+   {t:'Girişi 15 V yap: 7805\'in çıkışı yine ≈5 V. Yük akımı ≈5/220 = 23 mA; regülatör gücü yaklaşık (15−5)·0.023 = 0.23 W olur. Giriş yükseldikçe soğutucu ihtiyacı artar.',act(){X.dc.props.V=15;needBuild=true;VER++;},check:()=>X.dc.props.V>=14&&inR(mval(),4.8,5.2)},
+   {t:'Girişi 6 V\'a indir: dropout bölgesine girilir. 7805 artık 5 V\'u tutamaz; çıkış ≈4 V\'a düşer. Bu yüzden 7805 için güvenli giriş genelde 7 V\'un üstüdür.',act(){X.dc.props.V=6;needBuild=true;VER++;},check:()=>X.dc.props.V<6.5&&inR(mval(),3.7,4.3)},
+   {t:'Yük değişimi: girişi yeniden 12 V yap ve yük direncini 100 Ω seç. Akım ≈50 mA\'e çıkar ama 7805 çıkışı yine ≈5 V\'ta tutar. Regülasyon, yük değişimine karşı çıkışı korur.',act(){X.dc.props.V=12;X.rl.props.R=100;needBuild=true;VER++;},check:()=>X.rl.props.R<=110&&inR(mval(),4.8,5.2)},
+   {t:'Tasarım notu: gerçek 7805 uygulamasında IN–GND\'ye yaklaşık 0.33 µF, OUT–GND\'ye yaklaşık 0.1 µF kondansatör konur. Bunlar kablo/ani yük değişimlerinde kararlılığı artırır. Bu devrede 12 V\'tan 5 V\'a lineer düşümün kaybını gördün; yüksek akımda buck dönüştürücü daha verimlidir.'}
+  ]},
+ {tab:'12 LM317 regülatör',title:'LM317 ile ayarlı lineer regülatör',schem:SCHEM_LM317,
+  intro:'LM317, çıkışını iki dirençle ayarlayan üç uçlu lineer regülatördür. Ön yüzü sana bakarken pin sırası ADJ–OUT–IN\'dir. Regülatör OUT ile ADJ arasında ≈1.25 V tutar. R1 OUT–ADJ, R2 ADJ–GND ise: V<sub>out</sub> ≈ 1.25 · (1 + R2/R1). Giriş çıkıştan yaklaşık 2.2 V yüksek olmalıdır.',
+  setup(){X.dc=addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');X.reg=part('lm317','c7');wire('TP10','a11','#e63946');
+    X.r1=part('res','c13',{props:{R:240}});wire('e9','e13','#1d4ed8');wire('e7','e17','#1d4ed8');X.r2=part('res','g17',{props:{R:720}});wire('e17','g17','#1d4ed8');wire('i21','BN21','#111');
+    X.rl=part('res','g9',{props:{R:1000}});wire('e9','g9','#e63946');wire('i13','BN13','#111');},
+  steps:[
+   {t:'Devre (şemaya bak): LM317\'nin gerçek pin sırası ADJ (7), OUT (9), IN (11). IN +12 V\'a bağlı. R1 = 240 Ω OUT–ADJ arasında; R2 = 720 Ω ADJ–GND arasında. 1 kΩ yük OUT–GND arasındadır. Formül: 1.25·(1 + 720/240) = 5 V.'},
+   {t:'Çıkışı ölç: V⎓ modunda kırmızı probu OUT\'a (9. sütun alt yarı), siyah probu – raya değdir. ≈5 V okunur.',act(){MM.setDial(2);MM.S.jack='vo';clip('mmR','g9');clip('mmB','BN13');},check:()=>MM.mtype()==='VDC'&&inR(mval(),4.8,5.2)},
+   {t:'Referans gerilimini ölç: kırmızı prob OUT (9 üst), siyah prob ADJ (7 üst). LM317 bu iki uç arasında ≈1.25 V tutar; R1 üzerinde de aynı gerilim vardır.',act(){MM.setDial(2);clip('mmR','e9');clip('mmB','e7');},check:()=>MM.mtype()==='VDC'&&inR(mval(),1.15,1.35)},
+   {t:'Ayarlama: R2\'yi 1.2 kΩ yap. Yeni çıkış: 1.25·(1 + 1200/240) = 7.5 V. Direnç değerini popup\'taki serbest girişten `1.2k` yazarak da değiştirebilirsin.',act(){X.r2.props.R=1200;MM.setDial(2);clip('mmR','g9');clip('mmB','BN13');needBuild=true;VER++;},check:()=>X.r2.props.R>=1100&&inR(mval(),7.2,7.8)},
+   {t:'Dropout: giriş kaynağını 8 V\'a indir. LM317 artık 7.5 V\'u tutamaz; çıkış yaklaşık 8 − 2.2 = 5.8 V olur. Ayarlı çıkış için de girişte pay bırakmak gerekir.',act(){X.dc.props.V=8;needBuild=true;VER++;},check:()=>X.dc.props.V<8.5&&inR(mval(),5.4,6.1)},
+   {t:'Yük değişimi: girişi yeniden 12 V yap, yükü 220 Ω seç. Çıkış ≈7.5 V\'ta kalır; yük akımı ≈34 mA\'dir. LM317\'nin gerilim kaybı 12−7.5 = 4.5 V olduğundan, yüksek akımda yine ısınma hesabı gerekir.' ,act(){X.dc.props.V=12;X.rl.props.R=220;needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&inR(mval(),7.2,7.8)}
   ]}
 ];
 function setVariant(v){

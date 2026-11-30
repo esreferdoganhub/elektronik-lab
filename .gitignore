@@ -9,3 +9,4 @@
 .DS_Store
 .ignore
 .claude/
+__pycache__/
