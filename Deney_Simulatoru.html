@@ -2355,16 +2355,16 @@ const hx=c=>X0+c*P,hy=r=>Y0+r*P;
 /* ---------- Y-0016 Mini sayısal eğitim şeridi (breadboard altında) ---------- */
 const Y16={show:false,on:true,sw:[0,0,0,0,0,0,0,0],freq:1,pulse:0,st:{}};
 const YSOCKS=[
-  {id:'P5_1',x:102,y:500,net:'Y_P5',label:'+5V (1)'},{id:'P5_2',x:138,y:500,net:'Y_P5',label:'+5V (2)'},
-  {id:'GND_1',x:102,y:554,net:'Y_GND',label:'GND (1)'},{id:'GND_2',x:138,y:554,net:'Y_GND',label:'GND (2)'},
+  {id:'P5_1',x:102,y:506,net:'Y_P5',label:'+5V (1)'},{id:'P5_2',x:138,y:506,net:'Y_P5',label:'+5V (2)'},
+  {id:'GND_1',x:102,y:558,net:'Y_GND',label:'GND (1)'},{id:'GND_2',x:138,y:558,net:'Y_GND',label:'GND (2)'},
   ...'ABCDEFGH'.split('').map((ch,k)=>({id:ch,x:198+k*43,y:566,net:'Y_SW_'+k,label:'Anahtar '+ch})),
   {id:'CLK',x:576,y:566,net:'Y_CLK',label:'Saat çıkışı (OSC)'},
   {id:'PLSP',x:642,y:566,net:'Y_PLSP',label:'Pals (+)'},{id:'PLSN',x:678,y:566,net:'Y_PLSN',label:'Pals (−)'},
   ...Array.from({length:8},(_,k)=>({id:'L'+k,x:742+k*42,y:566,net:'Y_L'+k,label:'Lojik LED L'+k})),
-  {id:'H1A',x:1084,y:544,net:'Y_H1A',label:'Hex1 A1'},{id:'H1B',x:1118,y:544,net:'Y_H1B',label:'Hex1 B1'},
-  {id:'H1C',x:1152,y:544,net:'Y_H1C',label:'Hex1 C1'},{id:'H1D',x:1186,y:544,net:'Y_H1D',label:'Hex1 D1'},
-  {id:'H2A',x:1084,y:576,net:'Y_H2A',label:'Hex2 A2'},{id:'H2B',x:1118,y:576,net:'Y_H2B',label:'Hex2 B2'},
-  {id:'H2C',x:1152,y:576,net:'Y_H2C',label:'Hex2 C2'},{id:'H2D',x:1186,y:576,net:'Y_H2D',label:'Hex2 D2'}
+  {id:'H1A',x:1084,y:547,net:'Y_H1A',label:'Hex1 A1'},{id:'H1B',x:1118,y:547,net:'Y_H1B',label:'Hex1 B1'},
+  {id:'H1C',x:1152,y:547,net:'Y_H1C',label:'Hex1 C1'},{id:'H1D',x:1186,y:547,net:'Y_H1D',label:'Hex1 D1'},
+  {id:'H2A',x:1084,y:577,net:'Y_H2A',label:'Hex2 A2'},{id:'H2B',x:1118,y:577,net:'Y_H2B',label:'Hex2 B2'},
+  {id:'H2C',x:1152,y:577,net:'Y_H2C',label:'Hex2 C2'},{id:'H2D',x:1186,y:577,net:'Y_H2D',label:'Hex2 D2'}
 ];
 const YSOCK_MAP={};YSOCKS.forEach(s=>{YSOCK_MAP[s.id]=s;});
 
@@ -2513,7 +2513,7 @@ function y16Static(){
    <text x="18" y="461" font-size="10.5" font-weight="800" fill="#ffffff" letter-spacing=".04em">Y-0016 MİNİ · SAYISAL EĞİTİM PANELİ (TTL +5 V · GİRİŞ ANAHTARLARI · SAAT/PALS · LOJİK GÖSTERGE · HEX)</text>
    <!-- 1. Güç -->
    <rect x="12" y="474" width="154" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="89" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">TTL GÜÇ KAYNAĞI</text>
+   <text x="89" y="484" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">TTL GÜÇ KAYNAĞI</text>
    <g data-yact="pwr" style="cursor:pointer">
      <rect x="24" y="497" width="44" height="50" rx="5" fill="${Y16.on?'#15803d':'#64748b'}" stroke="#0f172a" stroke-width="1.4"/>
      <text x="46" y="518" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${Y16.on?'AÇIK':'KAPALI'}</text>
@@ -2521,8 +2521,8 @@ function y16Static(){
    </g>
    <circle id="yPwrLed" cx="46" cy="564" r="5" fill="${Y16.on?'#22c55e':'#334155'}" stroke="#0f172a"/>
    <text id="yPwrCC" x="46" y="580" font-size="7.8" font-weight="700" fill="#475569" text-anchor="middle">${Y16.on?'+5.0 V':'OFF'}</text>
-   ${jack(102,500,'+5V','#dc2626')}${jack(138,500,'+5V','#dc2626')}
-   ${jack(102,554,'GND','#0f172a')}${jack(138,554,'GND','#0f172a')}
+   ${jack(102,506,'+5V','#dc2626')}${jack(138,506,'+5V','#dc2626')}
+   ${jack(102,558,'GND','#0f172a')}${jack(138,558,'GND','#0f172a')}
    <!-- 2. İkili Anahtarlar -->
    <rect x="174" y="474" width="354" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
    <text x="351" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">İKİLİ GİRİŞ ANAHTARLARI (0 / 1)</text>`;
@@ -2560,15 +2560,15 @@ function y16Static(){
       ${jack(x,566,'L'+k,'#475569')}`;
   }
   const hxSeg=(id,x0,y0)=>{
-    const P={a:`M${x0+5} ${y0+2}h16l-2 3h-12z`,b:`M${x0+22} ${y0+3}v14l-3-2v-10z`,c:`M${x0+22} ${y0+19}v14l-3-2v-10z`,d:`M${x0+5} ${y0+34}h16l-2-3h-12z`,e:`M${x0+4} ${y0+19}v14l3-2v-10z`,f:`M${x0+4} ${y0+3}v14l3-2v-10z`,g:`M${x0+6} ${y0+18}l2-2h10l2 2-2 2H8z`};
-    return `<rect x="${x0}" y="${y0}" width="26" height="36" rx="3" fill="#0f172a"/>`+Object.entries(P).map(([k,d])=>`<path id="${id+k}" d="${d}" fill="#291212"/>`).join('');
+    const P={a:`M${x0+5} ${y0+2}h16l-2 3h-12z`,b:`M${x0+22} ${y0+3}v11l-3-2v-7z`,c:`M${x0+22} ${y0+16}v11l-3-2v-7z`,d:`M${x0+5} ${y0+29}h16l-2-3h-12z`,e:`M${x0+4} ${y0+16}v11l3-2v-7z`,f:`M${x0+4} ${y0+3}v11l3-2v-7z`,g:`M${x0+6} ${y0+15}l2-2h10l2 2-2 2H${x0+8}z`};
+    return `<rect x="${x0}" y="${y0}" width="26" height="31" rx="3" fill="#0f172a"/>`+Object.entries(P).map(([k,d])=>`<path id="${id+k}" d="${d}" fill="#291212"/>`).join('');
   };
   s+=`<!-- 5. Hex Gösterge -->
    <rect x="1072" y="474" width="144" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="1144" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">HEX / BCD GÖSTERGE</text>
-   ${hxSeg('yHx1',1112,492)}${hxSeg('yHx0',1144,492)}
-   ${jack(1084,544,'A1','#334155')}${jack(1118,544,'B1','#334155')}${jack(1152,544,'C1','#334155')}${jack(1186,544,'D1','#334155')}
-   ${jack(1084,576,'A2','#64748b')}${jack(1118,576,'B2','#64748b')}${jack(1152,576,'C2','#64748b')}${jack(1186,576,'D2','#64748b')}
+   <text x="1144" y="485" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">HEX / BCD GÖSTERGE</text>
+   ${hxSeg('yHx1',1112,490)}${hxSeg('yHx0',1144,490)}
+   ${jack(1084,547,'A1','#334155')}${jack(1118,547,'B1','#334155')}${jack(1152,547,'C1','#334155')}${jack(1186,547,'D1','#334155')}
+   ${jack(1084,577,'A2','#64748b')}${jack(1118,577,'B2','#64748b')}${jack(1152,577,'C2','#64748b')}${jack(1186,577,'D2','#64748b')}
    </g>`;
   return s;
 }
