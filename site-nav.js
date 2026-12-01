@@ -33,10 +33,11 @@ var SEQ=[
 var path=decodeURIComponent(location.pathname);
 var cur='home';
 if(/sayisal-elektronik(\/|\/index\.html)?$/.test(path))cur='dig';
+else if(/\/sayisal-elektronik\/[^/]+\.html$/.test(path)){cur='dig';var SUBPAGE=true;}
 else if(/\/mikrodenetleyiciler(\/|$)/.test(path))cur='mcu';
 else if(/\/sayisal-tasarim(\/|$)/.test(path))cur='st';
 else{var f=path.split('/').pop();SEQ.forEach(function(p){if(p.href===f)cur=p.k;});}
-var DARK=false,APP=cur==='dig';
+var DARK=false,APP=cur==='dig'&&!SUBPAGE;
 
 /* ---- stiller (ilk boyamadan önce) ---- */
 var css=''+

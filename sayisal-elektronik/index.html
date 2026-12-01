@@ -99,6 +99,7 @@ body.wide #right{display:none}
 #exp h3{margin:0 0 4px;font-size:12px;color:var(--acc)}
 #exp .cat{color:var(--mut);font-size:11.5px;columns:2;column-gap:18px;margin:0 0 6px;padding-left:16px}
 #exp .chips{display:flex;flex-wrap:wrap;gap:4px}
+#exp a.foy{display:inline-block;margin:2px 0 8px;padding:5px 11px;border-radius:7px;background:#1d6fa5;color:#fff;font-size:12px;font-weight:600;text-decoration:none}#exp a.foy:hover{background:#185d8b}
 #exp .chip{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:2px 9px;font-size:11.5px;cursor:pointer}
 #exp .chip:hover{border-color:var(--acc)}
 #exp .chip.pre{border-color:#9ad0a8;background:#eaf7ec}
@@ -1342,6 +1343,7 @@ function buildTabs(){const t=$('#tabs');
   inp.onkeydown=e=>{if(e.key==='Enter'){const f=$('#mgrid .mc');if(f)f.click()}if(e.key==='Escape')gridOpen(false)};
   g.append(inp,h('div',{class:'gh'}),h('div',{class:'gg'}));g.addEventListener('pointerdown',e=>e.stopPropagation());
   t.append(seg,pk,pv,nx,g);document.addEventListener('pointerdown',()=>gridOpen(false))}
+const FOY={4:'modul4-sayicilar.html'}; // modül → yazdırılabilir deney föyü
 function renderExp(){
   const n=mounted,M=modBy(n),e=$('#exp');e.innerHTML='';
   if(M.fam==='dc'){
@@ -1351,6 +1353,7 @@ function renderExp(){
     M.cat.forEach(c=>{const ch=h('span',{class:'chip'+(c.pre?' pre':'')},c.t);ch.onclick=()=>{if(!c.pre){toast('Bu deney için hazır bağlantı yok; soketleri kendiniz bağlayın.',3500);return}loadPreset({m:M.id,...c.pre},c.t)};chips.append(ch)});
     e.append(chips,h('div',{id:'note'}));return}
   e.append(h('h3',{},`Modül ${n} – Y-0016 DIG kataloğundaki deneyler`),h('ul',{class:'cat'},CAT[n].map(x=>h('li',{},x))));
+  if(FOY[n])e.append(h('a',{class:'foy',href:FOY[n],target:'_blank',rel:'noopener'},'📄 Deney föyü (yazdırılabilir)'));
   const bk=BOOK[n];e.append(h('div',{class:'lbl',style:'margin:2px 0 4px'},'Deney kitabı: '+bk.ch+'  (⚡ = hazır bağlantıyı kur)'));
   const chips=h('div',{class:'chips'});
   bk.l.forEach(l=>{let k=l.split(' ')[0];if(n===8)k=PREMAP[8];if(n===11)k=PREMAP[11][l];const P=PRE[k];
@@ -1522,6 +1525,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
 window.addEventListener('resize',fit);fit();
 if(location.search.includes('debug'))document.body.classList.add('dbg');
 requestAnimationFrame(frame);
+// ?deney=8.1 → o deneyin hazır bağlantısını kur (deney föyündeki "Simülatörde aç" düğmeleri)
+{const q=new URLSearchParams(location.search).get('deney');if(q&&PRE[q])setTimeout(()=>{const bk=BOOK[PRE[q].m]||{l:[]};loadPreset(PRE[q],bk.l.find(l=>l.startsWith(q+' '))||('Deney '+q))},300)}
 window.__run=(sec,dt=0.005)=>{const n=Math.ceil(sec/dt);for(let i=0;i<n;i++){if(dirty){buildNets();pV=new Float64Array(netN)}ST.t+=dt;for(const M of PW)modPower(M);settle()}render()};
 </script>
 <script src="tezgah.js"></script>
