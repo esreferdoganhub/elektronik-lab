@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="412" height="250" viewBox="0 0 412 250">
+<rect width="412" height="250" fill="white"/>
+<g transform="translate(12,0)">
+<line x1="60" y1="40" x2="60" y2="110.0" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="60" y1="120.0" x2="60" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="42" y1="110.0" x2="78" y2="110.0" stroke="black" stroke-width="2.5" stroke-linecap="round" /><line x1="51" y1="120.0" x2="69" y2="120.0" stroke="black" stroke-width="4" stroke-linecap="round" /><text x="34" y="106.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="black" >+</text><text x="30" y="141.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="end" font-weight="normal" fill="black" >9 V</text>
+<line x1="60" y1="40" x2="95" y2="40" stroke="black" stroke-width="2" stroke-linecap="round" />
+<circle cx="100" cy="40" r="4" fill="white" stroke="black" stroke-width="2"/>
+<circle cx="140" cy="40" r="4" fill="white" stroke="black" stroke-width="2"/>
+<line x1="96" y1="28" x2="144" y2="28" stroke="black" stroke-width="2.5" stroke-linecap="round" /><line x1="120" y1="28" x2="120" y2="16" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="112" y1="16" x2="128" y2="16" stroke="black" stroke-width="2.5" stroke-linecap="round" />
+<text x="120" y="64" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="black" >Buton</text>
+<line x1="144" y1="40" x2="175" y2="40" stroke="black" stroke-width="2" stroke-linecap="round" />
+<polyline points="175.00,40.00 193.00,40.00 195.25,33.00 199.75,47.00 204.25,33.00 208.75,47.00 213.25,33.00 217.75,47.00 222.25,33.00 226.75,47.00 231.25,33.00 235.75,47.00 240.25,33.00 244.75,47.00 247.00,40.00 265.00,40.00" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="220" y="24" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="black" >R = 220 Ω</text>
+<line x1="265" y1="40" x2="330" y2="40" stroke="black" stroke-width="2" stroke-linecap="round" />
+<line x1="330" y1="40" x2="330" y2="70" stroke="black" stroke-width="2" stroke-linecap="round" />
+<polyline points="330.00,70.00 330.00,88.00 337.00,90.25 323.00,94.75 337.00,99.25 323.00,103.75 337.00,108.25 323.00,112.75 337.00,117.25 323.00,121.75 337.00,126.25 323.00,130.75 337.00,135.25 323.00,139.75 330.00,142.00 330.00,160.00" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="308" y1="140" x2="352" y2="90" stroke="black" stroke-width="1.8" stroke-linecap="round" /><polygon points="352,90 349.47,97.59 344.79,93.47" fill="black"/>
+<text x="348" y="120" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="black" >Pot</text>
+<text x="348" y="136" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="black" >10 kΩ</text>
+<line x1="330" y1="160" x2="330" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" />
+<line x1="330" y1="190" x2="230" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" />
+<line x1="160" y1="190" x2="183.0" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="207.0" y1="190" x2="230" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" /><polygon points="183.0,190 207.0,177 207.0,203" fill="white" stroke="black" stroke-width="2" stroke-linejoin="round"/><line x1="183.0" y1="177" x2="183.0" y2="203" stroke="black" stroke-width="2.5" stroke-linecap="round" /><line x1="193.0" y1="206" x2="203.0" y2="220" stroke="black" stroke-width="1.5" stroke-linecap="round" /><polygon points="203.0,220 197.89,216.86 201.69,214.14" fill="black"/><line x1="203.0" y1="204" x2="213.0" y2="218" stroke="black" stroke-width="1.5" stroke-linecap="round" /><polygon points="213.0,218 207.89,214.86 211.69,212.14" fill="black"/>
+<line x1="160" y1="190" x2="60" y2="190" stroke="black" stroke-width="2" stroke-linecap="round" />
+<text x="195" y="236" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="black" >LED</text>
+</g>
+</svg>

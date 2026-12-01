@@ -1,0 +1,347 @@
+% OTOMATİK ÜRETİLDİ: grup_b_uret.py (kaynak: sinav_A.tex) -- doğrudan düzenlemeyin
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[turkish,shorthands=off]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.2cm,top=1.1cm,bottom=1.4cm]{geometry}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{array,tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+
+\setlength{\columnsep}{0.7cm}
+\setlength{\columnseprule}{0.4pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\cfoot{\footnotesize Sayfa \thepage/2}
+
+% Cevaplı sürüm: pdflatex -jobname=sinav_B_cevapli "\def\cevapmodu{}\input{sinav_B}"
+% Kitapçık grubu
+\newcommand{\grup}{B}
+
+\newif\ifcevap
+\ifdefined\cevapmodu \cevaptrue \fi
+
+\newcounter{soruno}
+% Her soru tek parça (sütun/sayfa arasında bölünmez)
+\newenvironment{soru}
+  {\refstepcounter{soruno}\par\noindent\begin{minipage}{\linewidth}%
+   \textbf{\thesoruno.}\ }
+  {\end{minipage}\par\vspace{0.65em}}
+
+% Dört şık, alt alta (uzun şıklar)
+\newcommand{\siklar}[4]{%
+  \begin{enumerate}[label=\textbf{\Alph*)},leftmargin=1.8em,itemsep=0pt,topsep=2pt,parsep=0pt]
+    \item #1 \item #2 \item #3 \item #4
+  \end{enumerate}}
+
+% Dört şık, iki satırda (kısa şıklar)
+\newcommand{\ikisatir}[4]{%
+  \par\vspace{2pt}\noindent
+  \begin{tabularx}{\linewidth}{@{\hspace{0.4em}}l@{\ }X@{\ }l@{\ }X@{}}
+    \textbf{A)} & #1 & \textbf{B)} & #2\\
+    \textbf{C)} & #3 & \textbf{D)} & #4
+  \end{tabularx}}
+
+\newcommand{\sekil}[2][0.9]{%
+  \begin{center}\includegraphics[width=#1\linewidth]{sekiller/#2.pdf}\end{center}\vspace{-0.7em}}
+
+\newcommand{\grupbasligi}[1]{%
+  \par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\itshape #1}}\par\vspace{0.3em}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ başlık
+\begin{center}
+  {\bfseries AOSB Teknik Bilimler MYO \,--\, Elektronik Teknolojisi Programı}\\[1pt]
+  {\large\bfseries Güç Elektroniği Dersi Sınavı \,--\, \fbox{\,\grup\ GRUBU\,}}
+\end{center}
+\vspace{-0.5em}
+{\small\noindent Sınav 20 sorudan oluşmaktadır; her soru 5 puandır, süre 40 dakikadır. Her sorunun yalnızca bir doğru
+cevabı vardır. Cevaplarınızı 2. sayfadaki optik forma işaretleyiniz; kitapçık alanına grubunuzu (\grup) kodlayınız. Aksi belirtilmedikçe LED üzerindeki gerilim düşümü 2~V alınacaktır.}
+\vspace{0.2em}
+\hrule
+\vspace{0.6em}
+
+\begin{multicols*}{2}
+\raggedcolumns
+\begin{soru}\label{q11}
+Şebeke gerilimi 220~V (etkin), 50~Hz'dir. Hangileri doğrudur?
+\begin{enumerate}[label=\Roman*.,leftmargin=2.0em,itemsep=0pt,topsep=1pt,parsep=0pt]
+  \item Tepe değeri yaklaşık 311 V'tur.
+  \item Periyodu 20 ms'dir.
+  \item Akım saniyede 50 kez yön değiştirir.
+  \item Multimetrenin AC kademesinde yaklaşık 220 V okunur.
+\end{enumerate}
+\ikisatir{I, III ve IV}
+         {Yalnız I ve II}
+         {I, II ve IV}
+         {II ve III}
+\end{soru}
+
+\begin{soru}\label{q6}
+Üç diyot multimetrenin \emph{diyot kademesinde} ölçülüyor. İleri yönde kırmızı prob anotta, siyah prob katottadır;
+ters yönde problar yer değiştiriyor.
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|}\hline
+ & \textbf{D1} & \textbf{D2} & \textbf{D3}\\\hline
+\textbf{İleri yön} & 0,62 V & 0,00 V & OL\\\hline
+\textbf{Ters yön}  & OL & 0,00 V & OL\\\hline
+\end{tabular}
+\end{center}
+\vspace{-0.4em}
+Diyotların durumu için hangisi doğrudur?
+\siklar{D1 sağlam, D2 kısa devre, D3 açık devre}
+       {D1 açık devre, D2 kısa devre, D3 sağlam}
+       {D1 kısa devre, D2 sağlam, D3 açık devre}
+       {D1 sağlam, D2 açık devre, D3 kısa devre}
+\end{soru}
+
+\begin{soru}\label{q13}
+Şekildeki devrede direnç +9~V hattından a6'ya, LED'in anodu b6'ya, katodu d6'ya takılmış;
+e6'dan 0~V hattına tel çekilmiştir.
+\sekil[0.92]{breadboard_led}
+LED yanmamaktadır. Sebebi nedir?
+\siklar{Direnç ters yönde takılmıştır}
+       {+ ve $-$ güç hatları birbirine kısa devre olmuştur}
+       {Tel orta kanalın üzerinden geçtiği için devre açık kalmıştır}
+       {LED'in iki bacağı aynı 5'li şeritte (6. sütun, a--e) olduğundan LED kısa devre olmuştur}
+\end{soru}
+
+\begin{soru}\label{q15}
+Bir öğrenci 9~V'luk pilin gerilimini ölçmek isterken kırmızı probu \textbf{10A} girişine takıp kademeyi
+\textbf{akım (A)} konumunda bırakıyor ve probları pilin uçlarına değdiriyor. Ne olur?
+\siklar{Ekranda yalnızca OL yazar, hiçbir zarar oluşmaz}
+       {İç direnç çok küçük olduğundan pil kısa devre olur; büyük akım akar, sigorta atabilir}
+       {Ekranda yaklaşık 9 V okunur}
+       {İç direnç çok büyük olduğundan akım akmaz, ekranda 0 okunur}
+\end{soru}
+
+\begin{soru}\label{q16}
+Şekildeki devrede A ve B noktaları arasındaki gerilim ($V_{AB}$) kaç volttur?
+\sekil[0.56]{kvl_seri}
+\ikisatir{10 V}
+         {4 V}
+         {6 V}
+         {2 V}
+\end{soru}
+
+\grupbasligi{\ref{q1}., \ref{q2}., \ref{q18}. ve \ref{q19}. sorular osiloskop ekranındaki Şekil~1'e göredir.
+Ekran yatayda 10, düşeyde 8 bölmedir; $\blacktriangleright$ işareti 0~V seviyesidir.}
+\sekil[0.52]{osiloskop_sinus}
+\begin{center}\footnotesize Şekil 1\end{center}\vspace{-0.6em}
+
+\begin{soru}\label{q1}
+Şekil~1'deki sinyalin frekansı kaçtır?
+\ikisatir{12,5 Hz}
+         {100 Hz}
+         {50 Hz}
+         {25 Hz}
+\end{soru}
+
+\begin{soru}\label{q2}
+Şekil~1'deki sinyalin tepe-tepe gerilimi ve etkin (RMS) değeri hangisidir? \ ($V_{pp}$\,;\,$V_{rms}$)
+\ikisatir{13 V \,;\, 9,19 V}
+         {26 V \,;\, 18,4 V}
+         {26 V \,;\, 9,19 V}
+         {13 V \,;\, 4,60 V}
+\end{soru}
+
+\grupbasligi{\ref{q3}., \ref{q4}. ve \ref{q5}. sorular aşağıdaki devreye göredir. Buton basılı tutulmakta, pot ayarlı direnç
+olarak kullanılmaktadır; LED üzerindeki gerilim düşümü 2~V'tur.}
+\sekil[0.56]{led_devre}
+
+\begin{soru}\label{q3}
+Pot 0~$\Omega$'a getirilirse (devrede yalnızca $R=220\ \Omega$ kalırsa) devreden geçen akım yaklaşık kaçtır?
+\ikisatir{0,68 mA}
+         {31,8 mA}
+         {22,7 mA}
+         {9,1 mA}
+\end{soru}
+
+\begin{soru}\label{q4}
+Pot önce 10~k$\Omega$'a, sonra 10~$\Omega$'a ayarlanıyor. Hangisi doğrudur?
+\siklar{10 k$\Omega$'da $I\approx0{,}9$ mA (LED sönük); 10 $\Omega$'da $I\approx40{,}9$ mA (LED parlak)}
+       {Pot değeri akımı etkilemez; iki durumda da LED aynı parlaklıktadır}
+       {10 k$\Omega$'da LED parlak, 10 $\Omega$'da LED sönük yanar}
+       {10 k$\Omega$'da $I\approx0{,}68$ mA (LED çok sönük); 10 $\Omega$'da $I\approx30{,}4$ mA (LED parlak)}
+\end{soru}
+
+\begin{soru}\label{q5}
+LED'den 20~mA akım geçmesi için pot kaç ohm'a ayarlanmalıdır?
+\ikisatir{130 $\Omega$}
+         {100 $\Omega$}
+         {350 $\Omega$}
+         {230 $\Omega$}
+\end{soru}
+
+\begin{soru}\label{q7}
+Şekilde 10~k$\Omega$'luk doğrusal bir potansiyometrenin direnç izi ve sürgüsünün (W) konumu verilmiştir.
+\sekil[0.62]{potansiyometre}
+$R_{AW}$, $R_{WB}$ ve sürgü B'ye doğru kaydırıldığında olacak değişim için hangisi doğrudur?
+\siklar{$R_{AW}=R_{WB}=5$ k$\Omega$; hiçbir değer değişmez}
+       {$R_{AW}=3$ k$\Omega$, $R_{WB}=7$ k$\Omega$; $R_{AB}$ de artar}
+       {$R_{AW}=3$ k$\Omega$, $R_{WB}=7$ k$\Omega$; $R_{AW}$ artar, $R_{WB}$ azalır, $R_{AB}$ sabit}
+       {$R_{AW}=7$ k$\Omega$, $R_{WB}=3$ k$\Omega$; $R_{AW}$ azalır}
+\end{soru}
+
+\begin{soru}\label{q14}
+M1 ve M2 multimetreleri doğru kademeye alınmış ve doğru bağlanmıştır.
+\sekil[0.62]{olcum_devre}
+M1 ve M2'nin gösterdiği değerler hangisidir? \ (M1\,;\,M2)
+\ikisatir{9 mA \,;\, 3 V}
+         {3 mA \,;\, 6 V}
+         {9 V \,;\, 3 mA}
+         {3 mA \,;\, 3 V}
+\end{soru}
+
+\begin{soru}\label{q9}
+\textbf{220~$\Omega$} değerindeki bir direncin ilk üç bandının renkleri hangisidir?
+\siklar{Kırmızı -- Kırmızı -- Siyah}
+       {Kahverengi -- Kırmızı -- Kırmızı}
+       {Kırmızı -- Kırmızı -- Kırmızı}
+       {Kırmızı -- Kırmızı -- Kahverengi}
+\end{soru}
+
+\begin{soru}\label{q18}
+Şekil~1'deki sinyal ölçülürken yalnızca \textbf{Time/Div} 10~ms'den 5~ms'ye getiriliyor. Hangisi doğrudur?
+\siklar{Ekranda 1,25 periyot görülür; sinyalin frekansı değişmez}
+       {Sinyalin frekansı iki katına çıkar}
+       {Ekranda 5 periyot görülür}
+       {Ekranda yine 2,5 periyot görülür; hiçbir şey değişmez}
+\end{soru}
+
+\begin{soru}\label{q19}
+Şekil~1'deki sinyal ölçülürken bu kez yalnızca \textbf{Volt/Div} 5~V'tan 2~V'a getiriliyor. Ne gözlenir?
+\siklar{Ekranda hiçbir değişiklik olmaz}
+       {Sinyal düşeyde 13 bölme kaplar; 8 bölmelik ekrana sığmaz}
+       {Sinyalin gerçek genliği 2,5 kat azalır}
+       {Sinyal düşeyde toplam 5,2 bölme kaplar}
+\end{soru}
+
+\begin{soru}\label{q20}
+Osiloskopta DC kuplajda aşağıdaki kare dalga görülmektedir ($\blacktriangleright$: 0~V).
+\sekil[0.52]{osiloskop_kare}
+Sinyalin tepe-tepe gerilimi ve frekansı hangisidir? \ ($V_{pp}$\,;\,$f$)
+\ikisatir{6 V \,;\, 500 Hz}
+         {4 V \,;\, 2 kHz}
+         {8 V \,;\, 1 kHz}
+         {8 V \,;\, 500 Hz}
+\end{soru}
+
+\begin{soru}\label{q10}
+Frekansı 2~kHz olan bir sinyalin periyodu ve 10~ms içindeki tam periyot sayısı hangisidir?
+\ikisatir{5 ms; \ 2 periyot}
+         {2 ms; \ 5 periyot}
+         {0,5 ms; \ 20 periyot}
+         {0,5 ms; \ 200 periyot}
+\end{soru}
+
+\begin{soru}\label{q17}
+İki kaynağın + uçları üst taraftadır. Kirchhoff'un gerilim kanununa göre devre akımı, $R_1$
+üzerindeki gerilim ve $R_1$'deki akımın yönü hangisidir?
+\sekil[0.54]{kvl_iki_kaynak}
+\ikisatir{3 mA; 6 V; soldan sağa}
+         {3 mA; 6 V; sağdan sola}
+         {5 mA; 10 V; soldan sağa}
+         {1 mA; 2 V; soldan sağa}
+\end{soru}
+
+\begin{soru}\label{q8}
+Renkleri sırasıyla \textbf{Sarı -- Mor -- Turuncu -- Altın} olan direncin değeri kaçtır?
+\ikisatir{74 k$\Omega$}
+         {47 k$\Omega$}
+         {470 k$\Omega$}
+         {4,7 k$\Omega$}
+\end{soru}
+
+\begin{soru}\label{q12}
+Breadboard'da K, L, M, N, P ve S noktaları işaretlenmiştir (güç hatları boydan boya kesintisizdir).
+\sekil[0.88]{breadboard_noktalar}
+Hangi nokta çiftleri \emph{kendi aralarında} elektriksel olarak bağlıdır?
+\ikisatir{M--N ve N--P}
+         {N--P ve K--L}
+         {K--L ve M--N}
+         {K--M ve M--S}
+\end{soru}
+
+\vfill
+\noindent\includegraphics[width=\linewidth]{sekiller/optik_form.png}%
+% OPTIK-BASLA: optik_kodla.py üretir, elle düzenlemeyin
+\begin{tikzpicture}[overlay,x=0.000821693\linewidth,y=0.000821693\linewidth]
+\ifcevap
+\fill (-818.5,880) circle (25);
+\fill (-838.5,767.5) circle (25);
+\fill (-975.5,696.5) circle (25);
+\fill (-770,626) circle (25);
+\fill (-907,555) circle (25);
+\fill (-975.5,484) circle (25);
+\fill (-770,413.5) circle (25);
+\fill (-838.5,342.5) circle (25);
+\fill (-907,271.5) circle (25);
+\fill (-770,200.5) circle (25);
+\fill (-975.5,130) circle (25);
+\fill (-428.5,767.5) circle (25);
+\fill (-497,696.5) circle (25);
+\fill (-360,626) circle (25);
+\fill (-565.5,555) circle (25);
+\fill (-497,484) circle (25);
+\fill (-360,413.5) circle (25);
+\fill (-428.5,342.5) circle (25);
+\fill (-565.5,271.5) circle (25);
+\fill (-497,200.5) circle (25);
+\fill (-428.5,130) circle (25);
+\fi
+\end{tikzpicture}
+% OPTIK-BITIR
+
+\end{multicols*}
+
+% ================================================================== CEVAP ANAHTARI
+\ifcevap
+\newpage
+\cfoot{}
+\begin{center}{\large\bfseries \grup\ Grubu -- Cevap Anahtarı ve Kısa Çözümler}\end{center}
+\vspace{0.4em}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|*{10}{c|}}\hline
+1 C & 2 A & 3 D & 4 B & 5 A & 6 D & 7 C & 8 B & 9 D & 10 A\\\hline
+11 C & 12 B & 13 D & 14 A & 15 B & 16 D & 17 C & 18 A & 19 B & 20 C\\\hline
+\end{tabular}
+\end{center}
+\vspace{0.6em}
+\small
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item $V_p=220\sqrt2\approx311$ V, \ $T=1/50=20$ ms. Her periyotta 2 kez yön değişir: saniyede 100 kez (III yanlış). Multimetre etkin değeri okur.
+  \item Sağlam diyot ileri yönde $\approx$0,6--0,7 V, ters yönde OL gösterir. İki yönde $\approx$0 V: kısa devre; iki yönde OL: açık devre.
+  \item a6--e6 aynı şerit: LED'in anot ve katodu aynı düğümde, $V_{LED}=0$. Akım $9/220\approx41$ mA R ve tel üzerinden akar.
+  \item 10A girişi ve akım kademesinde iç direnç çok küçüktür; pile paralel bağlanınca kısa devre oluşur.
+  \item $I=12/6\text{k}=2$ mA, \ $V_{AB}=V_{R2}+V_{R3}=2\times(2+3)=10$ V \ (veya $12-V_{R1}=10$ V).
+  \item Bir periyot 4 bölme: $T=4\times10=40$ ms, \ $f=1/T=25$ Hz.
+  \item Tepe 2,6 bölme: $V_p=2{,}6\times5=13$ V, \ $V_{pp}=26$ V, \ $V_{rms}=V_p/\sqrt2\approx9{,}19$ V.
+  \item $I=(9-2)/220\approx31{,}8$ mA.
+  \item $I_{10k}=7/10\,220\approx0{,}68$ mA; \ $I_{10\Omega}=7/230\approx30{,}4$ mA. Akım arttıkça LED parlaklaşır.
+  \item $R_T=7/0{,}02=350\ \Omega$ \ $\Rightarrow$ \ $R_{pot}=350-220=130\ \Omega$.
+  \item Sürgü izin 3/10'unda: $R_{AW}=3$ k$\Omega$, $R_{WB}=7$ k$\Omega$. Sürgü B'ye gidince $R_{AW}$ artar, $R_{WB}$ azalır; $R_{AB}$ her zaman 10 k$\Omega$.
+  \item Ampermetre seri (M1), voltmetre paralel (M2). $I=9/3\text{k}=3$ mA, $V_{R2}=3\text{ mA}\times2\text{ k}\Omega=6$ V.
+  \item $22\times10^1=220\ \Omega$: Kırmızı--Kırmızı--Kahverengi.
+  \item Ekran genişliği $10\times5=50$ ms, \ $50/40=1{,}25$ periyot. Time/Div yalnızca görüntüyü değiştirir.
+  \item $V_{pp}=26$ V, \ $26/2=13$ bölme $>8$ bölme: sinyal ekrana sığmaz.
+  \item Üst seviye $+3\times2=+6$ V, alt $-1\times2=-2$ V $\Rightarrow V_{pp}=8$ V. \ $T=4\times0{,}5=2$ ms, $f=500$ Hz.
+  \item $T=1/2000=0{,}5$ ms; \ $10/0{,}5=20$ periyot.
+  \item Kaynaklar birbirine karşı: $I=(12-3)/(2+1)\text{k}=3$ mA, \ $V_{R1}=6$ V. Büyük kaynak E1 akımı + ucundan dışarı iter: R1'de soldan sağa.
+  \item Sarı(4) Mor(7) Turuncu($\times10^3$) $=47$ k$\Omega$ (Altın: tolerans).
+  \item Aynı sütundaki a--e delikleri bağlıdır (M--N). Güç hattı yatayda bağlıdır (K--L). Orta kanal e ile f'yi ayırır (N--P bağlı değil).
+\end{enumerate}
+\fi
+
+\end{document}

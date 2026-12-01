@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="414" height="200" viewBox="0 0 414 200">
+<rect width="414" height="200" fill="white"/>
+<g transform="translate(34,0)">
+<line x1="100" y1="20" x2="100" y2="100.0" stroke="black" stroke-width="2" stroke-linecap="round"/><line x1="100" y1="108.0" x2="100" y2="188" stroke="black" stroke-width="2" stroke-linecap="round"/><line x1="85" y1="100.0" x2="115" y2="100.0" stroke="black" stroke-width="2.4" stroke-linecap="round"/><line x1="92" y1="108.0" x2="108" y2="108.0" stroke="black" stroke-width="3.6" stroke-linecap="round"/><text x="110.0" y="94.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16.2" font-weight="bold" fill="black">+</text><text x="110.0" y="128.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16.2" font-weight="bold" fill="black">−</text><text x="-9.5" y="109.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16.2" font-weight="normal" fill="black">V<tspan font-size='11' dy='4'>T</tspan><tspan dy='-4'>&#8203;</tspan> = 18 V</text>
+<line x1="100" y1="20" x2="220" y2="20" stroke="black" stroke-width="2" stroke-linecap="round"/>
+<line x1="100" y1="188" x2="220" y2="188" stroke="black" stroke-width="2" stroke-linecap="round"/>
+<line x1="220" y1="20" x2="220" y2="26" stroke="black" stroke-width="2" stroke-linecap="round"/>
+<polyline points="220.00,26.00 220.00,36.40 226.00,37.96 214.00,41.08 226.00,44.20 214.00,47.32 226.00,50.44 214.00,53.56 226.00,56.68 214.00,59.80 226.00,62.92 214.00,66.04 220.00,67.60 220.00,78.00" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round"/>
+<text x="232.0" y="57.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15.0" font-weight="normal" fill="black">R<tspan font-size='11' dy='4'>1</tspan><tspan dy='-4'>&#8203;</tspan> = 1 kΩ</text>
+<polyline points="220.00,78.00 220.00,88.40 226.00,89.96 214.00,93.08 226.00,96.20 214.00,99.32 226.00,102.44 214.00,105.56 226.00,108.68 214.00,111.80 226.00,114.92 214.00,118.04 220.00,119.60 220.00,130.00" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round"/>
+<text x="232.0" y="109.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15.0" font-weight="normal" fill="black">R<tspan font-size='11' dy='4'>2</tspan><tspan dy='-4'>&#8203;</tspan> = 1,5 kΩ</text>
+<polyline points="220.00,130.00 220.00,140.40 226.00,141.96 214.00,145.08 226.00,148.20 214.00,151.32 226.00,154.44 214.00,157.56 226.00,160.68 214.00,163.80 226.00,166.92 214.00,170.04 220.00,171.60 220.00,182.00" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round"/>
+<text x="232.0" y="161.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15.0" font-weight="normal" fill="black">R<tspan font-size='11' dy='4'>3</tspan><tspan dy='-4'>&#8203;</tspan> = 2 kΩ</text>
+<line x1="220" y1="182" x2="220" y2="188" stroke="black" stroke-width="2" stroke-linecap="round"/>
+</g>
+</svg>

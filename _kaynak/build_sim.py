@@ -15,16 +15,21 @@ css = r"""
     --ok:#1f7a45;--okbg:#eaf7ec;--warn:#8a5a00;--warnbg:#fff6e5;--bad:#9b1c1c;--badbg:#fdeaea;--info:#1d4e75;--infobg:#eaf2f8;}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.5;}
-  .app{max-width:1560px;margin:0 auto;padding:16px 16px 50px;}
+  .app{max-width:1760px;margin:0 auto;padding:16px 16px 50px;}
   header.cover{background:linear-gradient(135deg,#1d6fa5,#0d3b57);color:#fff;border-radius:14px;padding:16px 24px;margin-bottom:12px;}
   header.cover h1{margin:0 0 2px;font-size:1.4rem;}header.cover p{margin:0;opacity:.9;font-size:.9rem;}
-  nav#chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
-  nav#chips button{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:18px;cursor:pointer;font-size:.86rem;}
+  nav#chips{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+  .chiprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  .chipcat{font-size:.78rem;font-weight:700;color:var(--sub);margin-right:4px;white-space:nowrap;}
+  nav#chips button{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:18px;cursor:pointer;font-size:.84rem;}
   nav#chips button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
   #bench{position:relative;}
   .row1{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1fr);gap:12px;margin-bottom:12px;}
-  .row2{display:grid;grid-template-columns:180px minmax(0,1fr) 236px 310px;gap:12px;align-items:start;}
-  .row2.pcol{grid-template-columns:180px minmax(0,1fr) 44px 310px;}
+  .row2{display:grid;grid-template-columns:168px minmax(0,1fr) 232px 330px;gap:12px;align-items:start;}
+  .row2.pcol{grid-template-columns:168px minmax(0,1fr) 44px 330px;}
+  .row2.wideb{grid-template-columns:168px minmax(0,1fr) 220px;}
+  .row2.wideb.pcol{grid-template-columns:168px minmax(0,1fr) 44px;}
+  .row2.wideb .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start;}
   .parts{background:#eef1f5;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 24px);position:sticky;top:12px;}
   .parts .phead{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:#f7f8fa;}
   .parts .psel{flex:1;padding:6px 10px;min-width:0;}
@@ -149,9 +154,24 @@ css = r"""
   .knobwrap{cursor:grab;} .scb{cursor:pointer;transition:transform .08s,filter .08s;} .scb.scp{transform:translate(0,2px);filter:brightness(.8);} .scknob{cursor:grab;}
   .meter-label{font:700 12px "Segoe UI",Arial,sans-serif;fill:#e8e8e8;}
   .clickable{cursor:pointer;} .knob{cursor:grab;} .beepicon{animation:bp .25s infinite alternate;} @keyframes bp{to{opacity:.25}}
-  @media (max-width:1440px){.row2{grid-template-columns:170px minmax(0,1fr) 224px;} .row2.pcol{grid-template-columns:170px minmax(0,1fr) 44px;} .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;}}
-  @media (max-width:1000px){.row2,.row2.pcol{grid-template-columns:150px minmax(0,1fr);} .parts{grid-column:1 / -1;position:static;max-height:none;}}
-  @media (max-width:800px){.row1{grid-template-columns:1fr;} .row2,.row2.pcol{grid-template-columns:1fr;} .parts{position:static;max-height:none;}}
+  .ds-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+  .ds-badge{font-size:.73rem;font-weight:700;padding:2px 8px;border-radius:10px;}
+  .ds-badge.ok{background:var(--okbg);color:var(--ok);} .ds-badge.warn{background:var(--warnbg);color:var(--warn);}
+  .ds-badge.bad{background:var(--badbg);color:var(--bad);} .ds-badge.wait{background:#f1f5f9;color:var(--sub);}
+  .ds-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;}
+  .ds-tab{border:1px solid var(--line);background:#f8fafc;padding:3px 9px;border-radius:12px;font-size:.76rem;font-weight:600;cursor:pointer;color:var(--ink);}
+  .ds-tab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .ds-wrap{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:4px;margin:6px 0;}
+  .ds-svg{width:100%;height:auto;display:block;}
+  .ds-pininfo{background:#f1f5f9;border-radius:6px;padding:6px 8px;font-size:.8rem;color:var(--ink);margin-bottom:6px;min-height:34px;line-height:1.35;}
+  .ds-tt{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:4px;}
+  .ds-tt th,.ds-tt td{border:1px solid var(--line);padding:3px 5px;text-align:center;}
+  .ds-tt th{background:#f1f5f9;font-weight:700;}
+  .ds-note{font-size:.76rem;color:var(--sub);margin-top:5px;}
+  .dip-bits{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:4px;}
+  @media (max-width:1440px){.row2{grid-template-columns:168px minmax(0,1fr) 224px;} .row2.pcol{grid-template-columns:168px minmax(0,1fr) 44px;} .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;}}
+  @media (max-width:1000px){.row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:150px minmax(0,1fr);} .parts{grid-column:1 / -1;position:static;max-height:none;}}
+  @media (max-width:800px){.row1{grid-template-columns:1fr;} .row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:1fr;} .parts{position:static;max-height:none;}}
 """
 
 html = f"""<!DOCTYPE html>
@@ -190,11 +210,12 @@ html = f"""<!DOCTYPE html>
           <defs><linearGradient id="lcdbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeee8"/><stop offset="1" stop-color="#b3e0d9"/></linearGradient></defs>
           <g id="meterG" transform="translate(30 5)"></g>
         </svg></div>
-      <div class="boardWrap"><div id="tools"></div><svg id="board" viewBox="0 0 930 455" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="boardWrap"><div id="tools"></div><svg id="board" viewBox="0 0 1230 444" xmlns="http://www.w3.org/2000/svg"></svg></div>
       <aside class="parts" id="parts"></aside>
       <aside class="side">
         <div class="card" id="lessonCard"></div>
         <div id="fb"></div>
+        <div class="card" id="icCard"></div>
         <div class="card" id="monCard"></div>
         <div class="card" id="propCard"></div>
         <div class="card" id="infoCard"></div>
@@ -210,6 +231,7 @@ html = f"""<!DOCTYPE html>
 {solver}
 {GEN}
 {MMJ}
+{rd(sp + "/sim_ics.js")}
 {rd(sp + "/sim_app.js")}
 {rd(sp + "/sim_app2.js")}
 </script>

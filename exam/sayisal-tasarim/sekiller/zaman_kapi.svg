@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="128" viewBox="0 0 402 128">
+<rect width="402" height="128" fill="white"/>
+<line x1="70" y1="24" x2="70" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="122" y1="24" x2="122" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="174" y1="24" x2="174" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="226" y1="24" x2="226" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="278" y1="24" x2="278" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="330" y1="24" x2="330" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="382" y1="24" x2="382" y2="120" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="2,3"/>
+<line x1="96.0" y1="22" x2="96.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="96.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t1</text>
+<line x1="148.0" y1="22" x2="148.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="148.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t2</text>
+<line x1="200.0" y1="22" x2="200.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="200.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t3</text>
+<line x1="252.0" y1="22" x2="252.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="252.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t4</text>
+<line x1="304.0" y1="22" x2="304.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="304.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t5</text>
+<line x1="356.0" y1="22" x2="356.0" y2="124" stroke="#c00" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5,3"/>
+<text x="356.0" y="18" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="#c00" >t6</text>
+<polyline points="70.00,54.00 122.00,54.00 122.00,30.00 226.00,30.00 226.00,54.00 278.00,54.00 278.00,30.00 330.00,30.00 330.00,54.00 382.00,54.00" fill="none" stroke="#0a3d8f" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="58" y="47.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15" text-anchor="end" font-weight="bold" fill="black" >A</text>
+<polyline points="70.00,100.00 174.00,100.00 174.00,76.00 278.00,76.00 278.00,76.00 330.00,76.00 330.00,100.00 382.00,100.00" fill="none" stroke="#0a3d8f" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="58" y="93.0" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15" text-anchor="end" font-weight="bold" fill="black" >B</text>
+</svg>

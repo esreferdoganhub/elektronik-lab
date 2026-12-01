@@ -1,20 +1,62 @@
 /* ================= Düzenleyici, döngü, deneyler ================= */
-let DRAG=null,PLACE=null,WIRE0=null,WIRECOL='#e63946',TOOL=null;
+let DRAG=null,PLACE=null,WIRE0=null,WIRECOL='#e63946',TOOL=null,ICSEL=null,DS_HOVER_PIN=null;
 function bpt(e){const pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(board.getScreenCTM().inverse());}
-function holeAt(x,y,tol=9){const c=Math.round((x-X0)/P),r=Math.round((y-Y0)/P);if(!validHole(c,r))return null;if(Math.hypot(hx(c)-x,hy(r)-y)>tol)return null;return [c,r];}
+function holeAt(x,y,tol=9){
+  if(Y16.show){
+    for(const s of YSOCKS)if(Math.hypot(s.x-x,s.y-y)<=tol+3)return ['Y',s.id];
+  }
+  const c=Math.round((x-X0)/P),r=Math.round((y-Y0)/P);
+  if(!validHole(c,r))return null;
+  if(Math.hypot(hx(c)-x,hy(r)-y)>tol)return null;
+  return [c,r];
+}
 const elById=id=>ELS.find(e=>e.id===+id);
-function select(el){SEL=el;VER++;renderProps();if(el)info(TYPES[el.type].name+valueText(el),TYPES[el.type].info);}
+function select(el){
+  SEL=el;
+  if(el&&TYPES[el.type].dip)ICSEL=el.id;
+  VER++;renderProps();renderICCard();
+  if(el)info(TYPES[el.type].name+valueText(el),TYPES[el.type].info);
+}
 function valueText(el){const p=el.props;switch(el.type){case 'res':return ' · '+fmtSI(p.R,'Ω');case 'led':return ' · '+LEDCOL[p.color][1];case 'zener':return ' · '+p.Vz+' V';case 'ccap':case 'ecap':return ' · '+fmtSI(p.C,'F');case 'ind':return ' · '+fmtSI(p.L,'H');case 'pot':return ' · '+fmtSI(p.R,'Ω');case 'dcs':return ' · '+p.V.toFixed(1)+' V';case 'r7805':return ' · sabit 5 V';case 'lm317':return ' · ayarlı';default:return '';}}
-function hlNet(h){
-  const g=$('#hl');if(!g)return;if(!h){g.innerHTML='';return;}
-  const n=netOf(h);let s='';for(let c=0;c<NC;c++)ROWS.forEach(r=>{if(netOf([c,r])===n)s+=`<circle cx="${hx(c)}" cy="${hy(r)}" r="5" fill="#2bdc4a" opacity=".45"/>`;});
+function hlNet(h,extra){
+  const g=$('#hl');if(!g)return;
+  if(!h&&!extra){g.innerHTML='';return;}
+  let s='';
+  if(h){
+    const n=netOf(h);
+    for(let c=0;c<NC;c++)ROWS.forEach(r=>{if(netOf([c,r])===n)s+=`<circle cx="${hx(c)}" cy="${hy(r)}" r="5" fill="#2bdc4a" opacity=".48"/>`;});
+    if(Y16.show)YSOCKS.forEach(sk=>{if(sk.net===n)s+=`<circle cx="${sk.x}" cy="${sk.y}" r="10.5" fill="none" stroke="#2bdc4a" stroke-width="2.5" opacity=".85"/>`;});
+  }
+  if(extra)extra.forEach(eh=>{
+    const [px,py]=holeXY(eh);
+    s+=`<circle cx="${px}" cy="${py}" r="6.5" fill="none" stroke="#f59e0b" stroke-width="2.4"/>`;
+  });
   g.innerHTML=s;
+}
+function dipPinAt(h){
+  if(!h||h[0]==='Y')return null;
+  for(const el of ELS){
+    if(!TYPES[el.type].dip)continue;
+    const hs=pinHoles(el),sp=IC_LIB.SPECS[el.type];
+    const i=hs.findIndex(q=>q[0]===h[0]&&q[1]===h[1]);
+    if(i>=0)return {el,sp,pin:sp.pins[i],idx:i};
+  }
+  return null;
 }
 function ghost(svg){const g=$('#ghost');if(g)g.innerHTML=svg||'';}
 board.addEventListener('pointerdown',e=>{
   const p=bpt(e),t=e.target;
+  const yact=t.closest('[data-yact]');
+  if(yact){
+    const ya=yact.dataset.yact;
+    if(ya==='pwr'){Y16.on=!Y16.on;needBuild=true;VER++;say('Y-0016 Mini güç '+(Y16.on?'açıldı (+5 V).':'kapatıldı.'),'info');return;}
+    if(ya.startsWith('sw:')){const k=+ya.slice(3);Y16.sw[k]=Y16.sw[k]?0:1;VER++;return;}
+    if(ya==='freq'){const FS=[1,10,100,1000];Y16.freq=FS[(FS.indexOf(Y16.freq)+1)%FS.length];needBuild=true;VER++;say('Osilatör frekansı: '+(Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'),'info');return;}
+    if(ya==='pulse'){Y16.pulse=1;VER++;DRAG={kind:'ypulse'};board.setPointerCapture(e.pointerId);return;}
+  }
   const act=t.closest('[data-act]');
-  if(act){const el=elById(act.dataset.id),a=act.dataset.act;
+  if(act){const [eid,sub]=act.dataset.id.split(':'),el=elById(eid),a=act.dataset.act;
+    if(a==='dipsw'){el.props.bits[+sub]^=1;needBuild=true;VER++;renderProps();updateICLive();return;}
     if(a==='btn'){el.pressed=true;needBuild=true;VER++;DRAG={kind:'btn',el};board.setPointerCapture(e.pointerId);return;}
     if(a==='pot'){DRAG={kind:'pot',el,y0:p.y,x0:p.x,pos0:el.props.pos};board.setPointerCapture(e.pointerId);select(el);return;}
     if(a==='btnlock'){el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;renderProps();say(el.props.latch?'Buton basılı kilitlendi: devre kapalı kalır, bu sırada cihazlarda rahatça ayar yapabilirsin. Kilidi açmak için kilit simgesine tekrar tıkla.':'Buton kilidi açıldı: artık sadece basılı tutarken kapanır.',el.props.latch?'ok':'info');return;}
@@ -32,8 +74,19 @@ board.addEventListener('pointerdown',e=>{
     else if(el.body){DRAG={kind:'body',el,dx:p.x-el.body[0],dy:p.y-el.body[1],body0:el.body.slice(),sx:e.clientX,sy:e.clientY};}
     board.setPointerCapture(e.pointerId);return;}
   const h=holeAt(p.x,p.y,10);
-  if(PLACE){if(h){const el=addEl(PLACE.type,{at:h,rot:PLACE.rot});needBuild=true;select(el);say(`${TYPES[PLACE.type].name} yerleştirildi. Yeni bir tane için tekrar tıkla; bitirmek için Esc.`,'ok');}return;}
-  if(TOOL==='wire'){if(!h)return;if(!WIRE0){WIRE0=h;say('Kablonun ikinci ucu için bir deliğe tıkla (Esc: iptal).');}else{if(h[0]!==WIRE0[0]||h[1]!==WIRE0[1]){addEl('wire',{pins:[WIRE0,h],props:{color:WIRECOL}});needBuild=true;say(`Kablo eklendi: ${holeName(WIRE0)} → ${holeName(h)}`,'ok');}WIRE0=null;ghost('');}return;}
+  if(PLACE){
+    if(TYPES[PLACE.type].dip){
+      if(p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
+        const dh=snapDipHole(PLACE.type,p.x);
+        const el=addEl(PLACE.type,{at:dh,rot:PLACE.rot});needBuild=true;select(el);
+        say(`${TYPES[PLACE.type].name} orta kanala yerleştirildi. Sağdaki Datasheet kartından bacaklarını izleyebilirsin.`,'ok');
+      }
+      return;
+    }
+    if(h&&h[0]!=='Y'){const el=addEl(PLACE.type,{at:h,rot:PLACE.rot});needBuild=true;select(el);say(`${TYPES[PLACE.type].name} yerleştirildi. Yeni bir tane için tekrar tıkla; bitirmek için Esc.`,'ok');}
+    return;
+  }
+  if(TOOL==='wire'){if(!h)return;if(!WIRE0){WIRE0=h;say('Kablonun ikinci ucu için bir deliğe ya da Y-0016 soketine tıkla (Esc: iptal).');}else{if(h[0]!==WIRE0[0]||h[1]!==WIRE0[1]){addEl('wire',{pins:[WIRE0,h],props:{color:WIRECOL}});needBuild=true;say(`Kablo eklendi: ${holeName(WIRE0)} → ${holeName(h)}`,'ok');}WIRE0=null;ghost('');}return;}
   select(null);
 });
 board.addEventListener('pointermove',e=>{
@@ -42,23 +95,52 @@ board.addEventListener('pointermove',e=>{
     const d=DRAG;
     if(d.kind==='clip'){CLIPS[d.k].h=null;CLIPS[d.k].px=p.x;CLIPS[d.k].py=p.y;d.moved=true;VER++;hlNet(holeAt(p.x,p.y,12));return;}
     if(d.kind==='pin'){const pp=d.el.pins[d.i];pp.h=null;pp.x=p.x;pp.y=p.y;VER++;hlNet(holeAt(p.x,p.y,12));return;}
-    if(d.kind==='move'){const c=Math.round((p.x-X0)/P),r=Math.round((p.y-Y0)/P),na=[c-d.off[0],r-d.off[1]];if(na[0]!==d.el.at[0]||na[1]!==d.el.at[1]){d.el.at=na;d.moved=true;VER++;}return;}
+    if(d.kind==='move'){
+      const c=Math.round((p.x-X0)/P),r=Math.round((p.y-Y0)/P);
+      let na;
+      if(TYPES[d.el.type].dip){const K=TYPES[d.el.type].np/2;na=[Math.max(0,Math.min(NC-K,c-d.off[0])),10];}
+      else na=[c-d.off[0],r-d.off[1]];
+      if(na[0]!==d.el.at[0]||na[1]!==d.el.at[1]){d.el.at=na;d.moved=true;VER++;}
+      return;
+    }
     if(d.kind==='body'){if(Math.hypot(p.x-d.dx-d.el.body[0],p.y-d.dy-d.el.body[1])>2)d.moved=true;else return;d.el.body=[Math.max(0,Math.min(780,p.x-d.dx)),Math.max(100,Math.min(380,p.y-d.dy))];VER++;return;}
     if(d.kind==='pot'){const np=Math.max(0,Math.min(1,d.pos0+((p.x-d.x0)-(p.y-d.y0))/160));if(Math.abs(np-d.el.props.pos)>0.002){d.el.props.pos=np;needBuild=true;VER++;}return;}
     return;
   }
   const h=holeAt(p.x,p.y,8);hlNet(h);
-  if(PLACE&&h){const tmp={id:0,type:PLACE.type,props:Object.assign({},TYPES[PLACE.type].props),rot:PLACE.rot,at:h,st:{}};ghost(`<g opacity=".55" pointer-events="none">${drawEl(tmp)}</g>`);}
-  else if(TOOL==='wire'&&WIRE0){ghost(`<line x1="${hx(WIRE0[0])}" y1="${hy(WIRE0[1])}" x2="${p.x}" y2="${p.y}" stroke="${WIRECOL}" stroke-width="4" stroke-linecap="round" opacity=".7" pointer-events="none"/>`);}
+  if(PLACE){
+    if(TYPES[PLACE.type].dip&&p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
+      const dh=snapDipHole(PLACE.type,p.x);
+      const tmp={id:0,type:PLACE.type,props:Object.assign({},TYPES[PLACE.type].props),rot:PLACE.rot,at:dh,st:{}};
+      if(tmp.props.bits)tmp.props.bits=tmp.props.bits.slice();
+      ghost(`<g opacity=".55" pointer-events="none">${drawEl(tmp)}</g>`);
+      hlNet(null,pinHoles(tmp));
+    }else if(!TYPES[PLACE.type].dip&&h&&h[0]!=='Y'){
+      const tmp={id:0,type:PLACE.type,props:Object.assign({},TYPES[PLACE.type].props),rot:PLACE.rot,at:h,st:{}};
+      ghost(`<g opacity=".55" pointer-events="none">${drawEl(tmp)}</g>`);
+    }else ghost('');
+  }
+  else if(TOOL==='wire'&&WIRE0){const [wx,wy]=holeXY(WIRE0);ghost(`<line x1="${wx}" y1="${wy}" x2="${p.x}" y2="${p.y}" stroke="${WIRECOL}" stroke-width="4" stroke-linecap="round" opacity=".7" pointer-events="none"/>`);}
   const t=e.target;
   const eg=t.closest&&t.closest('[data-el]'),cl=t.closest&&t.closest('[data-clip]');
+  const dp=dipPinAt(h);
   if(cl){if(hoverKey!==cl.dataset.clip){hoverKey=cl.dataset.clip;info(...CLIPINFO[hoverKey]);}}
+  else if(dp){
+    const k='dp'+dp.el.id+':'+dp.pin.n;
+    const nd=MODEL.node&&netOf(h)?MODEL.node(netOf(h)):null;
+    const v=(nd!==null&&nd<sim.x.length)?sim.x[nd]:null;
+    const vt=v!==null?` · <b>${v.toFixed(2)} V</b> (${v>=1.4?'HIGH [1]':'LOW [0]'})`:'';
+    if(hoverKey!==k){hoverKey=k;info(`${dp.sp.code} · Pin ${dp.pin.n}: ${dp.pin.name}`,`${dp.pin.desc} · delik ${holeName(h)}${vt}`);}
+  }
   else if(eg){const el=elById(eg.dataset.el);if(el&&hoverKey!=='e'+el.id){hoverKey='e'+el.id;info(TYPES[el.type].name+valueText(el),TYPES[el.type].info+(el.burnt?' <b style="color:#c0392b">Bu eleman yanmış: seçip "Yenile" de.</b>':''));}}
-  else if(h){const k='h'+h;if(hoverKey!==k){hoverKey=k;const n=netOf(h);info('Delik '+holeName(h),n.startsWith('R')?'Güç rayı: bu satırdaki tüm delikler birbirine bağlıdır (yeşil).':(n[0]==='T'?`${h[0]+1}. sütunun a–e delikleri birbirine bağlıdır (yeşil). Orta kanal üst ve alt yarıyı ayırır.`:`${h[0]+1}. sütunun f–j delikleri birbirine bağlıdır (yeşil).`));}}
+  else if(h){const k='h'+h;if(hoverKey!==k){hoverKey=k;
+    if(h[0]==='Y'){const sk=YSOCK_MAP[h[1]];info('Y-0016 · '+sk.label,'Y-0016 Mini eğitim paneli soketi. Kablo ya da prob bağlayabilirsin.');}
+    else{const n=netOf(h);info('Delik '+holeName(h),n.startsWith('R')?'Güç rayı: bu satırdaki tüm delikler birbirine bağlıdır (yeşil).':(n[0]==='T'?`${h[0]+1}. sütunun a–e delikleri birbirine bağlıdır (yeşil). Orta kanal üst ve alt yarıyı ayırır.`:`${h[0]+1}. sütunun f–j delikleri birbirine bağlıdır (yeşil).`));}}}
 });
 let hoverKey=null;
 board.addEventListener('pointerup',e=>{
   const d=DRAG;DRAG=null;if(!d)return;const p=bpt(e);
+  if(d.kind==='ypulse'){Y16.pulse=0;VER++;return;}
   if(d.kind==='btn'){if(!d.el.props.latch){d.el.pressed=false;needBuild=true;VER++;}return;}
   if(d.kind==='clip'){const h=holeAt(p.x,p.y,12);if(h)CLIPS[d.k].h=h;else parkClip(d.k);VER++;needBuild=true;if(h){say(`${CLIPINFO[d.k][0]} → ${holeName(h)}`,'ok');probeHint(d.k);}hlNet(null);return;}
   if(d.kind==='pin'){const h=holeAt(p.x,p.y,12);const pp=d.el.pins[d.i];if(h)pp.h=h;VER++;needBuild=true;hlNet(null);return;}
@@ -75,9 +157,12 @@ document.addEventListener('keydown',e=>{
   const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
   if(mod&&k==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if(mod&&k==='y'){e.preventDefault();redo();return;}
-  if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();}
+  if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();renderICCard();}
   if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;e.preventDefault();}
-  if((e.key==='r'||e.key==='R')){if(PLACE){PLACE.rot=(PLACE.rot+1)&3;}else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+1)&3;needBuild=true;VER++;}}
+  if((e.key==='r'||e.key==='R')){
+    if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;}
+    else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;renderICCard();}
+  }
 });
 
 /* ---------- Geri al / ileri al ---------- */
@@ -108,10 +193,44 @@ document.addEventListener('keydown',()=>{if(!DRAG)histTrack();},true);
 function renderHistBtns(){const u=$('#tUndo'),r=$('#tRedo');if(u)u.disabled=!HIST.undo.length;if(r)r.disabled=!HIST.redo.length;}
 
 /* ---------- Bileşen paneli (Tinkercad tarzı) ---------- */
-const PCATS=[['Genel',['res','ccap','ecap','diode','zener','ind']],['Giriş',['btn','pot','sw']],['Çıkış',['led']],['Yarı iletken',['schottky','mos']],['Regülatörler',['r7805','lm317']],['Güç kaynakları',['bat','dcs','trafo']]];
-const PNAME={res:'Direnç',ccap:'Kondansatör',ecap:'Polarize Kondansatör',diode:'Diyot',zener:'Zener Diyot',ind:'İndüktör',btn:'Basmalı Buton',pot:'Potansiyometre',sw:'Sürgülü Anahtar',led:'LED',schottky:'Schottky Diyot',mos:'MOSFET (N)',r7805:'7805 · 5 V Regülatör',lm317:'LM317 · Ayarlı Regülatör',bat:'9 V Pil',dcs:'Ayarlı DC Kaynak',trafo:'Trafo 12-0-12 V'};
+const PCATS=[
+  ['Sayısal kapılar (14 pin)',['ic7408','ic7432','ic7400','ic7402','ic7404','ic7486']],
+  ['Ardıl & Sayıcılar',['ic7474','ic7476','ic7493','ic7448','ic555']],
+  ['Sayısal G/Ç',['dip4','seg7']],
+  ['Genel',['res','ccap','ecap','diode','zener','ind']],
+  ['Giriş',['btn','pot','sw']],
+  ['Çıkış',['led']],
+  ['Yarı iletken',['schottky','mos']],
+  ['Regülatörler',['r7805','lm317']],
+  ['Güç kaynakları',['bat','dcs','trafo']]
+];
+const PNAME={
+  ic7408:'74LS08 · 4× AND',ic7432:'74LS32 · 4× OR',ic7400:'74LS00 · 4× NAND',ic7402:'74LS02 · 4× NOR',
+  ic7404:'74LS04 · 6× NOT',ic7486:'74LS86 · 4× XOR',ic7474:'74LS74 · 2× D FF',ic7476:'74LS76 · 2× JK FF',
+  ic7493:'74LS93 · 4-Bit Sayıcı',ic7448:'74LS48 · BCD→7Seg',ic555:'NE555 · Zamanlayıcı',
+  dip4:'4\'lü DIP Anahtar',seg7:'7-Segment Gösterge',
+  res:'Direnç',ccap:'Kondansatör',ecap:'Polarize Kondansatör',diode:'Diyot',zener:'Zener Diyot',ind:'İndüktör',
+  btn:'Basmalı Buton',pot:'Potansiyometre',sw:'Sürgülü Anahtar',led:'LED',schottky:'Schottky Diyot',mos:'MOSFET (N)',
+  r7805:'7805 · 5 V Regülatör',lm317:'LM317 · Ayarlı Regülatör',bat:'9 V Pil',dcs:'Ayarlı DC Kaynak',trafo:'Trafo 12-0-12 V'
+};
 function partIcon(t){
   const leg=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a9fa6" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(t==='dip4'){
+    let s='';for(let i=0;i<4;i++){const x=16+i*9;s+=`<rect x="${x-1.5}" y="11" width="3" height="6" fill="#9a9fa6"/><rect x="${x-1.5}" y="43" width="3" height="6" fill="#9a9fa6"/>`;}
+    s+=`<rect x="10" y="17" width="40" height="26" rx="2.5" fill="#b91c1c"/>`;
+    for(let i=0;i<4;i++){const x=16+i*9;s+=`<rect x="${x-2.5}" y="21" width="5" height="18" rx="1" fill="#1e293b"/><rect x="${x-2}" y="${i%2?22:31}" width="4" height="7" fill="#f8fafc"/>`;}
+    return s;
+  }
+  if(t==='seg7'){
+    let s='';for(let i=0;i<5;i++){const x=14+i*8;s+=`<rect x="${x-1.5}" y="10" width="3" height="5" fill="#9a9fa6"/><rect x="${x-1.5}" y="45" width="3" height="5" fill="#9a9fa6"/>`;}
+    return s+`<rect x="10" y="14" width="40" height="32" rx="3" fill="#18181b"/><g fill="none" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"><path d="M24 20h12M37 21v8M37 31v8M24 40h12M23 31v8M23 21v8M24 30h12"/></g><circle cx="43" cy="40" r="1.8" fill="#ef4444"/>`;
+  }
+  if(t.startsWith('ic')){
+    const code=IC_LIB.SPECS[t].code.replace('74LS','74');
+    const k=Math.min(7,IC_LIB.SPECS[t].np/2);
+    let pins='';for(let i=0;i<k;i++){const x=12+i*(36/(k-1||1));pins+=`<rect x="${x-1.5}" y="12" width="3" height="7" fill="#9a9fa6"/><rect x="${x-1.5}" y="41" width="3" height="7" fill="#9a9fa6"/>`;}
+    return `${pins}<rect x="7" y="18" width="46" height="24" rx="2.5" fill="#1e2229"/><path d="M7 25a5 5 0 0 1 0 10" fill="#475569"/><text x="31" y="33.5" font-size="9" font-family="Menlo,monospace" font-weight="800" fill="#f8fafc" text-anchor="middle">${code}</text>`;
+  }
   switch(t){
     case 'res':return `${leg(30,4,30,56)}<rect x="24" y="16" width="12" height="28" rx="5" fill="#dcc48e" stroke="#a88f5a"/><rect x="24" y="21" width="12" height="3" fill="#7b3f00"/><rect x="24" y="26" width="12" height="3" fill="#111"/><rect x="24" y="31" width="12" height="3" fill="#d62828"/><rect x="24" y="38" width="12" height="3" fill="#c9a227"/>`;
     case 'ccap':return `${leg(24,36,24,56)}${leg(36,36,36,56)}<path d="M30 6 C14 6 12 24 16 34 Q30 42 44 34 C48 24 46 6 30 6Z" fill="#2363b8"/><path d="M22 14 Q26 9 32 9" fill="none" stroke="#6fa3e8" stroke-width="2.5" stroke-linecap="round"/>`;
@@ -131,16 +250,18 @@ function partIcon(t){
   }
   return '';
 }
-let PCAT='all',PQ='',PCOL=false;try{PCOL=localStorage.getItem('simPartsCol')==='1';}catch(e){}
+let PCAT='all',PQ='',PCOL=false,WIDEB=false;
+try{PCOL=localStorage.getItem('simPartsCol')==='1';}catch(e){}
 const norm=s=>s.toLocaleLowerCase('tr').replace(/[ıi̇]/g,'i');
 function renderParts(){
   const el=$('#parts');if(!el)return;
   $('.row2').classList.toggle('pcol',PCOL);
+  $('.row2').classList.toggle('wideb',WIDEB);
   if(!el.dataset.built){
     el.dataset.built='1';
     el.innerHTML=`<div class="phead"><div class="psel"><span>Bileşenler</span><select id="pCat"><option value="all">Tümü</option>${PCATS.map(c=>`<option value="${c[0]}">${c[0]}</option>`).join('')}</select></div><button class="ptog" id="pTog" title="Paneli daralt/genişlet"></button></div>
      <div class="pvert" id="pVert">Bileşenler</div>
-     <div class="psearch"><input id="pSearch" placeholder="Ara" autocomplete="off"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></div>
+     <div class="psearch"><input id="pSearch" placeholder="Ara (ör. 7408, direnç)" autocomplete="off"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></div>
      <div class="plist" id="pList"></div>`;
     $('#pCat').onchange=()=>{PCAT=$('#pCat').value;renderParts();};
     $('#pSearch').oninput=()=>{PQ=$('#pSearch').value;renderParts();};
@@ -155,7 +276,7 @@ function renderParts(){
     if(!items.length)return;
     h+=`<h4>${cat}</h4><div class="pgrid">${items.map(t=>`<div class="pc${PLACE&&PLACE.type===t?' on':''}" data-pt="${t}" title="${TYPES[t].info.replace(/"/g,'&quot;')}"><svg viewBox="0 0 60 60">${partIcon(t)}</svg><span>${PNAME[t]}</span></div>`).join('')}</div>`;
   });
-  h+=h?`<p class="phint">Kartı breadboard'a sürükleyip bırak ya da karta tıklayıp sonra bir deliğe tıkla. R: döndür, Esc: bitir.</p>`:`<div class="pempty">"${PQ}" ile eşleşen bileşen yok.</div>`;
+  h+=h?`<p class="phint">Kartı breadboard'a sürükleyip bırak ya da karta tıklayıp sonra bir deliğe tıkla. Entegreler orta kanala oturur. R: döndür, Esc: bitir.</p>`:`<div class="pempty">"${PQ}" ile eşleşen bileşen yok.</div>`;
   $('#pList').innerHTML=h;
   $('#pList').querySelectorAll('[data-pt]').forEach(c=>c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);NEWDRAG={t:c.dataset.pt,x0:e.clientX,y0:e.clientY,moved:false};}));
 }
@@ -168,8 +289,11 @@ function addFlex(t,at){
 function clickPart(t){
   TOOL=null;WIRE0=null;
   if(!TYPES[t].rigid){PLACE=null;addFlex(t);}
-  else{PLACE=PLACE&&PLACE.type===t?null:{type:t,rot:0};say(PLACE?`${PNAME[t]}: breadboard'da bir deliğe tıklayarak yerleştir (R: döndür, Esc: bitir).`:'');}
-  renderTools();
+  else{
+    PLACE=PLACE&&PLACE.type===t?null:{type:t,rot:0};
+    say(PLACE?(TYPES[t].dip?`${PNAME[t]}: breadboard'un orta kanalına tıklayarak yerleştir (sağda bacak şeması açık).`:`${PNAME[t]}: breadboard'da bir deliğe tıklayarak yerleştir (R: döndür, Esc: bitir).`):'');
+  }
+  renderTools();renderICCard();
 }
 let NEWDRAG=null;
 const dragImg=$('#dragImg');
@@ -179,7 +303,22 @@ document.addEventListener('pointermove',e=>{
   if(!d.moved&&Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>6){d.moved=true;dragImg.innerHTML=`<svg viewBox="0 0 60 60">${partIcon(d.t)}</svg>`;dragImg.style.display='block';}
   if(!d.moved)return;
   const ob=overBoard(e);dragImg.style.transform=`translate(${e.clientX-26}px,${e.clientY-26}px)`;dragImg.style.opacity=ob&&TYPES[d.t].rigid?'0':'.85';
-  if(ob&&TYPES[d.t].rigid){const p=bpt(e),h=holeAt(p.x,p.y,10);if(h){const tmp={id:0,type:d.t,props:Object.assign({},TYPES[d.t].props),rot:PLACE&&PLACE.type===d.t?PLACE.rot:0,at:h,st:{}};ghost(`<g opacity=".6" pointer-events="none">${drawEl(tmp)}</g>`);hlNet(h);}else{ghost('');}}
+  if(ob&&TYPES[d.t].rigid){
+    const p=bpt(e);
+    if(TYPES[d.t].dip){
+      if(p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
+        const dh=snapDipHole(d.t,p.x);
+        const tmp={id:0,type:d.t,props:Object.assign({},TYPES[d.t].props),rot:0,at:dh,st:{}};
+        if(tmp.props.bits)tmp.props.bits=tmp.props.bits.slice();
+        ghost(`<g opacity=".6" pointer-events="none">${drawEl(tmp)}</g>`);
+        hlNet(null,pinHoles(tmp));
+      }else{ghost('');hlNet(null);}
+    }else{
+      const h=holeAt(p.x,p.y,10);
+      if(h&&h[0]!=='Y'){const tmp={id:0,type:d.t,props:Object.assign({},TYPES[d.t].props),rot:PLACE&&PLACE.type===d.t?PLACE.rot:0,at:h,st:{}};ghost(`<g opacity=".6" pointer-events="none">${drawEl(tmp)}</g>`);hlNet(h);}
+      else{ghost('');hlNet(null);}
+    }
+  }
   else ghost('');
 });
 document.addEventListener('pointerup',e=>{
@@ -187,25 +326,36 @@ document.addEventListener('pointerup',e=>{
   if(!d.moved){clickPart(d.t);return;}
   if(!overBoard(e)){say('Bileşeni breadboard\'ın üzerine bırakmalısın.','warn');return;}
   const p=bpt(e);
-  if(TYPES[d.t].rigid){const h=holeAt(p.x,p.y,10);if(!h){say('Bir deliğin üzerine bırak (delikler bırakınca yeşil yanar).','warn');return;}const el=addEl(d.t,{at:h,rot:0});needBuild=true;select(el);PLACE=null;TOOL=null;renderTools();say(`${PNAME[d.t]} ${holeName(h)} deliğine yerleştirildi. R ile döndürebilir, sürükleyerek taşıyabilirsin.`,'ok');}
+  if(TYPES[d.t].dip){
+    if(p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
+      const dh=snapDipHole(d.t,p.x);
+      const el=addEl(d.t,{at:dh,rot:0});needBuild=true;select(el);PLACE=null;TOOL=null;renderTools();
+      say(`${PNAME[d.t]} orta kanala (${dh[0]+1}. sütundan) yerleştirildi. Datasheet kartından bacaklarını izleyebilirsin.`,'ok');
+    }else say('Entegreyi breadboard orta kanalının üzerine bırak.','warn');
+    return;
+  }
+  if(TYPES[d.t].rigid){const h=holeAt(p.x,p.y,10);if(!h||h[0]==='Y'){say('Bir breadboard deliğinin üzerine bırak (delikler bırakınca yeşil yanar).','warn');return;}const el=addEl(d.t,{at:h,rot:0});needBuild=true;select(el);PLACE=null;TOOL=null;renderTools();say(`${PNAME[d.t]} ${holeName(h)} deliğine yerleştirildi. R ile döndürebilir, sürükleyerek taşıyabilirsin.`,'ok');}
   else{PLACE=null;addFlex(d.t,[p.x-20,p.y-20]);renderTools();}
 });
 
 /* ---------- Araç çubuğu ve özellikler ---------- */
-const PALETTE=['res','led','diode','schottky','zener','ccap','ecap','ind','pot','btn','sw','mos','bat','dcs','trafo'];
 function renderTools(){
   renderParts();
   $('#tools').innerHTML=`<button class="tb${TOOL==='wire'?' on':''}" id="tWire">✎ Kablo</button><select id="tCol">${WIRECOLS.map(c=>`<option value="${c}" ${c===WIRECOL?'selected':''} style="background:${c}">${{'#e63946':'kırmızı','#1d4ed8':'mavi','#111':'siyah','#2a9d3a':'yeşil','#f4a300':'turuncu','#ffffff':'beyaz','#8338ec':'mor'}[c]}</option>`).join('')}</select>
    <button class="tb" id="tUndo" title="Geri al (Cmd/Ctrl+Z)">↶ Geri al</button><button class="tb" id="tRedo" title="İleri al (Cmd/Ctrl+Shift+Z veya Ctrl+Y)">↷ İleri al</button>
    <button class="tb" id="tRot">⟳ Döndür (R)</button><button class="tb" id="tDel">🗑 Sil (Del)</button><button class="tb" id="tClr">Tahtayı temizle</button>
+   <span class="sep"></span><button class="tb${Y16.show?' on':''}" id="tY16" title="Y-0016 Mini sayısal eğitim panelini (güç, anahtar, saat, LED, hex) göster/gizle">▦ Y-0016 Mini</button>
+   <button class="tb${WIDEB?' on':''}" id="tWide" title="Breadboard alanını büyüt/küçült">⤢ Geniş</button>
    <span class="sep"></span><span class="cablab">Cihaz kabloları:</span><span class="seg">${[['normal','Normal'],['trans','Şeffaf'],['hide','Gizli']].map(([k,t])=>`<button class="tb${CABLEMODE===k?' on':''}" data-cab="${k}" title="${k==='hide'?'Kablolar görünmez ama bağlantı ve ölçüm sürer':k==='trans'?'Kablolar soluk görünür':'Kablolar normal görünür'}">${t}</button>`).join('')}</span>`;
   $('#tools').querySelectorAll('[data-cab]').forEach(b=>b.onclick=()=>{CABLEMODE=b.dataset.cab;try{localStorage.setItem('simCableMode',CABLEMODE);}catch(e){}VER++;renderTools();say({normal:'Cihaz kabloları normal görünümde.',trans:'Cihaz kabloları şeffaf: altlarındaki elemanlar görünür. Bağlantılar ve ölçümler aynen sürüyor.',hide:'Cihaz kabloları gizlendi: bağlantılar ve ölçümler aynen sürüyor. Prob ve klips uçları breadboard\'da görünmeye devam eder; değerleri sağdaki "Ölçüm izleme" panelinden takip edebilirsin.'}[CABLEMODE]);});
   $('#tUndo').onclick=undo;$('#tRedo').onclick=redo;renderHistBtns();
-  $('#tWire').onclick=()=>{TOOL=TOOL==='wire'?null:'wire';PLACE=null;WIRE0=null;ghost('');renderTools();if(TOOL)say('Kablo: önce bir deliğe, sonra diğer deliğe tıkla. Renk listeden seçilir. Esc: çık.');};
+  $('#tWire').onclick=()=>{TOOL=TOOL==='wire'?null:'wire';PLACE=null;WIRE0=null;ghost('');renderTools();if(TOOL)say('Kablo: önce bir deliğe veya Y-0016 soketine, sonra diğerine tıkla. Renk listeden seçilir. Esc: çık.');};
   $('#tCol').onchange=()=>{WIRECOL=$('#tCol').value;};
-  $('#tRot').onclick=()=>{if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+1)&3;needBuild=true;VER++;}else if(PLACE)PLACE.rot=(PLACE.rot+1)&3;};
-  $('#tDel').onclick=()=>{if(SEL){delEl(SEL);needBuild=true;}};
-  $('#tClr').onclick=()=>{if(confirm('Breadboard\'daki tüm elemanlar ve kablolar silinsin mi?')){clearBoard();needBuild=true;}};
+  $('#tRot').onclick=()=>{if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;renderICCard();}else if(PLACE)PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;};
+  $('#tDel').onclick=()=>{if(SEL){delEl(SEL);needBuild=true;renderICCard();}};
+  $('#tClr').onclick=()=>{if(confirm('Breadboard\'daki tüm elemanlar ve kablolar silinsin mi?')){clearBoard();needBuild=true;renderICCard();}};
+  $('#tY16').onclick=()=>{Y16.show=!Y16.show;needBuild=true;VER++;renderTools();say(Y16.show?'Y-0016 Mini sayısal paneli açıldı (+5V, GND, A–H anahtarlar, OSC/PULSE, L0–L7, Hex).':'Y-0016 Mini paneli gizlendi.','info');};
+  $('#tWide').onclick=()=>{WIDEB=!WIDEB;renderTools();drawOverlay();};
 }
 function opt(list,val,fmt){return list.map(v=>`<option value="${v}" ${Math.abs(v-val)<1e-15||v===val?'selected':''}>${fmt(v)}</option>`).join('');}
 const fmtV=(v,u)=>v!==0&&Math.abs(v)<1e-9?(+(v/1e-12).toPrecision(3))+' p'+u:fmtSI(v,u);
@@ -242,11 +392,14 @@ function renderProps(){
   if(el.type==='pot')f=`<label>Değer ${vin(el,'R','Ω',V.lo,V.hi,V.list)}</label><label>Konum <input type="range" min="0" max="1" step="0.01" value="${p.pos}" data-p="pos"></label>`;
   if(el.type==='sw')f=`<label><input type="checkbox" data-p="on" ${p.on?'checked':''}> Açık (kapalı devre)</label>`;
   if(el.type==='btn')f=`<label><input type="checkbox" data-p="latch" ${p.latch?'checked':''}> Basılı kilitle</label>`;
+  if(el.type==='dip4')f=`<div class="dip-bits">${p.bits.map((b,i)=>`<button class="b sm${b?' pri':''}" data-dipbit="${i}">SW${i+1}: ${b?'ON':'OFF'}</button>`).join('')}</div>`;
   if(el.type==='dcs')f=`<label>Gerilim ${vin(el,'V','V',V.lo,V.hi)}</label><label>Ayar <input type="range" min="0" max="30" step="0.1" value="${p.V}" data-p="V"> <b>${p.V.toFixed(1)} V</b></label><label>Akım sınırı <select data-p="I">${opt([0.1,0.5,1,3],p.I,v=>v+' A')}</select></label>`;
   if(el.type==='trafo')f=`<label>Sekonder <select data-p="Vrms">${opt([6,9,12,24],p.Vrms,v=>v+'-0-'+v+' V')}</select></label>`;
   if(el.type==='wire')f=`<label>Renk <select data-p="color" data-s="1">${WIRECOLS.map(c=>`<option value="${c}" ${c===p.color?'selected':''}>${c}</option>`).join('')}</select></label>`;
+  if(T.dip&&el.type!=='dip4')f=`<p style="margin:2px 0;font-size:.82rem;color:var(--sub)">${IC_LIB.SPECS[el.type].supply}. Canlı bacak durumunu yukarıdaki <b>Datasheet</b> kartından izleyebilirsin.</p>`;
   c.innerHTML=`<div class="stepno">Seçili eleman</div><h2>${T.name}${el.burnt?' <span style="color:#c0392b">(yanmış)</span>':''}</h2><div class="props">${f}<div class="verr" id="pErr" hidden></div></div>
-   <div class="row">${T.rigid?'<button class="b sm" id="pRot">⟳ Döndür</button>':''}<button class="b sm" id="pDel">🗑 Sil</button>${el.burnt?'<button class="b sm pri" id="pFix">Yenile</button>':''}</div>`;
+   <div class="row">${T.rigid?`<button class="b sm" id="pRot">${T.dip?'⟳ 180° Döndür':'⟳ Döndür'}</button>`:''}<button class="b sm" id="pDel">🗑 Sil</button>${el.burnt?'<button class="b sm pri" id="pFix">Yenile</button>':''}</div>`;
+  c.querySelectorAll('[data-dipbit]').forEach(b=>b.onclick=()=>{p.bits[+b.dataset.dipbit]^=1;needBuild=true;VER++;renderProps();updateICLive();});
   c.querySelectorAll('[data-p]').forEach(inp=>{inp.oninput=inp.onchange=()=>{const k=inp.dataset.p;let v=inp.type==='checkbox'?inp.checked:(inp.dataset.s?inp.value:+inp.value);el.props[k]=v;if(k==='latch')el.pressed=v;needBuild=true;VER++;if(inp.type!=='range')renderProps();else{const b=inp.parentNode.querySelector('b');if(b)b.textContent=(+v).toFixed(1)+' V';const t=c.querySelector('.vtxt[data-v="'+k+'"]');if(t)t.value=fmtV(+v,'V');}};});
   c.querySelectorAll('.vtxt').forEach(inp=>{
     const k=inp.dataset.v,u=inp.dataset.u,err=$('#pErr');
@@ -255,9 +408,94 @@ function renderProps(){
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){inp.value=fmtV(el.props[k],u);inp.classList.remove('bad');err.hidden=true;inp.blur();}};
     inp.oninput=()=>{if(inp.classList.contains('bad')){inp.classList.remove('bad');err.hidden=true;}};
   });
-  if($('#pRot'))$('#pRot').onclick=()=>{el.rot=(el.rot+1)&3;needBuild=true;VER++;};
-  $('#pDel').onclick=()=>{delEl(el);needBuild=true;};
-  if($('#pFix'))$('#pFix').onclick=()=>{el.burnt=false;el._f=0;el.st={};needBuild=true;VER++;renderProps();say('Eleman yenilendi.','ok');};
+  if($('#pRot'))$('#pRot').onclick=()=>{el.rot=(el.rot+(T.dip?2:1))&3;needBuild=true;VER++;renderICCard();};
+  $('#pDel').onclick=()=>{delEl(el);needBuild=true;renderICCard();};
+  if($('#pFix'))$('#pFix').onclick=()=>{el.burnt=false;el._f=0;el._fault=null;el.st={};needBuild=true;VER++;renderProps();renderICCard();say('Eleman yenilendi.','ok');};
+}
+
+/* ---------- Datasheet / Canlı Bacak Yapısı İzleyici ---------- */
+function activeICTarget(){
+  if(PLACE&&TYPES[PLACE.type].dip)return {type:PLACE.type,el:null};
+  if(SEL&&TYPES[SEL.type].dip)return {type:SEL.type,el:SEL};
+  if(ICSEL){const e=elById(ICSEL);if(e&&TYPES[e.type].dip)return {type:e.type,el:e};}
+  const first=ELS.find(e=>TYPES[e.type].dip);
+  return first?{type:first.type,el:first}:null;
+}
+function dsSupplyText(sp,icEntry){
+  if(!icEntry)return {txt:'Önizleme (henüz yerleştirilmedi)',cls:'wait'};
+  if(icEntry.el.burnt)return {txt:'Yanmış! Seçip "Yenile" ile değiştir',cls:'bad'};
+  if(sp.vcc===0&&sp.gnd===0)return {txt:'Pasif DIP anahtar',cls:'ok'};
+  if(icEntry.el.type==='seg7'){
+    const gN=icEntry.pinNets[3];const v=gN!==undefined&&gN<sim.x.length?sim.x[gN]:null;
+    return v!==null?{txt:`Ortak Katot: ${v.toFixed(2)} V`,cls:'ok'}:{txt:'Pin 3 veya 8\'i GND\'ye bağla',cls:'warn'};
+  }
+  const st=icEntry.st;
+  if(st.powered)return {txt:`Besleme OK (${st.vsup.toFixed(2)} V)`,cls:'ok'};
+  return {txt:`Besleme yok! VCC (Pin ${sp.vcc}) ve GND (Pin ${sp.gnd}) bağla`,cls:'warn'};
+}
+function dsPinHoverText(sp,pinNo,icEntry,holes){
+  const p=sp.pins[pinNo-1];if(!p)return '';
+  let info=`<b>Pin ${p.n} · ${p.name}</b> — ${p.desc}`;
+  if(icEntry&&holes){
+    const h=holes[pinNo-1];
+    const nd=icEntry.pinNets[p.n],gN=sp.gnd?icEntry.pinNets[sp.gnd]:null;
+    if(h)info+=` · delik <b>${holeName(h)}</b>`;
+    if(nd!==undefined&&nd!==null&&nd<sim.x.length){
+      const va=sim.x[nd],vg=(gN!==undefined&&gN!==null&&gN<sim.x.length)?sim.x[gN]:0;
+      const v=p.dir==='gnd'?va:(va-vg);
+      info+=` · <b>${v.toFixed(2)} V</b>${p.dir==='in'||p.dir==='out'?(v>=1.4?' [HIGH 1]':' [LOW 0]'):''}`;
+    }
+  }
+  return info;
+}
+function renderICCard(){
+  const c=$('#icCard');if(!c)return;
+  const det=c.querySelector('details');const wasOpen=det?det.open:false;
+  const dips=ELS.filter(e=>TYPES[e.type].dip);
+  const tgt=activeICTarget();
+  c.hidden=(!tgt&&typeof G2!=='undefined'&&G2.mode==='exp'&&EXPS[G2.exp]&&EXPS[G2.exp].cat!=='dig');
+  if(!tgt){
+    c.innerHTML=`<div class="stepno">Datasheet · Bacak yapısı</div><h2>Entegre seçilmedi</h2>
+     <p style="margin:4px 0;color:var(--sub);font-size:.86rem">Soldaki <b>Bileşenler</b> panelinden 14 veya 16 bacaklı bir entegre (ör. <code>74LS08</code>, <code>74LS00</code>, <code>74LS93</code>) seçtiğinde ya da breadboard'a koyduğunda bacak şeması, doğruluk tablosu ve her bacağın canlı gerilimi burada izlenir.</p>`;
+    return;
+  }
+  const sp=IC_LIB.SPECS[tgt.type];
+  const icEntry=tgt.el?MODEL.ics.find(m=>m.el===tgt.el):null;
+  const holes=tgt.el?pinHoles(tgt.el):null;
+  const sup=dsSupplyText(sp,icEntry);
+  const tabs=dips.length>1?`<div class="ds-tabs">${dips.map((d,idx)=>`<button class="ds-tab${tgt.el===d?' on':''}" data-icsel="${d.id}">${IC_LIB.SPECS[d.type].code} <small>(#${d.at[0]+1})</small></button>`).join('')}</div>`:'';
+  const tt=`<details${wasOpen?' open':''}><summary>Doğruluk / Fonksiyon Tablosu</summary>
+    <table class="ds-tt"><tr>${sp.truth.h.map(x=>`<th>${x}</th>`).join('')}</tr>${sp.truth.r.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
+    ${sp.truth.note?`<div class="ds-note">${sp.truth.note}</div>`:''}</details>`;
+  c.innerHTML=`<div class="ds-head"><span class="stepno">Datasheet · ${sp.pkg}</span><span class="ds-badge ${sup.cls}" id="dsSup">${sup.txt}</span></div>
+   <h2>${sp.name}</h2>${tabs}
+   <div class="ds-wrap" id="dsWrap">${IC_LIB.datasheetSVG(sp,tgt.el,icEntry?icEntry.pinNets:null,sim.x,holes,DS_HOVER_PIN)}</div>
+   <div class="ds-pininfo" id="dsPinInfo">${DS_HOVER_PIN?dsPinHoverText(sp,DS_HOVER_PIN,icEntry,holes):'İmleci bacakların üzerine getir: pin görevi, breadboard deliği ve canlı voltajı gör.'}</div>
+   ${tt}`;
+  c.querySelectorAll('[data-icsel]').forEach(b=>b.onclick=()=>{ICSEL=+b.dataset.icsel;const el=elById(ICSEL);if(el)SEL=el;DS_HOVER_PIN=null;VER++;renderProps();renderICCard();});
+  const wrap=$('#dsWrap');
+  if(wrap){
+    wrap.addEventListener('pointermove',e=>{
+      const g=e.target.closest('[data-dpin]');
+      const pn=g?+g.dataset.dpin:null;
+      if(pn!==DS_HOVER_PIN){
+        DS_HOVER_PIN=pn;
+        const t2=activeICTarget(),ic2=t2&&t2.el?MODEL.ics.find(m=>m.el===t2.el):null,h2=t2&&t2.el?pinHoles(t2.el):null;
+        const pi=$('#dsPinInfo');if(pi&&t2)pi.innerHTML=pn?dsPinHoverText(IC_LIB.SPECS[t2.type],pn,ic2,h2):'İmleci bacakların üzerine getir: pin görevi, breadboard deliği ve canlı voltajı gör.';
+        if(pn&&h2){const hole=h2[pn-1];hlNet(hole,[hole]);}else hlNet(null);
+      }
+    });
+    wrap.addEventListener('pointerleave',()=>{if(DS_HOVER_PIN!==null){DS_HOVER_PIN=null;hlNet(null);const t2=activeICTarget(),pi=$('#dsPinInfo');if(pi&&t2)pi.textContent='İmleci bacakların üzerine getir: pin görevi, breadboard deliği ve canlı voltajı gör.';}});
+  }
+}
+function updateICLive(){
+  const wrap=$('#dsWrap');if(!wrap)return;
+  const tgt=activeICTarget();if(!tgt||!tgt.el)return;
+  const sp=IC_LIB.SPECS[tgt.type],icEntry=MODEL.ics.find(m=>m.el===tgt.el),holes=pinHoles(tgt.el);
+  wrap.innerHTML=IC_LIB.datasheetSVG(sp,tgt.el,icEntry?icEntry.pinNets:null,sim.x,holes,DS_HOVER_PIN);
+  const sup=dsSupplyText(sp,icEntry),sb=$('#dsSup');
+  if(sb){sb.className='ds-badge '+sup.cls;sb.textContent=sup.txt;}
+  if(DS_HOVER_PIN){const pi=$('#dsPinInfo');if(pi)pi.innerHTML=dsPinHoverText(sp,DS_HOVER_PIN,icEntry,holes);}
 }
 
 /* ---------- Değer balonu: elemana tıklayınca (sürüklemeden) yanında açılır ---------- */
@@ -287,6 +525,8 @@ function popFields(el){
     case 'sw':F.push({t:'toggle',k:'on',lab:'Konum',on:'Kapalı devre (iletir)',off:'Açık devre'});break;
     case 'btn':F.push({t:'toggle',k:'latch',lab:'Basılı kilit',on:'Kilitli (iletir)',off:'Serbest (anlık)'});break;
     case 'wire':F.push({t:'chips',k:'color',lab:'Renk',sw:true,opts:WIRECOLS.map(c=>[c,COLNAME[c]||c,c])});break;
+    case 'dip4':F.push({t:'info',lines:['4\'lü DIP Anahtar · Bacaklara tıklayarak ya da sağ panelden anahtarları aç/kapa.']});break;
+    case 'seg7':F.push({t:'info',lines:['5161AS Ortak Katot 7-Segment Gösterge','Pin 3 ve 8: Ortak Katot (GND) · a–g uçları aktif-HIGH']});break;
     case 'diode':F.push({t:'info',lines:['1N4007 · 1 A, 1000 V','İleri düşüm ≈ 0.7 V · gümüş halka katot']});break;
     case 'schottky':F.push({t:'info',lines:['1N5819 · 1 A, 40 V','İleri düşüm ≈ 0.3–0.4 V · çok hızlı']});break;
     case 'mos':F.push({t:'info',lines:['IRFZ44N · N kanal, Vth ≈ 3 V','Bacaklar: G (kapı) · D (savak) · S (kaynak)']});break;
@@ -294,12 +534,20 @@ function popFields(el){
     case 'lm317':F.push({t:'info',lines:['Ayarlı · dropout ≈ 2.2 V · akım sınırı ≈ 1.5 A','Ön yüz: ADJ · OUT · IN']});break;
     case 'bat':F.push({t:'info',lines:['9 V · iç direnç ≈ 1.5 Ω']});break;
   }
+  if(el.type.startsWith('ic')){
+    const sp=IC_LIB.SPECS[el.type];
+    F.push({t:'info',lines:[sp.supply,`VCC: Pin ${sp.vcc} · GND: Pin ${sp.gnd}`,'Bacak şeması ve canlı voltajlar sağdaki Datasheet kartında.']});
+  }
   return F;
 }
 /* Canlı ölçüm: uçlar arası gerilim ve (biliniyorsa) akım */
 function liveText(el){
   if(el.burnt)return 'Eleman yanmış: devrede değil.';
   if(!MODEL.node||el.type==='wire')return '';
+  if(TYPES[el.type].dip){
+    const ic=MODEL.ics.find(m=>m.el===el);
+    return ic?dsSupplyText(IC_LIB.SPECS[el.type],ic).txt:'';
+  }
   const nv=h=>{if(!h)return null;const n=netOf(h);if(!n)return null;const i=MODEL.node(n);return i<sim.x.length?sim.x[i]:null;};
   const V=pinHoles(el).map(nv),x=sim.x;
   // 3 anlamlı haneye yuvarla, gürültü düzeyindeki değerleri 0 göster
@@ -396,7 +644,7 @@ function openPop(el,cx,cy){
 
 /* ---------- Simülasyon kartı ---------- */
 let paused=false,lastWall=performance.now(),speedRatio=1,sigKey='',lastMeterT=0;
-function resetSim(){ELS.forEach(e=>{const keep=e.st&&e.st.body?{}:{};e.st=keep;});RING.n=0;RING.head=0;MRING.n=0;MRING.head=0;sim.t=0;needBuild=true;Scope.S.frame=null;}
+function resetSim(){ELS.forEach(e=>{const keep=e.st&&e.st.body?{}:{};e.st=keep;});Y16.st={};RING.n=0;RING.head=0;MRING.n=0;MRING.head=0;sim.t=0;needBuild=true;Scope.S.frame=null;}
 function updateSimCard(){
   const fuse=!MM.S.fuseMA||!MM.S.fuseA,c=$('#simCard');
   if(!c.querySelector('#sPause')||c.dataset.fuse!==String(fuse)){
@@ -424,7 +672,7 @@ function loop(now){
     while(sim.t<target-1e-12&&performance.now()-c0<12){for(let k=0;k<64&&sim.t<target-1e-12;k++){sim.step();record();}}
     RING.ver++;speedRatio=speedRatio*0.9+0.1*((sim.t-t0)/wall);}
   handleEvents();liveUpdate();drawOverlay();
-  if(now-lastMeterT>300){lastMeterT=now;lastMeter=meterReading();MM.render(lastMeter);updateSimCard();checkStep();renderMonitor();}
+  if(now-lastMeterT>300){lastMeterT=now;lastMeter=meterReading();MM.render(lastMeter);updateSimCard();updateICLive();checkStep();renderMonitor();}
   if(shortWarn&&shortWarn!==loop.lastShort){say('⚠ '+shortWarn,'bad');}loop.lastShort=shortWarn;
   requestAnimationFrame(loop);
 }
@@ -433,7 +681,7 @@ function loop(now){
 const mval=()=>lastMeter&&lastMeter.val!=null&&lastMeter.num!=='OL'?lastMeter.val:null;
 const inR=(v,a,b)=>v!==null&&v!==undefined&&v>=a&&v<=b;
 function cfgGen(i,o){Object.assign(GEN.CH[i],o);GEN.mark();}
-function freshAll(){closePop(true);clearBoard();GEN.reset();Scope.reset();MM.S.dial=2;MM.S.sel=0;MM.S.jack='vo';MM.S.hold=false;MM.S.fuseMA=true;MM.S.fuseA=true;PLACE=null;TOOL=null;WIRE0=null;ghost('');resetSim();renderTools();}
+function freshAll(){closePop(true);clearBoard();GEN.reset();Scope.reset();MM.S.dial=2;MM.S.sel=0;MM.S.jack='vo';MM.S.hold=false;MM.S.fuseMA=true;MM.S.fuseA=true;PLACE=null;TOOL=null;WIRE0=null;ICSEL=null;DS_HOVER_PIN=null;Y16.on=true;Y16.sw.fill(0);Y16.freq=1;Y16.pulse=0;ghost('');resetSim();renderTools();renderICCard();}
 const sM=(ch,k)=>{const M=Scope.measure(ch);return M?M[k]:null;};
 function sAuto(){if(RING.n<4000||sim.t<0.06)setTimeout(sAuto,250);else Scope.press('auto');}
 const X={};
@@ -620,8 +868,115 @@ const EXPS=[
    {t:'Ayarlama: R2\'yi 1.2 kΩ yap. Yeni çıkış: 1.25·(1 + 1200/240) = 7.5 V. Direnç değerini popup\'taki serbest girişten `1.2k` yazarak da değiştirebilirsin.',act(){X.r2.props.R=1200;MM.setDial(2);clip('mmR','g9');clip('mmB','BN13');needBuild=true;VER++;},check:()=>X.r2.props.R>=1100&&inR(mval(),7.2,7.8)},
    {t:'Dropout: giriş kaynağını 8 V\'a indir. LM317 artık 7.5 V\'u tutamaz; çıkış yaklaşık 8 − 2.2 = 5.8 V olur. Ayarlı çıkış için de girişte pay bırakmak gerekir.',act(){X.dc.props.V=8;needBuild=true;VER++;},check:()=>X.dc.props.V<8.5&&inR(mval(),5.4,6.1)},
    {t:'Yük değişimi: girişi yeniden 12 V yap, yükü 220 Ω seç. Çıkış ≈7.5 V\'ta kalır; yük akımı ≈34 mA\'dir. LM317\'nin gerilim kaybı 12−7.5 = 4.5 V olduğundan, yüksek akımda yine ısınma hesabı gerekir.' ,act(){X.dc.props.V=12;X.rl.props.R=220;needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&inR(mval(),7.2,7.8)}
+  ]},
+ {tab:'13 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
+  intro:'14 bacaklı (DIP-14) TTL entegreler breadboardun orta kanalının üzerine oturtulur: alt sıra 1–7, üst sıra sağdan sola 8–14 nolu bacaklardır. Standart besleme: Pin 14 = +5 V, Pin 7 = GND. Alt şeritteki Y-0016 Mini panelinden +5 V, GND, A–H giriş anahtarları ve L0–L7 lojik LEDleri kabloyla bağlanır.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic1=part('ic7408','f10');wire('a10','TP10','#e63946');wire('j16','BN16','#111');
+    X.ic2=part('ic7400','f25');wire('a25','TP25','#e63946');wire('j31','BN31','#111');
+    wire('Y:A','h10','#1d4ed8');wire('Y:B','h11','#2a9d3a');wire('g10','g25','#1d4ed8');wire('g11','g26','#2a9d3a');
+    wire('i12','Y:L0','#f4a300');wire('i27','Y:L1','#8338ec');
+  },
+  steps:[
+   {t:'Solda 74LS08 (AND), sağda 74LS00 (NAND) entegresi var. Y-0016dan +5 V ve GND raylara taşındı; her iki entegrenin Pin 14 (+5V) ve Pin 7 (GND) uçları beslendi. A=0, B=0 iken L0 (AND)=0, L1 (NAND)=1 yanar.'},
+   {t:'A anahtarını 1 yap (alttaki Y-0016da A butonuna tıkla, B=0 kalsın): 1 ve 0 için AND çıkışı 0 (L0 sönük), NAND çıkışı 1 (L1 yanık) kalır.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)},
+   {t:'Şimdi B anahtarını da 1 yap (A=1, B=1): tüm girişler 1 olunca AND çıkışı 1 (L0 yanar), NAND çıkışı 0 (L1 söner).',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)&&!yLedOn(1)},
+   {t:'Sağdaki Datasheet kartında hem 74LS08 hem 74LS00 arasında geçiş yapabilir, bacakların üzerine gelip breadboardda hangi deliğin ne işe yaradığını canlı gerilimle görebilirsin.'}
+  ]},
+ {tab:'14 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
+  intro:'NAND kapısı evrensel kapıdır: bütün temel kapılar yalnızca 74LS00 ile kurulabilir. İki girişi birleştirilen bir NAND kapısı NOT (değil) olur. De Morgan kuralına göre A + B = (A′ · B′)′ olduğundan, üç NAND kapısıyla OR kapısı elde edilir.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic=part('ic7400','f18');wire('a18','TP18','#e63946');wire('j24','BN24','#111');
+    wire('Y:A','i18','#1d4ed8');wire('g18','g19','#1d4ed8');wire('j20','Y:L0','#f4a300');
+    wire('Y:B','i21','#2a9d3a');wire('g21','g22','#2a9d3a');wire('j23','Y:L1','#2a9d3a');
+    wire('h20','e23','#8338ec');wire('f23','c22','#f4a300');wire('b24','Y:L2','#e63946');
+  },
+  steps:[
+   {t:'Tek 74LS00 içinde 3 kapı kablolandı: 1. kapı (Pin 1+2 → 3) A′ çıkışını L0a, 2. kapı (Pin 4+5 → 6) B′ çıkışını L1e verir. Üstteki 3. kapı (Pin 9,10 → 8) A′ ile B′yi NANDlayarak L2de A + B (OR) çıkışını üretir.'},
+   {t:'Başlangıçta A=0, B=0: L0 (A′)=1 ve L1 (B′)=1 yanar; OR çıkışı L2=0 sönüktür. Sağdaki Datasheet iç şemasından üç kapının akışını izle.',check:()=>Y16.sw[0]===0&&Y16.sw[1]===0&&yLedOn(0)&&yLedOn(1)&&!yLedOn(2)},
+   {t:'A anahtarını 1 yap (B=0): L0 (A′) söner ve OR çıkışı L2 yanar.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)&&yLedOn(2)},
+   {t:'A=1, B=1 yap: her iki tersleyici (L0, L1) söner, OR çıkışı L2 yanmaya devam eder.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&!yLedOn(1)&&yLedOn(2)}
+  ]},
+ {tab:'15 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
+  intro:'İki 1-bit sayıyı (A ve B) toplayan yarım toplayıcı iki çıkış üretir: Toplam SUM = A ⊕ B (74LS86 XOR) ve Elde CARRY = A · B (74LS08 AND). Çıkışlar hem L0–L1 LEDlerine hem de Y-0016 Hex göstergesine (0, 1, 2) bağlanmıştır.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.xor=part('ic7486','f14');wire('a14','TP14','#e63946');wire('j20','BN20','#111');
+    X.and=part('ic7408','f30');wire('a30','TP30','#e63946');wire('j36','BN36','#111');
+    wire('Y:A','h14','#1d4ed8');wire('g14','g30','#1d4ed8');
+    wire('Y:B','h15','#2a9d3a');wire('i15','i31','#2a9d3a');
+    wire('j16','Y:L0','#f4a300');wire('f16','Y:H1A','#f4a300');
+    wire('j32','Y:L1','#e63946');wire('f32','Y:H1B','#e63946');
+  },
+  steps:[
+   {t:'74LS86 (14–20) SUM çıkışını Pin 3ten L0a ve Hex A1e; 74LS08 (30–36) CARRY çıkışını Pin 3ten L1e ve Hex B1e verir. A=0, B=0 iken toplam 0dır.'},
+   {t:'A=1, B=0 yap (1 + 0 = 01): L0 (SUM) yanar, L1 (CARRY) sönük kalır; Hex göstergede 1 okunur.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&yLedOn(0)&&!yLedOn(1)},
+   {t:'A=1, B=1 yap (1 + 1 = 10₂ = 2): L0 (SUM) söner, L1 (CARRY) yanar; Hex 2 gösterir.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
+   {t:'Breadboarddaki iki entegrenin arasına dokunup sağdaki Datasheet kartından iç kapıların ve bacak gerilimlerinin değişimini incele.'}
+  ]},
+ {tab:'16 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
+  intro:'74LS74 yükselen saat kenarında (↑) D girişini Q çıkışına aktaran iki D Flip-Flop içerir. ~PRE ve ~CLR aktif-düşük (0 iken anında etkili) asenkron uçlardır. Devrede FF-1 Y-0016 PULSE+ düğmesiyle sürülürken, FF-2 (~2Q → 2D) 1Q yükseldikçe terslenerek 2ye bölme yapar.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=1;Y16.sw[2]=1;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic=part('ic7474','f20');wire('a20','TP20','#e63946');wire('j26','BN26','#111');
+    wire('Y:A','j21','#1d4ed8');wire('Y:B','j23','#2a9d3a');wire('Y:C','j20','#8338ec');
+    wire('Y:PLSP','j22','#f4a300');wire('j24','Y:L0','#e63946');wire('j25','Y:L1','#64748b');
+    wire('a24','TP24','#e63946');wire('a21','TP21','#e63946');wire('d22','d26','#1d4ed8');wire('e23','f24','#e63946');wire('c25','Y:L2','#2a9d3a');
+  },
+  steps:[
+   {t:'FF-1de B (~PRE)=1, C (~CLR)=1 (normal çalışma). Şimdi A (1D) anahtarını 1 yap: kenar tetiklemeli olduğu için saat palsi gelmeden L0 (1Q) değişmez!',act(){Y16.sw[0]=1;VER++;},check:()=>Y16.sw[0]===1&&!yLedOn(0)},
+   {t:'Y-0016daki kırmızı PULSE düğmesine bas (↑ kenar): D=1 içeri alınır, L0 (1Q) yanar, L1 (~1Q) söner. Aynı anda 1Q yükseldiği için FF-2 de tetiklenip L2yi (2Q) yakar.',act(){Y16.sw[0]=1;Y16.pulse=1;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===1&&icOut(X.ic,5)===1&&yLedOn(0)},
+   {t:'Şimdi A (1D)=0 yap ve PULSE düğmesine tekrar bas: L0 sıfırlanır (1Q=0), ancak FF-2 (L2) yalnızca yükselen kenarda değiştiği için önceki değerini saklar.',act(){Y16.sw[0]=0;Y16.pulse=1;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===0&&icOut(X.ic,5)===0&&!yLedOn(0)},
+   {t:'Asenkron girişler: saat palsi vermeden B (~1PRE) anahtarını 0 yap; 1Q (L0) anında 1 olur. B=1 yapıp C (~1CLR)=0 yaparsan 1Q anında 0lanır.',act(){Y16.sw[1]=0;Y16.sw[2]=1;VER++;},check:()=>Y16.sw[1]===0&&icOut(X.ic,5)===1}
+  ]},
+ {tab:'17 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
+  intro:'74LS93 ÷2 (CKA→QA) ve ÷8 (CKB→QB,QC,QD) bölümlerinden oluşur. DİKKAT: Besleme uçları köşede değil ortadadır — Pin 5 = VCC (+5V), Pin 10 = GND! Normal sayma için R0(1) ve R0(2) sıfırlanır (GND); R0(1)·R0(2)=1 olduğunda sayıcı anında 0000a döner.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic=part('ic7493','f22');wire('j26','BP26','#e63946');wire('a26','TN26','#111');
+    wire('e24','f22','#f4a300');wire('Y:CLK','c22','#1d4ed8');
+    X.wr1=wire('j23','BN23','#111');X.wr2=wire('j24','BN24','#111');
+    wire('d24','Y:L0','#e63946');wire('c24','Y:H1A','#e63946');
+    wire('d27','Y:L1','#2a9d3a');wire('c27','Y:H1B','#2a9d3a');
+    wire('d28','Y:L2','#1d4ed8');wire('c28','Y:H1C','#1d4ed8');
+    wire('d25','Y:L3','#8338ec');wire('c25','Y:H1D','#8338ec');
+  },
+  steps:[
+   {t:'74LS93ün ortadaki besleme bacaklarını (Pin 5=+5V, Pin 10=GND) sağdaki Datasheetten kontrol et. QA (Pin 12) → CKB (Pin 1) bağlanarak 4-bit (0–15) sayıcı kuruldu; OSC (2 Hz) saatiyle L0–L3 ve Hex 0–F arası sayıyor.'},
+   {t:'Y-0016daki frekans kutusuna tıklayarak OSC hızını 5 Hz veya 10 Hze çıkarıp daha hızlı sayımı gözle.',act(){Y16.freq=10;needBuild=true;VER++;},check:()=>Y16.freq>=5},
+   {t:'Mod-10 (BCD) sayıcı yap: 10 = 1010₂ (QD=1 ve QB=1) olunca sıfırlamak için R0(1) ve R0(2) toprak kablolarını sök; QB (Pin 9) → R0(1) ve QD (Pin 11) → R0(2) bağla. Hex 9dan sonra 0a döner!',act(){if(X.wr1)delEl(X.wr1);if(X.wr2)delEl(X.wr2);X.wr1=wire('b27','i23','#f4a300');X.wr2=wire('b25','i24','#8338ec');needBuild=true;VER++;},check:()=>{const qbn=MODEL.node('T26'),qdn=MODEL.node('T24'),r1=MODEL.node('B22'),r2=MODEL.node('B23');return ((qbn===r1&&qdn===r2)||(qbn===r2&&qdn===r1))&&r1!==0&&r2!==0;}},
+   {t:'Yorum: Aynı yöntemle Mod-6 (0–5) sayıcı kurmak istesen 6 = 0110₂ için R0(1) ve R0(2) uçlarını hangi iki çıkışa (QC ve QB) bağlardın?'}
+  ]},
+ {tab:'18 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
+  intro:'Üç entegrenin bir arada çalıştığı tam breadboard projesi: 74LS93 0–9 arası BCD sayar → 74LS48 kod çözücü BCD sayıyı a–g segment sinyallerine çevirir → ortak katotlu 5161AS 7-segment göstergede rakam yanar.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.c93=part('ic7493','f8');wire('j12','BP12','#e63946');wire('a12','TN12','#111');
+    wire('e10','f8','#f4a300');wire('Y:CLK','c8','#1d4ed8');
+    wire('b13','i9','#2a9d3a');wire('b11','i10','#8338ec');
+    X.d48=part('ic7448','f22');wire('a22','TP22','#e63946');wire('j29','BN29','#111');
+    wire('d10','g28','#e63946');wire('c13','g22','#2a9d3a');wire('c14','g23','#1d4ed8');wire('c11','g27','#8338ec');
+    X.seg=part('seg7','f38');wire('j40','BN40','#111');
+    wire('d25','d41','#e63946');wire('c26','c42','#f4a300');wire('b27','g41','#2a9d3a');wire('c28','h39','#1d4ed8');wire('b29','i38','#8338ec');wire('b23','b39','#e63946');wire('c24','c38','#2a9d3a');
+    X.lt=null;
+  },
+  steps:[
+   {t:'Soldan sağa: 74LS93 (sütun 8–14, BCD mod-10) → 74LS48 (sütun 22–29, BCD→7Seg) → 5161AS 7-segment (sütun 38–42, Pin 3 COM=GND). Breadboard üzerindeki 7-segmentin 0–9 saydığını izle!'},
+   {t:'Sağdaki Datasheet kartında 74LS48 sekmesini seçip imleci a–g çıkış bacaklarının üzerine getir; canlı gerilimleri ve doğruluk tablosunu incele.',act(){SEL=X.d48;ICSEL=X.d48.id;renderICCard();renderProps();},check:()=>(activeICTarget()||{}).type==='ic7448'},
+   {t:'Lamba Testi (~LT): 74LS48in Pin 3 (~LT, 24. sütun alt) ucunu GNDye bağla. Aktif-düşük ~LT=0 olduğu için sayıcıdan bağımsız olarak tüm 7 segment (8 rakamı) yanar.',act(){if(!X.lt)X.lt=wire('j24','BN24','#111');needBuild=true;VER++;},check:()=>{const segs=(X.seg&&X.seg.st&&X.seg.st.segs)||{};return 'abcdefg'.split('').every(k=>segs[k]&&(segs[k].ia||0)>0.002);}},
+   {t:'Lamba testi kablosunu sök (kabloyu seçip Del tuşuna bas): gösterge yeniden 0–9 sayımına döner.',act(){if(X.lt){delEl(X.lt);X.lt=null;}needBuild=true;VER++;},check:()=>!X.lt}
   ]}
 ];
+const yLedOn=k=>{const n=MODEL.y16L&&MODEL.y16L[k];return n!==undefined&&n<sim.x.length&&sim.x[n]>=2.0;};
+const icOut=(el,pin)=>{if(!el||!el.st||!el.st.n)return null;const nd=el.st.n[pin],g=el.st.n[IC_LIB.SPECS[el.type].gnd];if(nd===undefined||g===undefined)return null;return (sim.x[nd]-sim.x[g])>=2.0?1:0;};
 function setVariant(v){
   ELS.filter(e=>e.tag==='v').forEach(e=>delEl(e));
   const T=el=>{el.tag='v';return el;};
@@ -637,15 +992,30 @@ function setVariant(v){
 
 /* ---------- Deney arayüzü ---------- */
 const G2={mode:'exp',exp:0,step:0,done:{}};
-const TABS=[...EXPS.map((e,i)=>({tab:e.tab,i})),{tab:'Serbest kurma',i:'free'}];
+const TABS=[...EXPS.map((e,i)=>({tab:e.tab,i,cat:e.cat||'pwr'})),{tab:'Serbest kurma',i:'free',cat:'free'}];
 const chips=$('#chips');
-TABS.forEach((t,idx)=>{const b=document.createElement('button');b.textContent=t.tab;b.dataset.i=idx;b.onclick=()=>openTab(idx);chips.appendChild(b);});
+const addChip=(t,idx)=>{const b=document.createElement('button');b.textContent=t.tab;b.dataset.i=idx;b.onclick=()=>openTab(idx);return b;};
+[
+  ['⚡ Güç Elektroniği',TABS.map((t,idx)=>[t,idx]).filter(([t])=>t.cat==='pwr')],
+  ['🔲 Sayısal Elektronik (Geniş Breadboard)',TABS.map((t,idx)=>[t,idx]).filter(([t])=>t.cat==='dig'||t.cat==='free')]
+].forEach(([lbl,list])=>{
+  const row=document.createElement('div');row.className='chiprow';
+  const sp=document.createElement('span');sp.className='chipcat';sp.textContent=lbl;row.appendChild(sp);
+  list.forEach(([t,idx])=>row.appendChild(addChip(t,idx)));
+  chips.appendChild(row);
+});
 function openTab(idx){
   chips.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===idx));
   const t=TABS[idx];freshAll();Object.keys(X).forEach(k=>delete X[k]);
-  if(t.i==='free'){G2.mode='free';renderFree();say('Serbest kurma: sağdaki Bileşenler panelinden bir kartı breadboard\'a sürükle.');}
-  else{G2.mode='exp';G2.exp=t.i;G2.step=0;G2.done={};EXPS[t.i].setup();needBuild=true;VER++;renderLesson();say('');}
-  histReset();
+  if(t.i==='free'){
+    G2.mode='free';renderFree();
+    say('Serbest kurma: sağdaki Bileşenler panelinden direnç, LED ya da 14/16 bacaklı entegre sürükle. Sayısal devre için "Y-0016 Mini"yi açabilirsin.');
+  }else{
+    G2.mode='exp';G2.exp=t.i;G2.step=0;G2.done={};
+    Y16.show=(EXPS[t.i].cat==='dig');
+    EXPS[t.i].setup();build();VER++;renderLesson();say('');
+  }
+  renderTools();renderICCard();histReset();
 }
 function goStep(n){G2.step=n;renderLesson();}
 function renderLesson(){
@@ -713,8 +1083,9 @@ function renderMonitor(){
 }
 function renderFree(){
   $('#lessonCard').innerHTML=`<div class="stepno">Serbest kurma</div><h2>Kendi devreni kur</h2>
-   <p>1) Sağdaki <b>Bileşenler</b> panelinden bir kartı breadboard'a sürükleyip bırak ya da karta tıklayıp sonra bir deliğe tıkla (R ile döndür, Esc ile bitir). Kategori listesi ve arama kutusuyla elemanı hızla bul. 2) "Kablo" ile iki delik arasına atlama kablosu çek. 3) Pil/DC kaynak/trafo uçlarını, cihaz problarını ve klipslerini sürükleyip deliklere tak.</p>
-   <p style="font-size:.88rem;color:var(--sub)">İpucu: Bir deliğin üzerine gelince o deliğe bağlı tüm delikler yeşil yanar. Elemanı seçip Del ile silebilirsin. Gerçekteki gibi: seri direnç olmadan LED yanar, aşırı güçte direnç yanar, akım konumunda gerilim ölçersen sigorta atar.</p>`;
+   <p>1) Sağdaki <b>Bileşenler</b> panelinden direnç/LED/MOSFET ya da <b>74LSxx / NE555 / 7-Segment</b> entegresini 63 sütunluk geniş breadboard'a sürükle (entegreler orta kanala oturur; R ile 180° çevir, Del ile sil).</p>
+   <p>2) Üst araç çubuğundan <b>Y-0016 Mini</b>'yi açarak +5 V, GND, A–H ikili anahtarlar, OSC saat / PULSE düğmesi, L0–L7 LED ve Hex göstergeleri "Kablo" ile devreye bağla. Sağdaki <b>Datasheet</b> kartından entegre bacak şemasını ve canlı gerilimleri izle.</p>
+   <p style="font-size:.88rem;color:var(--sub)">İpucu: Bir deliğin ya da datasheet bacağının üzerine gelince bağlı delikler yeşil yanar. TTL entegrelerde (özellikle 74LS93 Pin 5/10 ve 74LS76 Pin 5/13) VCC/GND bağlantısını unutma.</p>`;
 }
 
 /* ---------- Başlat ---------- */
@@ -723,5 +1094,12 @@ board.innerHTML=`<g id="bstatic">${BOARD_STATIC}</g><g id="hl"></g><g id="bdyn">
 Scope.init(Object.assign({root:$('#scopeRoot'),say:(m,t)=>say(m,t),info:(t,b)=>info(t,b)},scopeHost));
 MM.init({svg:$('#mmSvg'),info:(t,b)=>info(t,b),say:(m,t)=>say(m,t),change:()=>{needBuild=true;}});
 renderTools();renderProps();
-openTab(0);
+let startTab=0;
+try{
+  const sp=new URLSearchParams(location.search),dn=sp.get('deney'),md=sp.get('mod');
+  if(dn!==null&&+dn>=1&&+dn<=EXPS.length)startTab=+dn-1;
+  else if(md==='sayisal'){const di=TABS.findIndex(t=>t.cat==='dig');if(di>=0)startTab=di;}
+  else if(md==='serbest'){startTab=TABS.length-1;Y16.show=true;}
+}catch(e){}
+openTab(startTab);
 requestAnimationFrame(loop);

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="160" viewBox="0 0 380 160">
+<rect width="380" height="160" fill="white"/>
+<g transform="translate(0,0)">
+<rect x="50" y="58" width="280" height="24" fill="#e9dcc4" stroke="black" stroke-width="2"/>
+<line x1="50.0" y1="84" x2="50.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="78.0" y1="84" x2="78.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="106.0" y1="84" x2="106.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="134.0" y1="84" x2="134.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="162.0" y1="84" x2="162.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="190.0" y1="84" x2="190.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="218.0" y1="84" x2="218.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="246.0" y1="84" x2="246.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="274.0" y1="84" x2="274.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="302.0" y1="84" x2="302.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<line x1="330.0" y1="84" x2="330.0" y2="92" stroke="black" stroke-width="1.4" stroke-linecap="round" />
+<text x="50.0" y="107" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="black" >0</text>
+<text x="190.0" y="107" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="black" >5</text>
+<text x="330.0" y="107" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="black" >10</text>
+<text x="190.0" y="124" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >(iz uzunluğu 10 eşit parçaya bölünmüştür)</text>
+<line x1="20" y1="70" x2="50" y2="70" stroke="black" stroke-width="2" stroke-linecap="round" /><circle cx="20" cy="70" r="3.5" fill="black"/><text x="20" y="58" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="black" >A</text>
+<line x1="330" y1="70" x2="360" y2="70" stroke="black" stroke-width="2" stroke-linecap="round" /><circle cx="360" cy="70" r="3.5" fill="black"/><text x="360" y="58" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="black" >B</text>
+<line x1="134.0" y1="20" x2="134.0" y2="57" stroke="black" stroke-width="2" stroke-linecap="round" /><polygon points="134.0,57 130.50,48.71 137.50,48.71" fill="black"/>
+<circle cx="134.0" cy="20" r="3.5" fill="black"/><text x="146.0" y="26" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="black" >W (sürgü / orta uç)</text>
+<text x="190.0" y="148" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="black" >A–B arası toplam direnç: 10 kΩ</text>
+</g>
+</svg>

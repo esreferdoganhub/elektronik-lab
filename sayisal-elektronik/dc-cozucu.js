@@ -130,6 +130,45 @@ function Vdyn(a,b,fn){return {a,b,mdyn:true,v:0,r:1,on:false,nodes:[a,b],
   pre(){const s=fn();this.on=!!s;if(s){this.v=s.v;this.r=s.r;}},
   dyn(c){if(this.on){c.G(a,b,1/this.r);c.I(b,a,this.v/this.r);}else c.G(a,b,1e-12);},
   cur(x){return this.on?(this.v-(x[a]-x[b]))/this.r:0;}};}
+/* Üç uçlu lineer regülatör: girişten çıkışa akım aktarır.
+   set(vin): referansa göre hedef çıkış; giriş dropout altındaysa hedef otomatik düşer.
+   Çıkış akımı ilim'i aşınca sabit akım moduna geçer. Bu eğitim modeli, 7805 ve
+   LM317'nin regülasyon/dropout/akım sınırı davranışını gösterir; ısıl koruma içermez. */
+function RegLin(inp,out,ref,set,drop,ilim,st){
+  if(!st.mode)st.mode='cv';
+  const rout=0.08;
+  return {inp,out,ref,st,nl:true,nodes:[inp,out,ref],target:0,i:0,lim:false,
+    dyn(c,x){
+      const vin=x[inp]-x[ref],vo=x[out]-x[ref];
+      const want=Math.max(0,set(vin,x)),dropout=vin<want+drop;
+      const target=dropout?Math.max(0,vin-drop):want;
+      this.target=target;this.mode=st.mode;this.lim=false;
+      if(st.mode==='cc'){ // CC: girişten çıkışa sınırlı akım
+        this.i=ilim;
+        c.I(inp,out,ilim);c.G(out,ref,GMIN);
+      }else{ // CV: girişten çıkışa Norton eşdeğeri
+        const G=1/rout;
+        if(dropout){
+          // (Vout − Vref) = (Vin − Vref) − dropout → Vout = Vin − dropout
+          this.i=(x[inp]-x[out]-drop)/rout;c.I(inp,out,-drop*G);
+          c.A(inp,inp,G);c.A(inp,out,-G);c.A(out,inp,-G);c.A(out,out,G);
+        }else{
+          this.i=(target-vo)/rout;c.I(inp,out,target*G);
+          // i = G·(target − (Vout − Vref)); akım IN → OUT aktarılır
+          c.A(out,out,G);c.A(out,ref,-G);c.A(inp,out,-G);c.A(inp,ref,G);
+        }
+        this.dropout=dropout;
+      }
+    },
+    accept(x){
+      const vo=x[out]-x[ref],icv=this.dropout?(x[inp]-x[out]-drop)/rout:(this.target-vo)/rout;
+      const was=st.mode;
+      if(was==='cv'&&icv>ilim)st.mode='cc';
+      else if(was==='cc'&&icv<ilim*.98)st.mode='cv';
+      st.i=was==='cc'?ilim:icv;st.vin=x[inp]-x[ref];st.vout=vo;st.target=this.target;st.dropout=!!this.dropout;
+    },
+    cur(){return this.i;}};
+}
 /* İşlemsel kuvvetlendirici / ses kuvvetlendirici entegresi.
    vo = orta + yarı·tanh(A·(v+ − v−)/yarı); raylar besleme uçlarından (vp, vn) alınır.
    mid: 'rail' → (Vp+Vn)/2 (ör. LM386 / TBA820 tek beslemeli), sayı → sabit. Çıkış Rout üzerinden sürülür. */
@@ -323,6 +362,70 @@ function parseSI(s,unit){
   if(m)return r12(parseFloat(m[1]+'.'+m[3])*(m[2]==='R'?1:SIP[m[2]]));
   return NaN;
 }
-return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,OpAmp,Xfmr,P,LEDV,VT,parseSI};
+/* Sayısal TTL/CMOS entegre kılıfı: besleme kontrolü, TTL giriş pull-up ve gerçekçi çıkış empedansı.
+   pins: bağlı olmayan uçlar ayrı düğüm (fresh) olmalı; hasVcc/hasGnd besleme varlığını bildirir. */
+function LogicIC(vcc,gnd,pins,hasVcc,hasGnd,evalFn,st){
+  st.powered=false;st.vsup=0;st.outs=st.outs||{};st.fault=null;
+  const nodes=[vcc,gnd,...pins.map(p=>p.n)];
+  return {nodes,mdyn:true,st,
+    dyn(c){
+      if(st.fault==='burnt'||!st.powered){
+        for(let k=0;k<nodes.length;k++){const nd=nodes[k];if(nd!==null&&nd!==gnd)c.G(nd,gnd,GMIN);}
+        return;
+      }
+      c.G(vcc,gnd,1/2500);
+      const vh=Math.max(0.2,st.vsup-1.4),vl=0.2;
+      for(let k=0;k<pins.length;k++){
+        const p=pins[k],nd=p.n;if(nd===null||nd===gnd)continue;
+        if(p.dir==='in'){c.G(nd,gnd,1/1e5);c.I(gnd,nd,3.4/1e5);}
+        else if(p.dir==='out'){
+          const bit=st.outs[p.k]?1:0,r=bit?50:30,vo=bit?vh:vl;
+          c.G(nd,gnd,1/r);c.I(gnd,nd,vo/r);
+        }
+      }
+    },
+    accept(x){
+      const vsup=x[vcc]-x[gnd];st.vsup=vsup;
+      if(hasVcc&&hasGnd&&vcc!==gnd&&(vsup>6.8||vsup<-0.6)){st.fault=vsup>6.8?'over':'rev';st.powered=false;return;}
+      const was=st.powered;
+      st.powered=!!(hasVcc&&hasGnd&&vcc!==gnd&&vsup>=4.2&&vsup<=6.8&&st.fault!=='burnt');
+      if(!st.powered)return;
+      if(!was){if(!st._init){st._init=true;evalFn(x,vcc,gnd,st,true);}return;}
+      evalFn(x,vcc,gnd,st,false);
+    }};
+}
+/* 555 zamanlayıcı entegresi: iç 3×5kΩ direnç bölücüsü, eşik/tetik karşılaştırıcıları, deşarj ve çıkış katı.
+   pins: [gnd, trig, out, rst, ctrl, thres, disch, vcc] */
+function Timer555(pins,hasVcc,hasGnd,st){
+  const [gnd,trig,out,rst,ctrl,thres,disch,vcc]=pins;
+  if(st.q===undefined)st.q=0;
+  st.powered=false;st.vsup=0;st.fault=null;
+  return {nodes:pins,mdyn:true,st,
+    dyn(c){
+      if(st.fault==='burnt'||!st.powered){
+        for(let k=0;k<pins.length;k++){const nd=pins[k];if(nd!==null&&nd!==gnd)c.G(nd,gnd,GMIN);}
+        return;
+      }
+      c.G(vcc,ctrl,1/5000);c.G(ctrl,gnd,1/10000);
+      c.G(trig,gnd,1e-7);c.G(thres,gnd,1e-7);
+      c.G(rst,vcc,1/1e5);
+      const vo=st.q?Math.max(0.2,st.vsup-1.3):0.15;
+      c.G(out,gnd,1/25);c.I(gnd,out,vo/25);
+      c.G(disch,gnd,st.q?1e-8:1/15);
+    },
+    accept(x){
+      const vsup=x[vcc]-x[gnd];st.vsup=vsup;
+      if(hasVcc&&hasGnd&&vcc!==gnd&&(vsup>18||vsup<-0.6)){st.fault=vsup>18?'over':'rev';st.powered=false;return;}
+      const was=st.powered;
+      st.powered=!!(hasVcc&&hasGnd&&vcc!==gnd&&vsup>=4.0&&vsup<=18&&st.fault!=='burnt');
+      if(!st.powered){if(!hasVcc||!hasGnd||vsup<4.0)st.q=0;return;}
+      if(!was)return;
+      const vc=x[ctrl]-x[gnd],vth=x[thres]-x[gnd],vtr=x[trig]-x[gnd],vr=x[rst]-x[gnd];
+      if(vr<0.7)st.q=0;
+      else if(vtr<vc*0.5)st.q=1;
+      else if(vth>vc)st.q=0;
+    }};
+}
+return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,LogicIC,Timer555,P,LEDV,VT,parseSI};
 })();
 if(typeof module!=='undefined')module.exports=Solver;

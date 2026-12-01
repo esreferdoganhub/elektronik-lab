@@ -1,0 +1,442 @@
+% OTOMATİK ÜRETİLDİ: grup_b_uret.py (kaynak: sinav_A.tex) -- doğrudan düzenlemeyin
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[turkish,shorthands=off]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.2cm,top=1.1cm,bottom=1.4cm]{geometry}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{array,tabularx}
+\usepackage{fancyhdr}
+\usepackage{fancyvrb}
+
+\setlength{\columnsep}{0.7cm}
+\setlength{\columnseprule}{0.4pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\cfoot{\footnotesize Sayfa \thepage/2}
+
+% Cevaplı sürüm: pdflatex -jobname=sinav_B_cevapli "\def\cevapmodu{}\input{sinav_B}"
+% Kitapçık grubu
+\newcommand{\grup}{B}
+
+\newif\ifcevap
+\ifdefined\cevapmodu \cevaptrue \fi
+
+\newcounter{soruno}
+% Her soru tek parça (sütun/sayfa arasında bölünmez)
+\newenvironment{soru}
+  {\refstepcounter{soruno}\par\noindent\begin{minipage}{\linewidth}%
+   \textbf{\thesoruno.}\ }
+  {\end{minipage}\par\vspace{0.55em}}
+
+% Dört şık, alt alta (uzun şıklar)
+\newcommand{\siklar}[4]{%
+  \begin{enumerate}[label=\textbf{\Alph*)},leftmargin=1.8em,itemsep=0pt,topsep=2pt,parsep=0pt]
+    \item #1 \item #2 \item #3 \item #4
+  \end{enumerate}}
+
+% Dört şık, iki satırda (kısa şıklar)
+\newcommand{\ikisatir}[4]{%
+  \par\vspace{2pt}\noindent
+  \begin{tabularx}{\linewidth}{@{\hspace{0.4em}}l@{\ }X@{\ }l@{\ }X@{}}
+    \textbf{A)} & #1 & \textbf{B)} & #2\\
+    \textbf{C)} & #3 & \textbf{D)} & #4
+  \end{tabularx}}
+
+\newcommand{\sekil}[2][0.9]{%
+  \begin{center}\includegraphics[width=#1\linewidth]{sekiller/#2.pdf}\end{center}\vspace{-0.7em}}
+
+\newcommand{\grupbasligi}[1]{%
+  \par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\itshape #1}}\par\vspace{0.3em}}
+
+% Satır içi kod ve kod blokları
+\newcommand{\kd}[1]{\texttt{#1}}
+\DefineVerbatimEnvironment{kod}{Verbatim}{fontsize=\footnotesize,frame=leftline,framesep=5pt,xleftmargin=6pt}
+
+\begin{document}
+
+% ------------------------------------------------------------------ başlık
+\begin{center}
+  {\bfseries AOSB Teknik Bilimler MYO \,--\, Elektronik Teknolojisi Programı}\\[1pt]
+  {\large\bfseries Mikrodenetleyiciler Dersi Sınavı \,--\, \fbox{\,\grup\ GRUBU\,}}
+\end{center}
+\vspace{-0.5em}
+{\small\noindent Sınav 25 sorudan oluşmaktadır; her soru 4 puandır, süre 50 dakikadır. Her sorunun yalnızca bir doğru
+cevabı vardır. Cevaplarınızı 2. sayfadaki optik forma işaretleyiniz; kitapçık alanına grubunuzu (\grup) kodlayınız.
+Sorularda Arduino UNO kullanılmaktadır; aksi belirtilmedikçe LED üzerindeki gerilim düşümü 2~V alınacaktır.}
+\vspace{0.2em}
+\hrule
+\vspace{0.6em}
+
+\begin{multicols*}{2}
+\raggedcolumns
+\begin{soru}\label{q4}
+D13 pinine 220~$\Omega$'luk seri dirençle bir LED bağlanmıştır; LED üzerindeki gerilim düşümü 2~V'tur.
+Pin HIGH (5~V) iken LED'den geçen akım yaklaşık kaçtır?
+\ikisatir{31,8 mA}
+         {22,7 mA}
+         {9,1 mA}
+         {13,6 mA}
+\end{soru}
+
+\begin{soru}\label{q1}
+Arduino UNO kartı için hangisi doğrudur?
+\siklar{12 V ile çalışır; ATmega328P kullanır; 16 MHz hızındadır}
+       {3,3 V ile çalışır; ATmega2560 kullanır; 8 MHz hızındadır}
+       {5 V ile çalışır; ATmega328P kullanır; 8 MHz hızındadır}
+       {5 V ile çalışır; ATmega328P kullanır; 16 MHz hızındadır}
+\end{soru}
+
+
+% ================================================================== BUTON - LED DEVRESİ
+\noindent\begin{minipage}{\linewidth}
+\grupbasligi{\ref{q13}., \ref{q14}., \ref{q15}. ve \ref{q16}. sorular aşağıdaki devreye göredir. Kodda
+\kd{butonPin = 2}, \kd{ledPin = 13} tanımlıdır.}
+\sekil[0.56]{buton_led}
+\end{minipage}\par\vspace{0.5em}
+
+\begin{soru}\label{q13}
+\kd{pinMode(2, INPUT)} iken D2'den okunan değer hangisidir? \ (basılı\,;\,basılı değil)
+\ikisatir{HIGH \,;\, rastgele}
+         {HIGH \,;\, LOW}
+         {LOW \,;\, rastgele}
+         {LOW \,;\, HIGH}
+\end{soru}
+
+\begin{soru}\label{q14}
+\kd{loop()} içine aşağıdaki kod yazılmıştır. Ne gözlenir?
+\begin{kod}
+butonDurumu = digitalRead(butonPin);
+if (butonDurumu = HIGH) {
+  digitalWrite(ledPin, HIGH);
+} else {
+  digitalWrite(ledPin, LOW);
+}
+\end{kod}
+\siklar{LED hiç yanmaz}
+       {Derleyici hata verir, program yüklenmez}
+       {Koşul her zaman doğru çıkar; LED butondan bağımsız sürekli yanar}
+       {LED butona basılınca yanar, bırakınca söner}
+\end{soru}
+
+\begin{soru}\label{q15}
+Devredeki 220~$\Omega$'luk direncin görevi nedir?
+\siklar{LED'den ve D13 pininden geçen akımı sınırlar}
+       {D2 pininin havada kalmasını (floating) önler}
+       {LED'in daha parlak yanmasını sağlar}
+       {Butonun kontak sıçramasını (bounce) önler}
+\end{soru}
+
+\begin{soru}\label{q16}
+LED devreye ters takılırsa (uzun bacağı GND tarafına gelecek şekilde) butona basıldığında ne olur?
+\siklar{LED daha parlak yanar}
+       {LED hiç yanmaz}
+       {Arduino kendini resetler}
+       {Buton ters çalışır; LED basılı değilken yanar}
+\end{soru}
+
+
+% ================================================================== DİMMER
+\noindent\begin{minipage}{\linewidth}
+\grupbasligi{\ref{q24}. ve \ref{q25}. sorular aşağıdaki dimmer devresine ve \kd{loop()} içindeki koda göredir.}
+\sekil[0.56]{dimmer}
+\begin{kod}
+potDegeri = analogRead(A0);
+parlaklik = map(potDegeri, 0, 1023, 0, 255);
+analogWrite(9, parlaklik);
+\end{kod}
+\end{minipage}\par\vspace{0.5em}
+
+\begin{soru}\label{q24}
+Pot, A0 pininde 3,75~V oluşacak konuma getiriliyor. Değişkenlerin değeri yaklaşık nedir? \ (\kd{potDegeri}\,;\,\kd{parlaklik})
+\ikisatir{767 \,;\, 191}
+         {767 \,;\, 255}
+         {512 \,;\, 127}
+         {191 \,;\, 767}
+\end{soru}
+
+\begin{soru}\label{q25}
+LED, D9 yerine D8'e takılıyor ve kodda 9 yerine 8 yazılıyor. Pot yavaşça çevrildiğinde ne gözlenir?
+\siklar{LED yine kademeli olarak parlaklaşır}
+       {Pot ters yönde çalışmaya başlar}
+       {Derleyici hata verir, LED hiç yanmaz}
+       {LED kademeli ayarlanamaz; yalnızca tam yanık ya da sönük olur}
+\end{soru}
+
+\begin{soru}\label{q20}
+\kd{d = 650} iken aşağıdaki kod Seri Port Ekranı'na ne yazar?
+\begin{kod}
+if (d > 300) {
+  Serial.println("Orta");
+} else if (d > 600) {
+  Serial.println("Yuksek");
+} else {
+  Serial.println("Dusuk");
+}
+\end{kod}
+\ikisatir{Yuksek}
+         {Orta ve Yuksek}
+         {Orta}
+         {Dusuk}
+\end{soru}
+
+\begin{soru}\label{q3}
+Arduino UNO'nun pinleriyle ilgili ifadelerden hangileri doğrudur?
+\begin{enumerate}[label=\Roman*.,leftmargin=2.0em,itemsep=0pt,topsep=1pt,parsep=0pt]
+  \item A0--A5 pinleri analog çıkış (ara gerilim) verebilir.
+  \item GND pini devrenin 0 V (toprak) referansıdır.
+  \item 0 (RX) ve 1 (TX) pinleri USB seri haberleşmede kullanılır.
+  \item Bir dijital pinden güvenle 100 mA akım çekilebilir.
+\end{enumerate}
+\ikisatir{II ve III}
+         {I ve II}
+         {II, III ve IV}
+         {I ve IV}
+\end{soru}
+
+\begin{soru}\label{q22}
+D9'a bağlı bir LED'in parlaklığı \kd{analogWrite(9, deger)} ile ayarlanıyor. \kd{deger} için verilebilecek
+en büyük sayı ve bu değerde LED'in durumu hangisidir?
+\ikisatir{255 \,;\, sönük}
+         {100 \,;\, tam parlak}
+         {1023 \,;\, tam parlak}
+         {255 \,;\, tam parlak}
+\end{soru}
+
+\begin{soru}\label{q18}
+A0 pinindeki gerilim 2~V iken \kd{analogRead(A0)} yaklaşık hangi değeri döndürür?
+\ikisatir{512}
+         {205}
+         {409}
+         {818}
+\end{soru}
+
+\begin{soru}\label{q10}
+Aşağıdaki program derlenirken hata vermektedir. Hata hangi satırdadır?
+\begin{kod}[numbers=left,numbersep=4pt]
+const int ledPin = 13;
+void setup() {
+  pinMode(ledPin, OUTPUT);
+}
+void loop() {
+  digitalwrite(ledPin, HIGH);
+  delay(500);
+  digitalWrite(ledPin, LOW);
+  delay(500);
+}
+\end{kod}
+\ikisatir{1. satır}
+         {8. satır}
+         {6. satır}
+         {3. satır}
+\end{soru}
+
+\begin{soru}\label{q11}
+Hangilerinin bağlı olduğu pin \kd{pinMode(pin, OUTPUT)} olarak ayarlanmalıdır? \
+I. Buzzer \ \ II. PIR hareket sensörü \ \ III. Röle modülü \ \ IV. Ultrasonik sensörün Echo pini \ \ V. Ultrasonik sensörün Trig pini
+\ikisatir{I, II ve III}
+         {II ve IV}
+         {I, III ve IV}
+         {I, III ve V}
+\end{soru}
+
+\begin{soru}\label{q5}
+\kd{void setup()} ve \kd{void loop()} için hangisi doğrudur?
+\siklar{\kd{setup()} açılışta/resetlemede bir kez çalışır; ardından \kd{loop()} sürekli tekrar eder}
+       {\kd{void} kelimesi fonksiyonun bir tam sayı döndürdüğünü belirtir}
+       {\kd{loop()} bir kez çalışır, \kd{setup()} sürekli tekrar eder}
+       {İkisi de kart açıldığında yalnızca birer kez çalışır}
+\end{soru}
+
+\begin{soru}\label{q7}
+Aşağıdaki tanımlardan hangisinde verilen değer, değişken türünün aralığına \emph{sığmaz}?
+\siklar{\kd{float gerilim = 3.75;}}
+       {\kd{byte parlaklik = 300;}}
+       {\kd{unsigned long t = 60000;}}
+       {\kd{bool ledAcik = false;}}
+\end{soru}
+
+\begin{soru}\label{q12}
+Bir buton yalnızca 5V ile D2 arasına bağlanmış, kodda \kd{pinMode(2, INPUT);} yazılmıştır. Butona basılmadığında
+Seri Port Ekranı'nda 0 ve 1 rastgele görünmektedir. Sebep ve çözüm nedir?
+\siklar{D2 PWM pini değildir; buton \textasciitilde3 pinine bağlanmalı}
+       {\kd{Serial.begin} hızı yanlıştır; 115200 yapılmalı}
+       {Pin havada kalıyor (floating); pull-down direnci eklenmeli ya da \kd{INPUT\_PULLUP} kullanılmalı}
+       {Buton arızalıdır; değiştirilmeli}
+\end{soru}
+
+\begin{soru}\label{q8}
+Hangileri geçerli bir değişken adıdır? \
+I. \kd{potDegeri} \ \ II. \kd{\_sayac} \ \ III. \kd{2led} \ \ IV. \kd{sıcaklık} \ \ V. \kd{void}
+\ikisatir{II ve III}
+         {I ve II}
+         {I, II ve IV}
+         {I, IV ve V}
+\end{soru}
+
+\begin{soru}\label{q17}
+Aşağıdaki \kd{loop()} çalışırken LED 1 dakikada kaç kez yanar?
+\begin{kod}
+digitalWrite(13, HIGH);  delay(200);
+digitalWrite(13, LOW);   delay(300);
+\end{kod}
+\ikisatir{300}
+         {120}
+         {200}
+         {60}
+\end{soru}
+
+\begin{soru}\label{q6}
+Aşağıdaki programda Seri Port Ekranı'na yazılan \emph{üçüncü} sayı kaçtır?
+\begin{kod}
+int sayac = 0;
+void setup() { Serial.begin(9600); }
+void loop() {
+  int x = 0;
+  x = x + 1;
+  sayac = sayac + 2;
+  Serial.println(sayac + x);
+  delay(1000);
+}
+\end{kod}
+\ikisatir{3}
+         {9}
+         {7}
+         {6}
+\end{soru}
+
+\begin{soru}\label{q23}
+\kd{analogWrite()} ile ilgili hangisi doğrudur?
+\siklar{\kd{analogWrite(9, 191)} D9 pinini yaklaşık \%75 görev oranıyla hızla açıp kapatır}
+       {\kd{analogWrite(A0, 128)} A0 pininden 2,5 V'luk analog gerilim verir}
+       {\kd{analogWrite(7, 128)} ile 7. pindeki LED yarı parlaklıkta yanar}
+       {Değer aralığı \kd{analogRead()} gibi 0--1023'tür}
+\end{soru}
+
+\begin{soru}\label{q21}
+\kd{b1 = HIGH} ve \kd{b2 = LOW} iken hangi koşulun sonucu \emph{yanlış} (false) olur?
+\siklar{\kd{b1 != b2}}
+       {\kd{b1 == HIGH || b2 == HIGH}}
+       {\kd{b1 == HIGH \&\& b2 == HIGH}}
+       {\kd{!(b2 == HIGH)}}
+\end{soru}
+
+\begin{soru}\label{q19}
+\kd{analogRead(A0)} 614 değerini döndürmüştür. \kd{g1} ve \kd{g2} değişkenlerinin değeri nedir? \ (\kd{g1}\,;\,\kd{g2})
+\begin{kod}
+int deger = analogRead(A0);       // 614
+float g1 = deger * (5 / 1023);
+float g2 = deger * (5.0 / 1023.0);
+\end{kod}
+\ikisatir{3,0 \,;\, 0}
+         {0 \,;\, 0}
+         {3,0 \,;\, 3,0}
+         {0 \,;\, 3,0}
+\end{soru}
+
+\begin{soru}\label{q9}
+Programın başında \kd{const int ledPin = 13;} tanımlıdır. \kd{loop()} içine \kd{ledPin = 12;} satırı eklenirse ne olur?
+\siklar{LED 12. pine taşınır}
+       {Derleyici hata verir; \kd{const} ile tanımlanan değer değiştirilemez}
+       {Program çalışır, \kd{ledPin} 13 olarak kalır}
+       {Kart her turda kendini resetler}
+\end{soru}
+
+\begin{soru}\label{q2}
+Aşağıdaki pin gruplarından hangisinin \emph{tamamında} \kd{analogWrite()} kullanılabilir?
+\ikisatir{3, 9, 11}
+         {4, 6, 10}
+         {2, 5, 13}
+         {A0, A1, A2}
+\end{soru}
+
+\vfill
+\noindent\includegraphics[width=\linewidth]{sekiller/optik_form.png}%
+% OPTIK-BASLA: optik_kodla.py üretir, elle düzenlemeyin
+\begin{tikzpicture}[overlay,x=0.000821693\linewidth,y=0.000821693\linewidth]
+\ifcevap
+\fill (-818.5,1093) circle (25);
+\fill (-770,980.5) circle (25);
+\fill (-770,909.5) circle (25);
+\fill (-907,839) circle (25);
+\fill (-838.5,768) circle (25);
+\fill (-975.5,697) circle (25);
+\fill (-907,626.5) circle (25);
+\fill (-975.5,555.5) circle (25);
+\fill (-770,484.5) circle (25);
+\fill (-838.5,413.5) circle (25);
+\fill (-975.5,343) circle (25);
+\fill (-770,272) circle (25);
+\fill (-838.5,201) circle (25);
+\fill (-838.5,130) circle (25);
+\fill (-360,980.5) circle (25);
+\fill (-565.5,909.5) circle (25);
+\fill (-497,839) circle (25);
+\fill (-428.5,768) circle (25);
+\fill (-497,697) circle (25);
+\fill (-497,626.5) circle (25);
+\fill (-428.5,555.5) circle (25);
+\fill (-565.5,484.5) circle (25);
+\fill (-428.5,413.5) circle (25);
+\fill (-360,343) circle (25);
+\fill (-497,272) circle (25);
+\fill (-565.5,201) circle (25);
+\fi
+\end{tikzpicture}
+% OPTIK-BITIR
+
+\end{multicols*}
+
+% ================================================================== CEVAP ANAHTARI
+\ifcevap
+\newpage
+\cfoot{}
+\begin{center}{\large\bfseries \grup\ Grubu -- Cevap Anahtarı ve Kısa Çözümler}\end{center}
+\vspace{0.4em}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|*{13}{c|}}\hline
+1 D & 2 D & 3 B & 4 C & 5 A & 6 B & 7 A & 8 D & 9 C & 10 A & 11 D & 12 C & 13 C\\\hline
+14 D & 15 A & 16 B & 17 C & 18 B & 19 B & 20 C & 21 A & 22 C & 23 D & 24 B & 25 A & \\\hline
+\end{tabular}
+\end{center}
+\vspace{0.6em}
+\small
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item $I=(5-2)/220\approx13{,}6$ mA.
+  \item UNO: ATmega328P, 5 V, 16 MHz.
+  \item Basılıyken pin 5V'a bağlanır (HIGH); basılı değilken 10 k$\Omega$ pini GND'ye çeker (LOW).
+  \item \kd{=} atamadır; \kd{butonDurumu} HIGH olur ve koşul her zaman doğru çıkar. Derleyici hata vermez.
+  \item Seri direnç akımı sınırlar: $(5-2)/220\approx13{,}6$ mA; dirençsiz LED ve pin zarar görebilir.
+  \item LED yalnızca anottan katoda akım geçirir; ters takılınca akım akmaz, LED yanmaz.
+  \item $3{,}75/5\times1023\approx767$, \ \kd{map}: $767\times255/1023\approx191$.
+  \item D8 PWM pini değildir; \kd{analogWrite} 128'in altında LOW, üstünde HIGH verir.
+  \item Arduino ilk doğru koşulu çalıştırır: $650>300$ olduğundan ``Orta'' yazılır, diğer dallara bakılmaz.
+  \item UNO'da analog çıkış yoktur (I yanlış); güvenli pin akımı $\approx$20 mA'dir (IV yanlış).
+  \item \kd{analogWrite} 8 bitliktir: 0--255. 255'te pin sürekli açıktır (\%100), LED tam parlak yanar.
+  \item $2/5\times1023\approx409$.
+  \item Büyük/küçük harf duyarlıdır: \kd{digitalwrite} yerine \kd{digitalWrite}.
+  \item Arduino'nun sürdüğü elemanlar OUTPUT: buzzer, röle, Trig. PIR ve Echo bilgi gönderir (INPUT).
+  \item \kd{setup()} bir kez, \kd{loop()} sonsuz döngüde çalışır; \kd{void} değer döndürmediğini belirtir.
+  \item \kd{byte} 0--255 aralığındadır; 300 sığmaz.
+  \item Boşta kalan giriş gürültüden etkilenir (floating). Pull-down direnci veya \kd{INPUT\_PULLUP} pini belirli seviyede tutar.
+  \item Rakamla başlayan (2led), Türkçe karakterli (sıcaklık) ve ayrılmış kelime (void) isim olamaz.
+  \item Periyot $200+300=500$ ms; $60\,000/500=120$ kez.
+  \item \kd{x} yerel olduğundan her turda 1 olur; \kd{sayac} global: 2, 4, 6. Yazılanlar 3, 5, 7.
+  \item $191/255\approx\%75$. UNO'da analog çıkış yoktur; aralık 0--255'tir; 7. pin PWM değildir.
+  \item \kd{\&\&} için iki koşulun da doğru olması gerekir; \kd{b2 == HIGH} yanlıştır.
+  \item \kd{5/1023} tam sayı bölmesidir, sonucu 0: \kd{g1} $=0$. \ \kd{g2} $=614\times5/1023\approx3{,}0$ V.
+  \item \kd{const} değişkene sonradan atama yapılamaz; derleme hatası oluşur.
+  \item PWM (\textasciitilde) pinleri yalnızca 3, 5, 6, 9, 10, 11'dir; \kd{analogWrite()} bunlarda çalışır.
+\end{enumerate}
+\fi
+
+\end{document}

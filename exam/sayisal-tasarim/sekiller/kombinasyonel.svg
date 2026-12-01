@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="175" viewBox="0 0 380 175">
+<rect width="380" height="175" fill="white"/>
+<text x="30" y="45" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="black" >A</text><text x="30" y="85" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="black" >B</text><text x="30" y="155" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="black" >C</text>
+<path d="M120,35.0 H145.0 A25.0,25.0 0 0 1 145.0,85.0 H120 Z" fill="white" stroke="black" stroke-width="2"/>
+<line x1="42" y1="40" x2="120" y2="40" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="42" y1="80" x2="120" y2="80" stroke="black" stroke-width="2" stroke-linecap="round" />
+<text x="187.5" y="52" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" font-weight="bold" fill="black" >X</text>
+<path d="M225,77.0 Q255.8,77.0 283.8,105 Q255.8,133.0 225,133.0 Q239.0,105 225,77.0 Z" fill="white" stroke="black" stroke-width="2"/><circle cx="288.8" cy="105" r="5" fill="white" stroke="black" stroke-width="2"/>
+<line x1="170.0" y1="60" x2="190" y2="60" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="190" y1="60" x2="190" y2="90" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="190" y1="90" x2="232" y2="90" stroke="black" stroke-width="2" stroke-linecap="round" />
+<line x1="42" y1="150" x2="190" y2="150" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="190" y1="150" x2="190" y2="120" stroke="black" stroke-width="2" stroke-linecap="round" /><line x1="190" y1="120" x2="232" y2="120" stroke="black" stroke-width="2" stroke-linecap="round" />
+<line x1="293.8" y1="105" x2="345" y2="105" stroke="black" stroke-width="2" stroke-linecap="round" /><text x="360" y="110" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="black" >Y</text>
+</svg>

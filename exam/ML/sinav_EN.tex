@@ -1,0 +1,399 @@
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage{fontspec}
+\setmainfont{STIXGeneral.otf}[Path=/System/Library/Fonts/Supplemental/, BoldFont=STIXGeneralBol.otf,
+  ItalicFont=STIXGeneralItalic.otf, BoldItalicFont=STIXGeneralBolIta.otf]
+\setmonofont{Menlo}[Scale=0.88]
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=1.0cm,top=0.9cm,bottom=1.2cm]{geometry}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{array,tabularx}
+\usepackage{fancyhdr}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{tikz}
+
+\setlength{\columnsep}{0.6cm}
+\setlength{\columnseprule}{0.4pt}
+\setlength{\parindent}{0pt}
+\linespread{0.93}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\cfoot{\footnotesize Page \thepage}
+
+% OTOMATİK ÜRETİLDİ: uret.py (kaynak: MLDL_Test_25_Question_EN_4Opt.md) -- doğrudan düzenlemeyin
+% Cevaplı sürüm: xelatex -jobname=sinav_EN_cevapli "\def\cevapmodu{}\input{sinav_EN}"
+\newif\ifcevap
+\ifdefined\cevapmodu \cevaptrue \fi
+
+\newcounter{soruno}
+\newenvironment{soru}
+  {\refstepcounter{soruno}\par\noindent\begin{minipage}{\linewidth}%
+   \textbf{\thesoruno.}\ }
+  {\end{minipage}\par\vspace{0.3em}}
+
+\newcommand{\siklar}[4]{%
+  \begin{enumerate}[label=\textbf{\Alph*)},leftmargin=1.8em,itemsep=0pt,topsep=2pt,parsep=0pt]
+    \item #1 \item #2 \item #3 \item #4
+  \end{enumerate}}
+\newcommand{\kisasiklar}[4]{%
+  \par\vspace{2pt}\noindent
+  \begin{tabularx}{\linewidth}{@{\hspace{0.4em}}l@{\ }X@{\ }l@{\ }X@{}}
+    \textbf{A)} & #1 & \textbf{B)} & #2\\
+    \textbf{C)} & #3 & \textbf{D)} & #4
+  \end{tabularx}}
+\newlist{romalar}{enumerate}{1}
+\setlist[romalar]{label=\Roman*.,leftmargin=2.2em,itemsep=0pt,topsep=2pt,parsep=0pt}
+\newlist{maddeler}{itemize}{1}
+\setlist[maddeler]{label=--,leftmargin=1.4em,itemsep=0pt,topsep=2pt,parsep=0pt}
+\newcommand{\kd}[1]{\texttt{#1}}
+\DefineVerbatimEnvironment{kod}{Verbatim}{fontsize=\scriptsize,frame=leftline,framesep=4pt,xleftmargin=2pt}
+
+
+\begin{document}
+\begin{center}
+  {\bfseries AOSB Vocational School of Technical Sciences \,--\, Non-Departmental Elective Course}\\[1pt]
+  {\large\bfseries Fundamentals of Machine Learning and Deep Learning -- Exam}
+\end{center}
+\vspace{-0.5em}
+{\small\noindent The exam consists of 25 questions; each question is worth 4 points and the duration is 50 minutes. No question requires calculation. Each question has exactly one correct answer. Mark your answers on the optical form on page 2 by filling the circle completely. Booklet (Kitapçık) is pre-marked A.}
+\vspace{0.2em}
+\hrule
+\vspace{0.6em}
+
+\begin{multicols*}{2}
+\raggedcolumns
+
+\begin{soru}\label{q1}
+Which statement about the forms of the \kd{df.\allowbreak{}drop} command used in class is \textbf{false}?
+\siklar
+  {When \kd{axis=\allowbreak{}1} is given, a column is deleted.}
+  {When \kd{inplace=\allowbreak{}True} is given, the deletion is applied directly to \kd{df}.}
+  {The code \kd{df.\allowbreak{}drop(122,\allowbreak{} inplace=\allowbreak{}True)} deletes row 122 (which is completely empty).}
+  {The code \kd{df.\allowbreak{}drop(['day',\allowbreak{} 'month',\allowbreak{} 'year'],\allowbreak{} axis=\allowbreak{}1,\allowbreak{} inplace=\allowbreak{}True)} deletes these three \textbf{rows}.}
+\end{soru}
+
+\begin{soru}\label{q2}
+The columns found by correlation filtering (BUI, DC) are dropped only from \kd{X\_train}; \kd{X\_test} is left untouched. Which of the following are true?
+\begin{romalar}
+  \item The decision about which columns to drop is made only from \kd{X\_train} (from the correlation of the training data).
+  \item The same columns must also be dropped from \kd{X\_test}; otherwise a shape mismatch error occurs.
+  \item Leaving \kd{X\_test} untouched is not a problem; the model simply does not use the extra columns.
+\end{romalar}
+\kisasiklar{I and II}{II and III}{III only}{I and III}
+\end{soru}
+
+\begin{soru}\label{q3}
+Which statement about defining X and y is \textbf{false}?
+\siklar
+  {y is the target column to be predicted; X is the remaining feature columns (e.g. \kd{X =\allowbreak{} df.\allowbreak{}drop("FWI",\allowbreak{} axis=\allowbreak{}1)}, \kd{y =\allowbreak{} df["FWI"]}).}
+  {scikit-learn expects X to be 2-dimensional, in the form (number of rows, number of features).}
+  {With a single feature, \kd{X =\allowbreak{} df["Study Hours"]} is enough; sklearn automatically converts a single-column Series to 2 dimensions.}
+  {Writing \kd{X =\allowbreak{} df[["Study Hours"]]} produces a DataFrame even when there is a single feature.}
+\end{soru}
+
+\begin{soru}\label{q4}
+X is a DataFrame with 3 features. After the call \kd{a,\allowbreak{} b,\allowbreak{} c,\allowbreak{} d =\allowbreak{} train\_test\_split(X,\allowbreak{} y,\allowbreak{} test\_size=\allowbreak{}0.\allowbreak{}2,\allowbreak{} random\_state=\allowbreak{}15)}, which statement is definitely true?
+\siklar
+  {\kd{a} and \kd{b} have the same number of rows.}
+  {\kd{b} and \kd{c} have the same number of rows.}
+  {\kd{c} and \kd{d} have the same number of rows.}
+  {\kd{a} and \kd{c} have the same number of rows, and \kd{a} and \kd{b} have the same number of columns.}
+\end{soru}
+
+\begin{soru}\label{q5}
+Which of the following about \kd{random\_state} are true?
+\begin{romalar}
+  \item If a fixed number is given, the same train/test split is obtained on every run.
+  \item \kd{random\_state=\allowbreak{}15} produces a more correct split than other numbers.
+  \item In small datasets, different \kd{random\_state} values can noticeably change the test score.
+\end{romalar}
+\kisasiklar{I only}{I and III}{II and III}{I and II}
+\end{soru}
+
+\begin{soru}\label{q6}
+Which statement about \kd{fit}, \kd{transform} and \kd{fit\_transform} for \kd{StandardScaler} is \textbf{false}?
+\siklar
+  {\kd{fit} does not change the data; it only computes and stores the mean and standard deviation.}
+  {\kd{transform} transforms the data using the previously learned mean and standard deviation.}
+  {Applying \kd{fit\_transform} to the whole dataset before splitting prevents test information from leaking into training.}
+  {If \kd{fit\_transform} is also applied to the test data, the test set is scaled with its own mean and std; this creates a scale inconsistent with training.}
+\end{soru}
+
+\begin{soru}\label{q7}
+The model was trained on \kd{X\_train} standardized with \kd{StandardScaler}. The score of a new student who studied 20 hours is to be predicted. Which approach is correct?
+\siklar
+  {Put 20 into a DataFrame with the column name, \kd{transform} it with the same scaler used in training, and pass the result to \kd{model.\allowbreak{}predict}}
+  {Write \kd{model.\allowbreak{}predict(20)}; a single number is enough}
+  {Make 20 a DataFrame and pass it directly to \kd{model.\allowbreak{}predict} without scaling}
+  {Create a new \kd{StandardScaler} and apply \kd{fit\_transform} only to this single value}
+\end{soru}
+
+\begin{soru}\label{q8}
+Which statement about standardization and normalization (min–max) is \textbf{false}?
+\siklar
+  {Standardization subtracts the mean and divides by the standard deviation: z = (x − µ) / σ.}
+  {Normalization looks at the min and max values: x′ = (x − x\_min) / (x\_max − x\_min); the result is between 0 and 1.}
+  {After standardization, values are not squeezed into a bounded range; the mean becomes 0 and the standard deviation 1.}
+  {Since normalization squeezes all values into 0–1, it is more robust to outliers than standardization.}
+\end{soru}
+
+\begin{soru}\label{q9}
+The same gradient descent code is run with the same learning rate on raw data and on standardized data. Which of the following are true?
+\begin{romalar}
+  \item If the learning rate is too large, the steps overshoot the minimum; instead of decreasing, MSE may increase and explode.
+  \item If the learning rate is too small, MSE decreases but very slowly.
+  \item The same learning rate that explodes on raw data can decrease stably on standardized data.
+  \item With the same learning rate, gradient descent works equally stably on raw and standardized data; scaling does not change the result.
+\end{romalar}
+\kisasiklar{I and II}{II, III and IV}{I, II and III}{I, II and IV}
+\end{soru}
+
+\begin{soru}\label{q10}
+While explaining why the slope and intercept (m, c) that minimize MSE can be found directly with an equation, which statement is \textbf{false}?
+\siklar
+  {MSE is bowl-shaped in the (m, c) space; the smallest value is at the bottom of the bowl.}
+  {To find this line, \kd{LinearRegression} performs trial and error with small steps (gradient descent).}
+  {At the bottom point the slope of the tangent (the derivative) is zero; therefore the partial derivatives with respect to m and c are set to 0 and solved.}
+  {The solution gives c = \ensuremath{\bar{y}} − m·\ensuremath{\bar{x}}; therefore the line passes through the point (\ensuremath{\bar{x}}, \ensuremath{\bar{y}}).}
+\end{soru}
+
+\begin{soru}\label{q11}
+Training and test results of three models:
+\begin{maddeler}
+  \item Model X: low performance in both training and test (the model cannot capture the data)
+  \item Model Y: very high performance in training, noticeably lower in test
+  \item Model Z: high and close performance in training and test
+\end{maddeler}
+Which matching is correct?
+\siklar
+  {X: overfitting, Y: underfitting, Z: good generalization}
+  {X: underfitting, Y: good generalization, Z: overfitting}
+  {X: good generalization, Y: overfitting, Z: underfitting}
+  {X: underfitting, Y: overfitting, Z: good generalization}
+\end{soru}
+
+\begin{soru}\label{q12}
+Which of the following about model complexity and over/underfitting are true?
+\begin{romalar}
+  \item Increasing the polynomial degree increases flexibility; the risk of overfitting also increases.
+  \item In Lasso/ElasticNet, if α is too large (e.g. the default 1.0, for this dataset), the coefficients are suppressed more than necessary and performance drops.
+  \item Choosing the degree by looking at the training R² leads to overfitting, since the training R² rises as the degree grows.
+  \item A degree-0 (constant) model overfits.
+\end{romalar}
+\kisasiklar{I, II and III}{I, II and IV}{II, III and IV}{I and IV}
+\end{soru}
+
+\begin{soru}\label{q13}
+When the Algerian forest fires dataset was read, \kd{df.\allowbreak{}info()} showed all columns as \kd{object} (str), even the numeric ones. What is the reason and the solution?
+\siklar
+  {Hidden spaces in the column names; \kd{str.\allowbreak{}strip()} alone converts the columns to numbers.}
+  {A row containing \kd{day}, the header of the second region, remained between the numeric rows, so the columns stayed as text; that row was deleted and the columns were converted with \kd{astype(int)} / \kd{astype(float)}.}
+  {Missing values; \kd{dropna} alone converts the types to numbers.}
+  {pandas always reads every column as \kd{object}; nothing needs to be done for regression.}
+\end{soru}
+
+\begin{soru}\label{q14}
+Which statement about the feature engineering and cleaning steps in the Algerian dataset is \textbf{false}?
+\siklar
+  {Scaling and correlation filtering should be done on the whole dataset before splitting, to obtain more reliable statistics.}
+  {The \kd{Region} column is a feature created to pass the different conditions of the two regions to the model.}
+  {The \kd{day}, \kd{month}, \kd{year} columns were removed because they are not physical quantities and the problem is not a time series.}
+  {The encoding \kd{np.\allowbreak{}where(df['Classes'].\allowbreak{}str.\allowbreak{}contains('not fire'),\allowbreak{} 0,\allowbreak{} 1)} sets the rows labeled 'fire' to 1.}
+\end{soru}
+
+\begin{soru}\label{q15}
+Which matching is \textbf{false}?
+\siklar
+  {\kd{train\_test\_split} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}model\_selection}}
+  {\kd{StandardScaler}, \kd{MinMaxScaler} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}preprocessing}}
+  {\kd{PolynomialFeatures} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}metrics}}
+  {\kd{read\_csv}, \kd{drop}, \kd{info}, \kd{corr} \ensuremath{\rightarrow} \kd{pandas} (DataFrame operations)}
+\end{soru}
+
+\begin{soru}\label{q16}
+Which line(s) in the following code are wrong?
+\begin{kod}
+X = df[["Study Hours"]]                                   # (1)
+y = df["Exam Score"]                                      # (2)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=15)                 # (3)
+scaler = StandardScaler()                                 # (4)
+X_train_s = scaler.fit_transform(X_train)                 # (5)
+X_test_s  = scaler.fit_transform(X_test)                  # (6)
+model = LinearRegression()                                # (7)
+model.fit(X_train_s, y_test)                              # (8)
+y_pred = model.predict(X_test_s)                          # (9)
+print(r2_score(y_test, y_pred))                           # (10)
+\end{kod}
+\kisasiklar{(6) and (8)}{(5) and (8)}{(1), (6) and (8)}{(8) only}
+\end{soru}
+
+\begin{soru}\label{q17}
+Which statement about error metrics is \textbf{false}?
+\siklar
+  {The unit of MSE is the square of the output; this makes it hard to interpret.}
+  {RMSE, being the square root of MSE, converts the error back to the original unit.}
+  {MAE is more robust to outliers than MSE.}
+  {When comparing two models, their MAE values can be compared directly even if the models were evaluated on different test sets.}
+\end{soru}
+
+\begin{soru}\label{q18}
+Which of the following about R² and adjusted R² are true?
+\begin{romalar}
+  \item R² is the proportion of the variance of the target variable explained by the model; it does not mean “what percentage of the predictions are correct”.
+  \item Adjusted R² depends on the number of observations and the number of features; adding meaningless features does not increase it.
+  \item Adjusted R² is always greater than R².
+\end{romalar}
+\kisasiklar{I only}{I and II}{II and III}{I and III}
+\end{soru}
+
+\begin{soru}\label{q19}
+Which statement about the sigmoid function is \textbf{false}?
+\siklar
+  {It has the form σ(z) = 1 / (1 + e\textsuperscript{−z}) and squeezes every real number into the interval (0, 1).}
+  {For z = 0 the output is exactly 0.5.}
+  {When the linear output z is negative, the sigmoid output is also negative; therefore the model predicts class 0.}
+  {When z is very large, the output approaches 1 but does not exceed 1.}
+\end{soru}
+
+\begin{soru}\label{q20}
+Plain linear regression with a 0.5 threshold is used to predict “pass/fail” from study hours. When a single outlier is added at the end of the data, a student who studied 7 hours and actually passed is predicted as “fail”. What is the main reason for this?
+\siklar
+  {The output going outside the interval [0, 1]}
+  {The model being overfit}
+  {The features not being scaled}
+  {The outlier tilting the line and shifting the study time that corresponds to the 0.5 threshold}
+\end{soru}
+
+\begin{soru}\label{q21}
+Which statement about the hypothesis function and the decision rule of logistic regression is \textbf{false}?
+\siklar
+  {The sigmoid output is not compared with a threshold; it is used directly as the class number.}
+  {The hypothesis is obtained by putting the linear expression (θ\textsubscript{0} + θ\textsubscript{1}x\textsubscript{1} + θ\textsubscript{2}x\textsubscript{2} + …) inside the sigmoid.}
+  {The sigmoid output is interpreted, for example, as the probability that the sample belongs to class 1.}
+  {If the output is 0.5 or above, class 1 is predicted; if it is below, class 0 is predicted.}
+\end{soru}
+
+\begin{soru}\label{q22}
+Which of the following about OvR and OvO in multi-class classification are true?
+\begin{romalar}
+  \item In OvR, a model separating each class from the rest is trained for each class, and the model giving the highest probability wins.
+  \item In OvO, a separate model is trained for each pair of classes, and the result is decided by voting.
+  \item As the number of classes increases, the number of OvO models grows quickly compared with OvR.
+  \item In OvR, the probabilities given by the models always sum to 1.
+\end{romalar}
+\kisasiklar{I and II}{I, II and III}{I and IV}{I, II and IV}
+\end{soru}
+
+\begin{soru}\label{q23}
+Which statement about the confusion matrix and precision/recall is \textbf{false}?
+\siklar
+  {Precision shows how many of the samples we called “positive” are actually positive; it is prioritized when reducing FP is important (e.g. a spam filter).}
+  {Recall shows how many of the actual positives we caught; it is prioritized when reducing FN is important (e.g. diabetes diagnosis).}
+  {FP are the samples that are actually positive but predicted negative; FN are those that are actually negative but predicted positive.}
+  {Accuracy can be misleading on imbalanced data.}
+\end{soru}
+
+\begin{soru}\label{q24}
+Which of the following about the F-score and accuracy are true?
+\begin{romalar}
+  \item In the Fβ score, if β > 1, recall is more important.
+  \item If β < 1, precision is more important.
+  \item The F-score is between 0 and 1; if it is close to 1, the model is strong in terms of both precision and recall.
+  \item The F1 score is the arithmetic mean of precision and recall.
+\end{romalar}
+\kisasiklar{I and II}{I, II and III}{II, III and IV}{I, III and IV}
+\end{soru}
+
+\begin{soru}\label{q25}
+Which of the following about logistic regression are true?
+\begin{romalar}
+  \item Although its name contains “regression”, it is a classification algorithm in supervised learning.
+  \item In binary classification the classes are usually encoded as 1 and 0; we decide which class represents what.
+  \item It uses the output of linear regression with a 0.5 threshold without applying any transformation; the sigmoid is not needed.
+\end{romalar}
+\kisasiklar{I only}{III only}{I and III}{I and II}
+\end{soru}
+
+\vfill
+\noindent\begin{tikzpicture}
+\node[anchor=south west,inner sep=0] (f) {\includegraphics[width=\linewidth]{sekiller/optik_form.png}};
+\begin{scope}[x={(f.south east)},y={(f.north west)}]
+\fill (330/1217,1093/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\ifcevap
+\fill (447/1217,980.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,909.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,839/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,768/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,697/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,626.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,555.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,484.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,413.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,343/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,272/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,201/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,130/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,980.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,909.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,839/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,768/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,697/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,626.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,555.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,484.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,413.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,343/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,272/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,201/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fi
+\end{scope}
+\end{tikzpicture}
+
+\end{multicols*}
+
+\ifcevap
+\newpage
+\cfoot{}
+\begin{center}{\large\bfseries Answer Key and Explanations}\end{center}
+\vspace{0.4em}
+\begin{center}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|*{13}{c|}}\hline
+1 D & 2 A & 3 C & 4 D & 5 B & 6 C & 7 A & 8 D & 9 C & 10 B & 11 D & 12 A & 13 B\\\hline
+14 A & 15 C & 16 A & 17 D & 18 B & 19 C & 20 D & 21 A & 22 B & 23 C & 24 B & 25 D & \\\hline
+\end{tabular}\end{center}
+\vspace{0.6em}
+\small
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{D} -- From the notes: “axis=1 deletes a column, inplace=True applies the deletion directly to df”. \kd{['day',\allowbreak{}'month',\allowbreak{}'year']} are \textbf{columns}, not rows; the time variables are dropped as columns with \kd{axis=\allowbreak{}1}
+  \item \textbf{A} -- The “Critical Rule” in the notes: every statistic and decision is learned only from X\_train (I). The dropped columns must also be dropped from X\_test, otherwise a shape mismatch error occurs (II). III contradicts this rule
+  \item \textbf{C} -- Even with a single feature, \kd{df["Study Hours"]} produces a Series and \kd{LinearRegression.\allowbreak{}fit} raises the error “Expected a 2-dimensional container”. The fix is double square brackets
+  \item \textbf{D} -- The return order is \kd{X\_train,\allowbreak{} X\_test,\allowbreak{} y\_train,\allowbreak{} y\_test}. Matching row counts: \kd{a}–\kd{c} (training input/output) and \kd{b}–\kd{d} (test). \kd{a} and \kd{b} have the same columns. \kd{d} is a Series, so it does not have 3 columns. Training and test row counts differ
+  \item \textbf{B} -- A fixed number gives the same split (I). No number produces a “more correct” split (II is false). On small data the score is sensitive to the split, as the random\_state experiment in the notes shows (III)
+  \item \textbf{C} -- Applying \kd{fit\_transform} to the whole dataset before splitting \textbf{leaks} test information into training. So the statement in C is reversed
+  \item \textbf{A} -- “Prediction with New Data” in the notes: giving a single number raises the error “Expected 2D array” (B); forgetting to scale gives a nonsensical result (≈ 400) (C). Golden rule: only \kd{transform} with the \textbf{same} scaler used in training. Using a new scaler (D) breaks this rule
+  \item \textbf{D} -- Min–max is \textbf{sensitive} to outliers: a single extreme value distorts the whole range and the other values are squeezed into a narrow band. Standardization is generally more robust
+  \item \textbf{C} -- From the notes: if the step size is too large the error explodes, if too small it is very slow (I, II). With the same learning rate the error explodes on raw data but decreases quickly and stably on standardized data (III). IV contradicts this observation: scaling makes gradient descent more stable and efficient
+  \item \textbf{B} -- \kd{LinearRegression} (OLS) does not do trial and error; it solves in one step with an analytical formula. Gradient descent is used for large data
+  \item \textbf{D} -- From the notes: if the model cannot capture the data, it “underfits” (degree 0 learns nothing). High training and low test \ensuremath{\rightarrow} overfitting. Training and test R² close and high \ensuremath{\rightarrow} good generalization
+  \item \textbf{A} -- As the degree increases, the risk of overfitting increases (I). α = 1.0 suppressed the coefficients more than necessary in Lasso/ElasticNet for this data and lowered performance (II). As the degree increases the training R² rises, so choosing the degree by training R² is misleading (III). Degree 0 is a constant model that “learns nothing”; it does not overfit (IV is false)
+  \item \textbf{B} -- The reason all columns stay \kd{object} is the \kd{day} header row left in between. \kd{dropna} does not delete it, and \kd{strip} only cleans the column names. After it is deleted, the types are converted to \kd{int}/\kd{float}. Regression cannot work with \kd{object} columns
+  \item \textbf{A} -- The “Critical Rule” in the notes: if scaling and correlation filtering are done on the whole dataset before splitting, test information leaks into training (data leakage); every statistic is learned only from X\_train
+  \item \textbf{C} -- \kd{PolynomialFeatures} is in \kd{sklearn.\allowbreak{}preprocessing}; \kd{sklearn.\allowbreak{}metrics} is for performance measures
+  \item \textbf{A} -- (6): only \kd{transform}, not \kd{fit\_transform}, should be applied to the test set. (8): the model should be trained with \kd{y\_train}; training with \kd{y\_test} is both wrong and causes a row count mismatch error
+  \item \textbf{D} -- When comparing two models, the same data and the same test set must be used; MAE values on different test sets cannot be compared directly
+  \item \textbf{B} -- R² is the explained variance (I). Adjusted R² depends on n and p and does not rise with a meaningless feature (II). Adjusted R² is always less than or equal to R² (III is false)
+  \item \textbf{C} -- The sigmoid output is always in the interval (0, 1) and is never negative. If z is negative, the output is below 0.5 and class 0 is predicted
+  \item \textbf{D} -- The outlier changes the direction of the line and shifts the study time corresponding to the 0.5 threshold; the class of points near the threshold changes. The output going outside [0,1] is a separate problem
+  \item \textbf{A} -- From the notes: the sigmoid output is interpreted as a probability and a threshold (0.5) is used to convert it to a class (hθ(x) ≥ 0.5 \ensuremath{\rightarrow} 1, otherwise 0). It is not directly the class number. B, C and D are statements from the notes
+  \item \textbf{B} -- OvR: K models, highest probability (I). OvO: K(K−1)/2 models, voting (II). With many classes the number of OvO models explodes (III). OvR probabilities do not have to sum to 1 (IV is false)
+  \item \textbf{C} -- The definitions of FP and FN are swapped. FP: actually negative but predicted positive; FN: actually positive but predicted negative
+  \item \textbf{B} -- β > 1 weights recall, β < 1 weights precision (I, II). The F-score is between 0 and 1; close to 1 means both precision and recall are strong (III). The formula in the notes is F1 = 2·P·R / (P + R), not the plain (arithmetic) mean of precision and recall (IV is false)
+  \item \textbf{D} -- It is a classification algorithm (I); the classes are encoded as 1/0 and we decide their meaning (II). Logistic regression passes the linear expression through the sigmoid; the sigmoid is required (III is false)
+\end{enumerate}
+\fi
+
+\end{document}

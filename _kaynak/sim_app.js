@@ -1,15 +1,41 @@
-/* ================= Deney simülatörü: breadboard + cihazlar ================= */
+/* ================= Deney simülatörü: geniş breadboard + Y-0016 mini + entegreler + cihazlar ================= */
 const $=s=>document.querySelector(s);
 const board=$('#board');
-const P=17,X0=190,Y0=128,NC=42;
+const P=16,X0=196,Y0=132,NC=63;
 const ROWS=[0,1,3,4,5,6,7,10,11,12,13,14,16,17];
 const RL={a:3,b:4,c:5,d:6,e:7,f:10,g:11,h:12,i:13,j:14,TN:0,TP:1,BP:16,BN:17};
 const ROWNAME={0:'üst – rayı',1:'üst + rayı',3:'a',4:'b',5:'c',6:'d',7:'e',10:'f',11:'g',12:'h',13:'i',14:'j',16:'alt + rayı',17:'alt – rayı'};
 const hx=c=>X0+c*P,hy=r=>Y0+r*P;
-const validHole=(c,r)=>c>=0&&c<NC&&ROWS.includes(r);
-function netOf(h){if(!h)return null;const [c,r]=h;if(!validHole(c,r))return null;if(r===0)return 'RT-';if(r===1)return 'RT+';if(r<=7)return 'T'+c;if(r<=14)return 'B'+c;if(r===16)return 'RB+';return 'RB-';}
-function holeName(h){const [c,r]=h;return (r>=3&&r<=14)?(ROWNAME[r]+(c+1)):(ROWNAME[r]+' '+(c+1));}
-const H=(s)=>{const m=/^([a-j]|TN|TP|BP|BN)(\d+)$/.exec(s);return [ +m[2]-1, RL[m[1]] ];};
+
+/* ---------- Y-0016 Mini sayısal eğitim şeridi (breadboard altında) ---------- */
+const Y16={show:false,on:true,sw:[0,0,0,0,0,0,0,0],freq:1,pulse:0,st:{}};
+const YSOCKS=[
+  {id:'P5_1',x:102,y:500,net:'Y_P5',label:'+5V (1)'},{id:'P5_2',x:138,y:500,net:'Y_P5',label:'+5V (2)'},
+  {id:'GND_1',x:102,y:554,net:'Y_GND',label:'GND (1)'},{id:'GND_2',x:138,y:554,net:'Y_GND',label:'GND (2)'},
+  ...'ABCDEFGH'.split('').map((ch,k)=>({id:ch,x:198+k*43,y:566,net:'Y_SW_'+k,label:'Anahtar '+ch})),
+  {id:'CLK',x:576,y:566,net:'Y_CLK',label:'Saat çıkışı (OSC)'},
+  {id:'PLSP',x:642,y:566,net:'Y_PLSP',label:'Pals (+)'},{id:'PLSN',x:678,y:566,net:'Y_PLSN',label:'Pals (−)'},
+  ...Array.from({length:8},(_,k)=>({id:'L'+k,x:742+k*42,y:566,net:'Y_L'+k,label:'Lojik LED L'+k})),
+  {id:'H1A',x:1084,y:544,net:'Y_H1A',label:'Hex1 A1'},{id:'H1B',x:1118,y:544,net:'Y_H1B',label:'Hex1 B1'},
+  {id:'H1C',x:1152,y:544,net:'Y_H1C',label:'Hex1 C1'},{id:'H1D',x:1186,y:544,net:'Y_H1D',label:'Hex1 D1'},
+  {id:'H2A',x:1084,y:576,net:'Y_H2A',label:'Hex2 A2'},{id:'H2B',x:1118,y:576,net:'Y_H2B',label:'Hex2 B2'},
+  {id:'H2C',x:1152,y:576,net:'Y_H2C',label:'Hex2 C2'},{id:'H2D',x:1186,y:576,net:'Y_H2D',label:'Hex2 D2'}
+];
+const YSOCK_MAP={};YSOCKS.forEach(s=>{YSOCK_MAP[s.id]=s;});
+
+const validHole=(c,r)=>c==='Y'?!!YSOCK_MAP[r]:(c>=0&&c<NC&&ROWS.includes(r));
+function holeXY(h){if(!h)return [0,0];if(h[0]==='Y'){const s=YSOCK_MAP[h[1]];return s?[s.x,s.y]:[0,0];}return [hx(h[0]),hy(h[1])];}
+function netOf(h){
+  if(!h)return null;const [c,r]=h;
+  if(c==='Y')return YSOCK_MAP[r]?YSOCK_MAP[r].net:null;
+  if(!validHole(c,r))return null;
+  if(r===0)return 'RT-';if(r===1)return 'RT+';if(r<=7)return 'T'+c;if(r<=14)return 'B'+c;if(r===16)return 'RB+';return 'RB-';
+}
+function holeName(h){
+  if(h[0]==='Y'){const s=YSOCK_MAP[h[1]];return s?('Y-0016 '+s.label):'Y-0016';}
+  const [c,r]=h;return (r>=3&&r<=14)?(ROWNAME[r]+(c+1)):(ROWNAME[r]+' '+(c+1));
+}
+const H=(s)=>{if(s.startsWith('Y:'))return ['Y',s.slice(2)];const m=/^([a-j]|TN|TP|BP|BN)(\d+)$/.exec(s);return [ +m[2]-1, RL[m[1]] ];};
 let say=(m,t)=>{const f=$('#fb');f.className=t&&t!=='info'?t:'';f.textContent=m;};
 function info(t,b){$('#infoCard').innerHTML=`<div class="stepno">Bilgi · imleci bir parçanın üzerine getir</div><h2>${t}</h2><p style="margin:2px 0 0">${b}</p>`;}
 const fmtSI=(x,u,d=3)=>{const a=Math.abs(x);let sc=1,p='';if(a>=1e6){sc=1e6;p='M';}else if(a>=1e3){sc=1e3;p='k';}else if(a>=1||a===0){}else if(a>=1e-3){sc=1e-3;p='m';}else if(a>=1e-6){sc=1e-6;p='μ';}else{sc=1e-9;p='n';}return (+(x/sc).toPrecision(d))+' '+p+u;};
@@ -42,13 +68,21 @@ const TYPES={
  trafo:{name:'Trafo 230 V / 12-0-12 V',rigid:false,np:3,props:{Vrms:12},pinNames:['A','CT','B'],info:'Şebekeden yalıtılmış orta uçlu trafo. A–CT ve CT–B arası 12 V rms (tepe ≈17 V), A ile B ters fazlıdır. Çıkışı yalıtımlıdır, bu yüzden osiloskop toprağı herhangi bir uca bağlanabilir.'},
  wire:{name:'Kablo',rigid:false,np:2,props:{color:'#e63946'},info:'Atlama kablosu: iki deliği birbirine bağlar.'}
 };
+Object.entries(IC_LIB.SPECS).forEach(([k,sp])=>{
+  TYPES[k]={
+    name:sp.name,rigid:true,dip:true,np:sp.np,
+    props:k==='dip4'?{bits:[0,0,0,0]}:{},
+    info:sp.summary+' ('+sp.supply+')'
+  };
+});
 const WIRECOLS=['#e63946','#1d4ed8','#111','#2a9d3a','#f4a300','#ffffff','#8338ec'];
 
 /* ---------- Kartlar / klipsler ---------- */
 let ELS=[],NEXT=1,SEL=null,VER=1;
 const CLIP_ORDER=['mmR','mmB','g1R','g1B','g2R','g2B','s1T','s1G','s2T','s2G'];
 const CLIPS={};
-CLIP_ORDER.forEach((k,i)=>{const pair=Math.floor(i/2);CLIPS[k]={h:null,px:208+i*64+pair*10,py:62};});
+function clipParkPos(k){const i=CLIP_ORDER.indexOf(k),pair=Math.floor(i/2);return [230+i*92+pair*20,62];}
+CLIP_ORDER.forEach(k=>{const [px,py]=clipParkPos(k);CLIPS[k]={h:null,px,py};});
 const CLIPINFO={
  mmR:['Multimetre kırmızı prob','Multimetrenin VΩmA (ya da 10A) girişine bağlı. Gerilim için ölçülen noktaya, akım için devreye seri bağlanır.'],
  mmB:['Multimetre siyah prob','COM girişine bağlı. Genelde devrenin eksi/toprak noktasına.'],
@@ -60,20 +94,43 @@ const CLIPINFO={
 
 /* ---------- Eleman işlemleri ---------- */
 function rotP(dx,dy,r){switch(r&3){case 0:return[dx,dy];case 1:return[-dy,dx];case 2:return[-dx,-dy];default:return[dy,-dx];}}
-function pinHoles(el){const T=TYPES[el.type];if(T.rigid)return T.pins.map(([dx,dy])=>{const [a,b]=rotP(dx,dy,el.rot);return [el.at[0]+a,el.at[1]+b];});return el.pins.map(p=>p.h);}
-function pinXY(el,i){const T=TYPES[el.type];if(T.rigid){const h=pinHoles(el)[i];return [hx(h[0]),hy(h[1])];}const p=el.pins[i];return p.h?[hx(p.h[0]),hy(p.h[1])]:[p.x,p.y];}
+function pinHoles(el){
+  const T=TYPES[el.type];
+  if(T.dip){
+    const K=T.np/2,flip=(el.rot&2)!==0,pts=[];
+    for(let i=0;i<T.np;i++){
+      const bot=i<K,col=bot?i:(T.np-1-i);
+      pts.push([el.at[0]+(flip?(K-1-col):col),el.at[1]+(flip?(bot?-3:0):(bot?0:-3))]);
+    }
+    return pts;
+  }
+  if(T.rigid)return T.pins.map(([dx,dy])=>{const [a,b]=rotP(dx,dy,el.rot);return [el.at[0]+a,el.at[1]+b];});
+  return el.pins.map(p=>p.h);
+}
+function pinXY(el,i){
+  const T=TYPES[el.type];
+  if(T.rigid)return holeXY(pinHoles(el)[i]);
+  const p=el.pins[i];return p.h?holeXY(p.h):[p.x,p.y];
+}
+function snapDipHole(type,x){
+  const K=TYPES[type].np/2;
+  const c=Math.max(0,Math.min(NC-K,Math.round((x-X0)/P)));
+  return [c,10];
+}
 function addEl(type,o={}){
   const T=TYPES[type];
-  const el={id:NEXT++,type,props:Object.assign({},T.props,o.props||{}),rot:o.rot||0,at:o.at||null,st:{},burnt:false,body:o.body||null};
+  const props=Object.assign({},T.props,o.props||{});
+  if(props.bits)props.bits=props.bits.slice();
+  const el={id:NEXT++,type,props,rot:o.rot||0,at:o.at?o.at.slice():null,st:{},burnt:false,body:o.body?o.body.slice():null};
   if(!T.rigid){
     el.pins=[];for(let i=0;i<T.np;i++){const h=o.pins&&o.pins[i];el.pins.push(h?{h:h.slice()}:{h:null,x:(el.body?el.body[0]:40)+20+i*24,y:(el.body?el.body[1]:200)+110});}
-    if(!el.body&&type!=='wire')el.body=[20,150];
+    if(!el.body&&type!=='wire')el.body=[12,150];
   }
   ELS.push(el);VER++;return el;
 }
 const GRAVE=new Map();
 function delEl(el){if(POP&&POP.el===el)closePop(true);GRAVE.set(el.id,el);ELS=ELS.filter(e=>e!==el);if(SEL===el)SEL=null;VER++;renderProps();}
-function parkClip(k){const i=CLIP_ORDER.indexOf(k),pair=Math.floor(i/2);CLIPS[k].h=null;CLIPS[k].px=208+i*64+pair*10;CLIPS[k].py=62;}
+function parkClip(k){const [px,py]=clipParkPos(k);CLIPS[k].h=null;CLIPS[k].px=px;CLIPS[k].py=py;}
 function clearBoard(){ELS=[];SEL=null;CLIP_ORDER.forEach(parkClip);VER++;renderProps();}
 function wire(a,b,color){return addEl('wire',{pins:[H(a),H(b)],props:{color:color||'#e63946'}});}
 function part(type,at,o={}){return addEl(type,Object.assign({at:H(at)},o));}
@@ -82,38 +139,154 @@ function clip(k,h){if(h)CLIPS[k].h=H(h);else parkClip(k);VER++;}
 /* ---------- Çizim ---------- */
 let BOARD_STATIC='';
 function buildStatic(){
+  const bx=hx(0)-20,bw=(NC-1)*P+40;
   let s=`<defs><radialGradient id="ledGlow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="currentColor" stop-opacity=".8"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
    <linearGradient id="bbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f6f1"/><stop offset="1" stop-color="#e9e7df"/></linearGradient></defs>
-  <rect x="0" y="0" width="930" height="455" fill="#e7ebef"/>
-  <rect x="6" y="6" width="918" height="92" rx="10" fill="#dfe5ec" stroke="#c5ced8"/>
+  <rect x="0" y="0" width="1230" height="606" fill="#e7ebef"/>
+  <rect x="6" y="6" width="1218" height="92" rx="10" fill="#dfe5ec" stroke="#c5ced8"/>
   <text x="16" y="24" font-size="11" font-weight="700" fill="#52606d">PROB VE KLİPS PARKI</text><text x="16" y="40" font-size="9.5" fill="#52606d">Uçları sürükleyip</text><text x="16" y="52" font-size="9.5" fill="#52606d">breadboard deliklerine</text><text x="16" y="64" font-size="9.5" fill="#52606d">tak; geri bırakırsan</text><text x="16" y="76" font-size="9.5" fill="#52606d">park yerine döner.</text>
-  ${[['Multimetre',0],['Jen. CH1',1],['Jen. CH2',2],['Osil. CH1',3],['Osil. CH2',4]].map(([t,p])=>`<text x="${208+p*138+32}" y="26" font-size="10.5" font-weight="700" fill="#334e68" text-anchor="middle">${t}</text>`).join('')}
-  <rect x="172" y="108" width="735" height="330" rx="10" fill="url(#bbg)" stroke="#cfccc1" stroke-width="2"/>
-  <rect x="172" y="${hy(8)-6}" width="735" height="${P+12}" fill="#e1dfd6"/>
+  ${[['Multimetre',0],['Jen. CH1',1],['Jen. CH2',2],['Osil. CH1',3],['Osil. CH2',4]].map(([t,p])=>`<text x="${230+p*204+46}" y="26" font-size="11" font-weight="700" fill="#334e68" text-anchor="middle">${t}</text>`).join('')}
+  <rect x="${bx}" y="110" width="${bw}" height="324" rx="10" fill="url(#bbg)" stroke="#cfccc1" stroke-width="2"/>
+  <rect x="${bx}" y="${hy(8)-6}" width="${bw}" height="${P+12}" fill="#e1dfd6"/>
   <line x1="${hx(0)-8}" y1="${hy(0)-9}" x2="${hx(NC-1)+8}" y2="${hy(0)-9}" stroke="#1d4ed8" stroke-width="2"/><line x1="${hx(0)-8}" y1="${hy(1)+9}" x2="${hx(NC-1)+8}" y2="${hy(1)+9}" stroke="#d62828" stroke-width="2"/>
   <line x1="${hx(0)-8}" y1="${hy(16)-9}" x2="${hx(NC-1)+8}" y2="${hy(16)-9}" stroke="#d62828" stroke-width="2"/><line x1="${hx(0)-8}" y1="${hy(17)+9}" x2="${hx(NC-1)+8}" y2="${hy(17)+9}" stroke="#1d4ed8" stroke-width="2"/>
-  <text x="${hx(0)-16}" y="${hy(0)+4}" font-size="12" font-weight="800" fill="#1d4ed8" text-anchor="middle">–</text><text x="${hx(0)-16}" y="${hy(1)+4}" font-size="12" font-weight="800" fill="#d62828" text-anchor="middle">+</text>
-  <text x="${hx(0)-16}" y="${hy(16)+4}" font-size="12" font-weight="800" fill="#d62828" text-anchor="middle">+</text><text x="${hx(0)-16}" y="${hy(17)+4}" font-size="12" font-weight="800" fill="#1d4ed8" text-anchor="middle">–</text>`;
-  [3,4,5,6,7,10,11,12,13,14].forEach(r=>{s+=`<text x="${hx(0)-14}" y="${hy(r)+3.5}" font-size="8.5" fill="#8a8a80" text-anchor="middle">${ROWNAME[r]}</text><text x="${hx(NC-1)+14}" y="${hy(r)+3.5}" font-size="8.5" fill="#8a8a80" text-anchor="middle">${ROWNAME[r]}</text>`;});
-  for(let c=0;c<NC;c++){if(c===0||(c+1)%5===0)s+=`<text x="${hx(c)}" y="${hy(3)-11}" font-size="8" fill="#8a8a80" text-anchor="middle">${c+1}</text><text x="${hx(c)}" y="${hy(14)+15}" font-size="8" fill="#8a8a80" text-anchor="middle">${c+1}</text>`;}
-  for(let c=0;c<NC;c++)ROWS.forEach(r=>{s+=`<rect x="${hx(c)-2.6}" y="${hy(r)-2.6}" width="5.2" height="5.2" rx="1" fill="#3b3b3b" opacity=".75"/>`;});
-  s+=`<text x="18" y="125" font-size="11" font-weight="700" fill="#52606d">KAYNAKLAR</text>`;
+  <text x="${hx(0)-13}" y="${hy(0)+4}" font-size="11" font-weight="800" fill="#1d4ed8" text-anchor="middle">–</text><text x="${hx(0)-13}" y="${hy(1)+4}" font-size="11" font-weight="800" fill="#d62828" text-anchor="middle">+</text>
+  <text x="${hx(0)-13}" y="${hy(16)+4}" font-size="11" font-weight="800" fill="#d62828" text-anchor="middle">+</text><text x="${hx(0)-13}" y="${hy(17)+4}" font-size="11" font-weight="800" fill="#1d4ed8" text-anchor="middle">–</text>`;
+  [3,4,5,6,7,10,11,12,13,14].forEach(r=>{s+=`<text x="${hx(0)-12}" y="${hy(r)+3.2}" font-size="8" fill="#8a8a80" text-anchor="middle">${ROWNAME[r]}</text><text x="${hx(NC-1)+12}" y="${hy(r)+3.2}" font-size="8" fill="#8a8a80" text-anchor="middle">${ROWNAME[r]}</text>`;});
+  for(let c=0;c<NC;c++){if(c===0||(c+1)%5===0||c===NC-1)s+=`<text x="${hx(c)}" y="${hy(3)-10}" font-size="7.6" fill="#8a8a80" text-anchor="middle">${c+1}</text><text x="${hx(c)}" y="${hy(14)+14}" font-size="7.6" fill="#8a8a80" text-anchor="middle">${c+1}</text>`;}
+  for(let c=0;c<NC;c++)ROWS.forEach(r=>{s+=`<rect x="${hx(c)-2.3}" y="${hy(r)-2.3}" width="4.6" height="4.6" rx=".9" fill="#3b3b3b" opacity=".76"/>`;});
+  s+=`<text x="16" y="128" font-size="11" font-weight="700" fill="#52606d">KAYNAKLAR</text>`;
   BOARD_STATIC=s;
+}
+function y16Static(){
+  if(!Y16.show)return '';
+  const jack=(sx,sy,lab,col='#334155')=>`<circle cx="${sx}" cy="${sy}" r="8.5" fill="#1e293b" stroke="${col}" stroke-width="2"/><circle cx="${sx}" cy="${sy}" r="4.2" fill="#0b0f14"/><text x="${sx}" y="${sy-12}" font-size="8.5" font-weight="700" fill="#1e293b" text-anchor="middle">${lab}</text>`;
+  let s=`<g id="y16Panel">
+   <rect x="6" y="446" width="1218" height="150" rx="10" fill="#f1f3f5" stroke="#9aa5b1" stroke-width="1.8"/>
+   <rect x="6" y="446" width="1218" height="22" rx="10" fill="#14297a"/>
+   <rect x="6" y="458" width="1218" height="10" fill="#14297a"/>
+   <text x="18" y="461" font-size="10.5" font-weight="800" fill="#ffffff" letter-spacing=".04em">Y-0016 MİNİ · SAYISAL EĞİTİM PANELİ (TTL +5 V · GİRİŞ ANAHTARLARI · SAAT/PALS · LOJİK GÖSTERGE · HEX)</text>
+   <!-- 1. Güç -->
+   <rect x="12" y="474" width="154" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+   <text x="89" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">TTL GÜÇ KAYNAĞI</text>
+   <g data-yact="pwr" style="cursor:pointer">
+     <rect x="24" y="497" width="44" height="50" rx="5" fill="${Y16.on?'#15803d':'#64748b'}" stroke="#0f172a" stroke-width="1.4"/>
+     <text x="46" y="518" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${Y16.on?'AÇIK':'KAPALI'}</text>
+     <text x="46" y="534" font-size="8" font-weight="700" fill="#e2e8f0" text-anchor="middle">POWER</text>
+   </g>
+   <circle id="yPwrLed" cx="46" cy="564" r="5" fill="${Y16.on?'#22c55e':'#334155'}" stroke="#0f172a"/>
+   <text id="yPwrCC" x="46" y="580" font-size="7.8" font-weight="700" fill="#475569" text-anchor="middle">${Y16.on?'+5.0 V':'OFF'}</text>
+   ${jack(102,500,'+5V','#dc2626')}${jack(138,500,'+5V','#dc2626')}
+   ${jack(102,554,'GND','#0f172a')}${jack(138,554,'GND','#0f172a')}
+   <!-- 2. İkili Anahtarlar -->
+   <rect x="174" y="474" width="354" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+   <text x="351" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">İKİLİ GİRİŞ ANAHTARLARI (0 / 1)</text>`;
+  'ABCDEFGH'.split('').forEach((ch,k)=>{
+    const x=198+k*43,on=!!Y16.sw[k];
+    s+=`<circle id="ySwLed${k}" cx="${x}" cy="498" r="4.5" fill="${on&&Y16.on?'#ef4444':'#334155'}" stroke="#0f172a"/>
+     <g data-yact="sw:${k}" style="cursor:pointer">
+       <rect x="${x-11}" y="508" width="22" height="32" rx="4" fill="#1e293b"/>
+       <rect x="${x-8}" y="${on?511:524}" width="16" height="13" rx="2" fill="${on?'#fde047':'#cbd5e1'}"/>
+       <text x="${x}" y="${on?521:534}" font-size="8" font-weight="800" fill="#111" text-anchor="middle">${on?'1':'0'}</text>
+     </g>
+     ${jack(x,566,ch,'#1d6fa5')}`;
+  });
+  s+=`<!-- 3. Saat & Pals -->
+   <rect x="536" y="474" width="174" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+   <text x="623" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">SAAT &amp; PALS ÜRETECİ</text>
+   <g data-yact="freq" style="cursor:pointer">
+     <rect x="545" y="497" width="64" height="24" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
+     <text x="577" y="513" font-size="9.5" font-weight="800" fill="#0369a1" text-anchor="middle">${Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'}</text>
+   </g>
+   <circle id="yClkLed" cx="577" cy="534" r="4.5" fill="#334155" stroke="#0f172a"/>
+   ${jack(576,566,'OSC','#0284c7')}
+   <g data-yact="pulse" style="cursor:pointer">
+     <circle cx="660" cy="516" r="16" fill="${Y16.pulse?'#b91c1c':'#ef4444'}" stroke="#7f1d1d" stroke-width="2"/>
+     <text x="660" y="519" font-size="8" font-weight="800" fill="#fff" text-anchor="middle">PULSE</text>
+   </g>
+   ${jack(642,566,'PLS+','#15803d')}${jack(678,566,'PLS−','#64748b')}
+   <!-- 4. Lojik Göstergeler -->
+   <rect x="718" y="474" width="346" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+   <text x="891" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">LOJİK GÖSTERGE LED'LERİ</text>`;
+  for(let k=0;k<8;k++){
+    const x=742+k*42;
+    s+=`<circle cx="${x}" cy="514" r="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+      <circle id="yIndLed${k}" cx="${x}" cy="514" r="7.5" fill="#3b0d0d"/>
+      ${jack(x,566,'L'+k,'#475569')}`;
+  }
+  const hxSeg=(id,x0,y0)=>{
+    const P={a:`M${x0+5} ${y0+2}h16l-2 3h-12z`,b:`M${x0+22} ${y0+3}v14l-3-2v-10z`,c:`M${x0+22} ${y0+19}v14l-3-2v-10z`,d:`M${x0+5} ${y0+34}h16l-2-3h-12z`,e:`M${x0+4} ${y0+19}v14l3-2v-10z`,f:`M${x0+4} ${y0+3}v14l3-2v-10z`,g:`M${x0+6} ${y0+18}l2-2h10l2 2-2 2H8z`};
+    return `<rect x="${x0}" y="${y0}" width="26" height="36" rx="3" fill="#0f172a"/>`+Object.entries(P).map(([k,d])=>`<path id="${id+k}" d="${d}" fill="#291212"/>`).join('');
+  };
+  s+=`<!-- 5. Hex Gösterge -->
+   <rect x="1072" y="474" width="144" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+   <text x="1144" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">HEX / BCD GÖSTERGE</text>
+   ${hxSeg('yHx1',1112,492)}${hxSeg('yHx0',1144,492)}
+   ${jack(1084,544,'A1','#334155')}${jack(1118,544,'B1','#334155')}${jack(1152,544,'C1','#334155')}${jack(1186,544,'D1','#334155')}
+   ${jack(1084,576,'A2','#64748b')}${jack(1118,576,'B2','#64748b')}${jack(1152,576,'C2','#64748b')}${jack(1186,576,'D2','#64748b')}
+   </g>`;
+  return s;
 }
 function lead(p,q,col,w=2.4){const mx=(p[0]+q[0])/2,my=Math.max(p[1],q[1])+20;return `<path d="M${p[0]} ${p[1]} Q${mx} ${my} ${q[0]} ${q[1]}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;}
 function legLine(p,q){return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b8bcc2" stroke-width="2.2" stroke-linecap="round"/>`;}
-function pinDot(p,ok){return `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="${ok?'#9aa0a6':'#e63946'}"/>`;}
+function pinDot(p,ok){return `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${ok?'#9aa0a6':'#e63946'}"/>`;}
 function axial(el,p0,p1,bodyFn){
   const dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
   return `<g transform="translate(${p0[0]} ${p0[1]}) rotate(${ang})">${legLine([0,0],[L,0])}${bodyFn(L)}</g>`;
 }
+function drawDipEl(el,T,pts,burnt){
+  const sp=IC_LIB.SPECS[el.type],K=T.np/2,flip=(el.rot&2)!==0;
+  const xL=hx(el.at[0])-P*0.38,xR=hx(el.at[0]+K-1)+P*0.38,w=xR-xL;
+  const yT=hy(7)+3,yB=hy(10)-3,hh=yB-yT;
+  let legs='';
+  pts.forEach((p,i)=>{
+    const bot=i<K;const isBotRow=flip?!bot:bot;
+    const yEdge=isBotRow?yB:yT;
+    legs+=`<rect x="${p[0]-2.2}" y="${Math.min(p[1],yEdge)}" width="4.4" height="${Math.abs(p[1]-yEdge)+1.5}" rx="1" fill="#c2c7ce" stroke="#7c828a" stroke-width=".6"/>`;
+  });
+  if(el.type==='dip4'){
+    let sws='';
+    for(let k=0;k<4;k++){
+      const idx=flip?(3-k):k,cx=hx(el.at[0]+k),on=!!el.props.bits[idx];
+      sws+=`<g data-act="dipsw" data-id="${el.id}:${idx}" style="cursor:pointer">
+        <rect x="${cx-4.5}" y="${yT+6}" width="9" height="${hh-14}" rx="1.5" fill="#1e293b"/>
+        <rect x="${cx-3.5}" y="${on?yT+8:yB-16}" width="7" height="8" rx="1" fill="#f8fafc"/>
+        <text x="${cx}" y="${yB-2}" font-size="6.2" font-weight="700" fill="#fff" text-anchor="middle">${idx+1}</text>
+      </g>`;
+    }
+    return `${legs}<rect x="${xL}" y="${yT}" width="${w}" height="${hh}" rx="3" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.3"/><text x="${xL+4}" y="${yT+6}" font-size="5.5" font-weight="700" fill="#fecaca">ON</text>${sws}`;
+  }
+  if(el.type==='seg7'){
+    const cx=(xL+xR)/2,cy=(yT+yB)/2;
+    const segPath={
+      a:`M${cx-7} ${cy-14}h14l-1.5 2.5h-11z`,b:`M${cx+8} ${cy-13}v12l-2.5-1.5v-9z`,c:`M${cx+8} ${cy+1}v12l-2.5-1.5v-9z`,
+      d:`M${cx-7} ${cy+14}h14l-1.5-2.5h-11z`,e:`M${cx-8} ${cy+1}v12l2.5-1.5v-9z`,f:`M${cx-8} ${cy-13}v12l2.5-1.5v-9z`,
+      g:`M${cx-6} ${cy}l1.5-1.5h9l1.5 1.5-1.5 1.5h-9z`
+    };
+    return `${legs}<rect x="${xL}" y="${yT}" width="${w}" height="${hh}" rx="3" fill="#18181b" stroke="#09090b" stroke-width="1.3"/>
+      <rect x="${cx-14}" y="${cy-17}" width="28" height="34" rx="2" fill="#09090b"/>
+      ${Object.entries(segPath).map(([k,d])=>`<path id="seg_${el.id}_${k}" d="${d}" fill="#2b1414"/>`).join('')}
+      <circle id="seg_${el.id}_dp" cx="${cx+11}" cy="${cy+13}" r="1.8" fill="#2b1414"/>`;
+  }
+  const notch=flip
+    ?`<path d="M${xR} ${yT+hh/2-6} A6 6 0 0 0 ${xR} ${yT+hh/2+6}" fill="#2b313a" stroke="#111" stroke-width=".8"/><circle cx="${xR-6}" cy="${yT+6}" r="2.2" fill="#3a414d"/>`
+    :`<path d="M${xL} ${yT+hh/2-6} A6 6 0 0 1 ${xL} ${yT+hh/2+6}" fill="#2b313a" stroke="#111" stroke-width=".8"/><circle cx="${xL+6}" cy="${yB-6}" r="2.2" fill="#3a414d"/>`;
+  return `${legs}<rect x="${xL}" y="${yT}" width="${w}" height="${hh}" rx="3" fill="${burnt?'#3a2518':'#1b1e23'}" stroke="#0b0d10" stroke-width="1.3"/>
+    <rect x="${xL+2}" y="${yT+2}" width="${w-4}" height="3" rx="1" fill="#ffffff18"/>
+    ${notch}
+    <text x="${(xL+xR)/2}" y="${yT+hh/2+1}" font-size="${K<=4?7.5:9}" font-weight="800" font-family="Menlo,monospace" fill="${burnt?'#fca5a5':'#e2e8f0'}" text-anchor="middle">${sp.code}</text>
+    <text x="${(xL+xR)/2}" y="${yT+hh/2+10}" font-size="6.4" fill="#94a3b8" text-anchor="middle">${sp.short}</text>
+    ${burnt?`<text x="${(xL+xR)/2}" y="${yT-4}" font-size="10" text-anchor="middle">💨</text>`:''}`;
+}
 function drawEl(el){
-  const T=TYPES[el.type],pr=el.props,np=T.rigid?T.pins.length:T.np;
+  const T=TYPES[el.type],pr=el.props,np=T.rigid?(T.dip?T.np:T.pins.length):T.np;
   const pts=[];for(let i=0;i<np;i++)pts.push(pinXY(el,i));
   const holes=pinHoles(el),ok=holes.map(h=>!!netOf(h));
   const sel=SEL===el;let s='',body='';
   const burnt=el.burnt;
-  switch(el.type){
+  if(T.dip){
+    body=drawDipEl(el,T,pts,burnt);
+  }else switch(el.type){
    case 'res':{const b=bands(pr.R);body=axial(el,pts[0],pts[1],L=>{const w=Math.min(L-12,34),x=(L-w)/2;return `<rect x="${x}" y="-5.5" width="${w}" height="11" rx="5" fill="${burnt?'#3a2a1a':'#dcc48e'}" stroke="#a88f5a"/>${burnt?'':b.map((c,i)=>`<rect x="${x+5+i*(w-10)/4.2}" y="-5.5" width="3.2" height="11" fill="${c}"/>`).join('')}<rect id="heat${el.id}" x="${x}" y="-5.5" width="${w}" height="11" rx="5" fill="#ff3b1f" opacity="0"/>`;});break;}
    case 'diode':case 'schottky':case 'zener':{body=axial(el,pts[0],pts[1],L=>{const w=Math.min(L-12,30),x=(L-w)/2,c=el.type==='zener'?'#e9873a':'#1b1b1b',band=el.type==='zener'?'#111':'#d8d8d8';return `<rect x="${x}" y="-4.5" width="${w}" height="9" rx="2.5" fill="${burnt?'#3a2a1a':c}"/><rect x="${x+w-6}" y="-4.5" width="3.5" height="9" fill="${band}"/>`;});break;}
    case 'ind':{body=axial(el,pts[0],pts[1],L=>{const w=Math.min(L-12,34),x=(L-w)/2;let c=`<rect x="${x}" y="-7" width="${w}" height="14" rx="6" fill="#2f5d3a"/>`;for(let k=1;k<7;k++)c+=`<line x1="${x+k*w/7}" y1="-7" x2="${x+k*w/7}" y2="7" stroke="#c98a3d" stroke-width="2"/>`;return c;});break;}
@@ -124,8 +297,8 @@ function drawEl(el){
    case 'pot':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI;const ka=-135+270*pr.pos;body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-21" y="-38" width="42" height="34" rx="4" fill="#2f63b5" stroke="#1d3f78"/><g data-act="pot" data-id="${el.id}" style="cursor:grab"><circle cy="-21" r="12.5" fill="#f2f2f2" stroke="#999"/><line x1="0" y1="-21" x2="0" y2="-31" stroke="#333" stroke-width="2.5" stroke-linecap="round" transform="rotate(${ka} 0 -21)"/></g></g>`;break;}
    case 'btn':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2],on=el.pressed||pr.latch;body=`<g transform="translate(${m[0]} ${m[1]})"><rect x="-16" y="-14" width="32" height="28" rx="3" fill="#2d2d2d" stroke="#111"/><g data-act="btn" data-id="${el.id}" style="cursor:pointer"><circle r="${on?8:9.5}" fill="${on?'#6b6b6b':'#8d8d8d'}" stroke="#222" stroke-width="2"/></g><g data-act="btnlock" data-id="${el.id}" style="cursor:pointer"><title>Kalıcı bas (kilit)</title><rect x="9" y="-29" width="18" height="15" rx="4" fill="${pr.latch?'#d62828':'#f1f1f1'}" stroke="${pr.latch?'#7a1010':'#777'}"/><path d="M14.5 -21.5 v-2.5 a3.5 3.5 0 0 1 7 0 ${pr.latch?'v2.5':'v-1'}" fill="none" stroke="${pr.latch?'#fff':'#555'}" stroke-width="1.6"/><rect x="13" y="-22" width="10" height="6" rx="1" fill="${pr.latch?'#fff':'#555'}"/></g>${pr.latch?'<text x="-4" y="-18" font-size="7" font-weight="700" text-anchor="middle" fill="#d62828">BASILI</text>':''}</g>`;break;}
    case 'sw':{const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];body=`<g transform="translate(${m[0]} ${m[1]-8})" data-act="sw" data-id="${el.id}" style="cursor:pointer"><rect x="-17" y="-7" width="34" height="14" rx="3" fill="#3a3a3a"/><rect x="${pr.on?2:-14}" y="-5" width="12" height="10" rx="2" fill="#e8e8e8"/><text y="-10" font-size="7" text-anchor="middle" fill="#333">${pr.on?'AÇIK':'KAPALI'}</text></g>`;break;}
-   case 'mos':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI;body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-15" y="-46" width="30" height="16" rx="2" fill="#b8bcc2" stroke="#7d8288"/><circle cy="-38" r="4" fill="#e7ebef"/><rect x="-15" y="-31" width="30" height="24" rx="2" fill="#1d1d1d"/><text y="-17" font-size="5.5" fill="#ddd" text-anchor="middle">IRFZ44N</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-1" font-size="6.5" font-weight="700" fill="#334e68" text-anchor="middle">${'GDS'[i]}</text>`).join('')}</g>`;break;}
-   case 'r7805':case 'lm317':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI,islm=el.type==='lm317',pn=islm?['ADJ','OUT','IN']:['IN','GND','OUT'],nm=islm?'LM317':'7805';body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-31" y="-43" width="62" height="23" rx="3" fill="#20252b" stroke="#080a0c"/><rect x="-31" y="-43" width="62" height="6" rx="3" fill="#77818b"/><circle cy="-40" r="2.5" fill="#dfe5ec"/><text y="-27" font-size="8" font-weight="800" fill="#f2f4f6" text-anchor="middle">${nm}</text>${[-17,0,17].map((x,i)=>`<text x="${x}" y="-11" font-size="5.8" font-weight="700" fill="#334e68" text-anchor="middle">${pn[i]}</text>`).join('')}</g>`;break;}
+   case 'mos':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI;body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-15" y="-46" width="30" height="16" rx="2" fill="#b8bcc2" stroke="#7d8288"/><circle cy="-38" r="4" fill="#e7ebef"/><rect x="-15" y="-31" width="30" height="24" rx="2" fill="#1d1d1d"/><text y="-17" font-size="5.5" fill="#ddd" text-anchor="middle">IRFZ44N</text>${[-16,0,16].map((x,i)=>`<text x="${x}" y="-1" font-size="6.5" font-weight="700" fill="#334e68" text-anchor="middle">${'GDS'[i]}</text>`).join('')}</g>`;break;}
+   case 'r7805':case 'lm317':{const m=pts[1],ang=Math.atan2(pts[2][1]-pts[0][1],pts[2][0]-pts[0][0])*180/Math.PI,islm=el.type==='lm317',pn=islm?['ADJ','OUT','IN']:['IN','GND','OUT'],nm=islm?'LM317':'7805';body=`<g transform="translate(${m[0]} ${m[1]}) rotate(${ang})"><rect x="-31" y="-43" width="62" height="23" rx="3" fill="#20252b" stroke="#080a0c"/><rect x="-31" y="-43" width="62" height="6" rx="3" fill="#77818b"/><circle cy="-40" r="2.5" fill="#dfe5ec"/><text y="-27" font-size="8" font-weight="800" fill="#f2f4f6" text-anchor="middle">${nm}</text>${[-16,0,16].map((x,i)=>`<text x="${x}" y="-11" font-size="5.8" font-weight="700" fill="#334e68" text-anchor="middle">${pn[i]}</text>`).join('')}</g>`;break;}
    case 'bat':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="56" height="84" rx="6" fill="#222"/><rect x="${x}" y="${y+46}" width="56" height="38" rx="6" fill="#c9a227"/><text x="${x+28}" y="${y+38}" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">9V</text><circle cx="${x+16}" cy="${y-4}" r="6" fill="#c9a227" stroke="#7a6212"/><circle cx="${x+40}" cy="${y-4}" r="6" fill="#d7dce2" stroke="#8a929c"/><text x="${x+16}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">+</text><text x="${x+40}" y="${y-1}" font-size="9" font-weight="800" text-anchor="middle">−</text></g>`;
      s+=lead([x+16,y-4],pts[0],'#d62828')+lead([x+40,y-4],pts[1],'#222');break;}
    case 'dcs':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="150" height="92" rx="8" fill="#e9e6dd" stroke="#9c9a90" stroke-width="2"/><text x="${x+8}" y="${y+14}" font-size="9" font-weight="700" fill="#333">DC GÜÇ KAYNAĞI</text><rect x="${x+8}" y="${y+20}" width="92" height="40" rx="3" fill="#0b1a12"/><text id="dcsV${el.id}" x="${x+96}" y="${y+37}" font-size="14" font-family="Menlo,monospace" font-weight="700" fill="#5dff7a" text-anchor="end">${pr.V.toFixed(2)}V</text><text id="dcsI${el.id}" x="${x+96}" y="${y+55}" font-size="12" font-family="Menlo,monospace" fill="#ff8a5d" text-anchor="end">0.000A</text>
@@ -136,19 +309,17 @@ function drawEl(el){
    case 'trafo':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="150" height="74" rx="8" fill="#5b6470" stroke="#3a414a" stroke-width="2"/><rect x="${x+8}" y="${y+8}" width="60" height="58" rx="4" fill="#3a414a"/>${[0,1,2,3,4].map(k=>`<line x1="${x+12}" y1="${y+14+k*11}" x2="${x+64}" y2="${y+14+k*11}" stroke="#c98a3d" stroke-width="3"/>`).join('')}<text x="${x+110}" y="${y+22}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">230V ~</text><text x="${x+110}" y="${y+36}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${pr.Vrms}-0-${pr.Vrms} V</text><text x="${x+110}" y="${y+50}" font-size="8" fill="#ddd" text-anchor="middle">50 Hz · yalıtımlı</text>${[0,1,2].map(k=>`<circle cx="${x+86+k*24}" cy="${y+64}" r="5" fill="${k===1?'#222':'#e0b000'}"/><text x="${x+86+k*24}" y="${y+82}" font-size="7.5" fill="#333" text-anchor="middle">${['A','CT','B'][k]}</text>`).join('')}<path d="M${x} ${y+30} q-14 0 -14 -40" fill="none" stroke="#222" stroke-width="3"/></g>`;
      s+=[0,1,2].map(k=>lead([x+86+k*24,y+64],pts[k],k===1?'#222':'#e0b000')).join('');break;}
    case 'wire':{const p=pts[0],q=pts[1],d=Math.hypot(q[0]-p[0],q[1]-p[1]),bow=Math.min(28,8+d*0.12),nx=(p[1]-q[1])/(d||1),ny=(q[0]-p[0])/(d||1),mx=(p[0]+q[0])/2-nx*bow,my=(p[1]+q[1])/2-ny*bow;
-     const up=my>(p[1]+q[1])/2?1:-1;
      body=`<path d="M${p[0]} ${p[1]} Q${mx} ${(p[1]+q[1])/2-Math.abs(ny*bow)-bow*0.2} ${q[0]} ${q[1]}" fill="none" stroke="#00000040" stroke-width="5.5" stroke-linecap="round" transform="translate(1 2)"/><path d="M${p[0]} ${p[1]} Q${mx} ${(p[1]+q[1])/2-Math.abs(ny*bow)-bow*0.2} ${q[0]} ${q[1]}" fill="none" stroke="${pr.color}" stroke-width="4.2" stroke-linecap="round"/>`;break;}
   }
   s+=`<g data-el="${el.id}" class="el${sel?' sel':''}">${body}</g>`;
-  // pim uçları / tutamaklar
   if(!T.rigid){pts.forEach((p,i)=>{s+=`<g data-pin="${el.id}:${i}" style="cursor:grab"><circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${ok[i]?'#c8cdd2':'#ffb3b3'}" stroke="${ok[i]?'#555':'#e63946'}" stroke-width="1.5"/></g>`;});}
   else pts.forEach((p,i)=>{s+=pinDot(p,ok[i]);});
-  if(sel){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(el.body){xs.push(el.body[0],el.body[0]+150);ys.push(el.body[1],el.body[1]+90);}s+=`<rect x="${Math.min(...xs)-14}" y="${Math.min(...ys)-30}" width="${Math.max(...xs)-Math.min(...xs)+28}" height="${Math.max(...ys)-Math.min(...ys)+44}" rx="8" fill="none" stroke="#1d6fa5" stroke-width="1.6" stroke-dasharray="5 3" pointer-events="none"/>`;}
+  if(sel){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(el.body){xs.push(el.body[0],el.body[0]+150);ys.push(el.body[1],el.body[1]+90);}s+=`<rect x="${Math.min(...xs)-12}" y="${Math.min(...ys)-24}" width="${Math.max(...xs)-Math.min(...xs)+24}" height="${Math.max(...ys)-Math.min(...ys)+38}" rx="8" fill="none" stroke="#1d6fa5" stroke-width="1.6" stroke-dasharray="5 3" pointer-events="none"/>`;}
   return s;
 }
 function capCode(C){const pf=C*1e12;const e=Math.floor(Math.log10(pf))-1;return e>=0?String(Math.round(pf/Math.pow(10,e))).slice(0,2)+e:String(Math.round(pf));}
 function clipSvg(k){
-  const c=CLIPS[k],p=c.h?[hx(c.h[0]),hy(c.h[1])]:[c.px,c.py];
+  const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py];
   const col={mmR:'#d62828',mmB:'#222',g1R:'#d62828',g1B:'#222',g2R:'#d62828',g2B:'#222',s1T:'#e0b400',s2T:'#1fa6cf',s1G:'#222',s2G:'#222'}[k];
   let g='';
   if(k.startsWith('mm')) g=`<path d="M0 0 L-3 -12 L-6 -40 L6 -40 L3 -12 Z" fill="${col}" stroke="#000" stroke-width=".8"/><line x1="0" y1="0" x2="0" y2="-12" stroke="#ccc" stroke-width="2"/>`;
@@ -157,11 +328,11 @@ function clipSvg(k){
   return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${g}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
 }
 function renderBoard(){
-  let s='';
+  board.setAttribute('viewBox',Y16.show?'0 0 1230 606':'0 0 1230 444');
+  let s=y16Static();
   const order=ELS.filter(e=>e.type!=='wire').concat(ELS.filter(e=>e.type==='wire'));
   order.forEach(el=>{s+=drawEl(el);});
-  // osiloskop toprak kabloları
-  if(CABLEMODE!=='hide')[1,2].forEach(i=>{const t=CLIPS['s'+i+'T'],g=CLIPS['s'+i+'G'];const pt=t.h?[hx(t.h[0]),hy(t.h[1])]:[t.px,t.py],pg=g.h?[hx(g.h[0]),hy(g.h[1])]:[g.px,g.py];s+=`<path d="M${pt[0]} ${pt[1]-24} Q${(pt[0]+pg[0])/2} ${Math.max(pt[1],pg[1])+30} ${pg[0]} ${pg[1]-30}" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" opacity="${CABLEMODE==='trans'?.25:.85}"/>`;});
+  if(CABLEMODE!=='hide')[1,2].forEach(i=>{const t=CLIPS['s'+i+'T'],g=CLIPS['s'+i+'G'];const pt=t.h?holeXY(t.h):[t.px,t.py],pg=g.h?holeXY(g.h):[g.px,g.py];s+=`<path d="M${pt[0]} ${pt[1]-24} Q${(pt[0]+pg[0])/2} ${Math.max(pt[1],pg[1])+30} ${pg[0]} ${pg[1]-30}" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" opacity="${CABLEMODE==='trans'?.25:.85}"/>`;});
   CLIP_ORDER.forEach(k=>{s+=clipSvg(k);});
   $('#bdyn').innerHTML=s;
   drawnVer=VER;
@@ -170,7 +341,7 @@ let drawnVer=0;
 
 /* ---------- Devre kurulumu ---------- */
 const sim=new Solver.Sim();
-let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[]},needBuild=true,shortWarn='';
+let NETNODE=new Map(),NNODES=0,MODEL={leds:[],res:[],caps:[],srcs:[],fuseEls:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[],ics:[],segs:[]},needBuild=true,shortWarn='';
 function genV(i,t){return GEN.sample(i,t)*(GEN.G.load==='50Ω'?2:1);}
 function genFmax(c){return c.mod==='FM'?c.freq+c.freqDev:c.mod==='FSK'?Math.max(c.freq,c.hopFreq):(c.mod==='LIN'||c.mod==='LOG')?Math.max(c.swStart,c.swStop):c.freq;}
 function build(){
@@ -178,20 +349,78 @@ function build(){
   const par=new Map();const find=a=>{while(par.has(a)&&par.get(a)!==a){a=par.get(a);}return a;};
   const add=a=>{if(!par.has(a))par.set(a,a);};const uni=(a,b)=>{add(a);add(b);const ra=find(a),rb=find(b);if(ra!==rb)par.set(ra,rb);};
   add('EARTH');
-  ELS.forEach(el=>{if(el.type==='wire'){const [h0,h1]=el.pins.map(p=>netOf(p.h));if(h0&&h1)uni(h0,h1);}});
+  let hasYWire=false;
+  ELS.forEach(el=>{if(el.type==='wire'){const h=el.pins.map(p=>p.h);if(h[0]&&h[0][0]==='Y'||h[1]&&h[1][0]==='Y')hasYWire=true;const [n0,n1]=h.map(netOf);if(n0&&n1)uni(n0,n1);}});
   ['g1B','g2B','s1G','s2G'].forEach(k=>{const n=netOf(CLIPS[k].h);if(n)uni(n,'EARTH');});
+  if(Y16.show||hasYWire)uni('Y_GND','EARTH');
   const prevV=new Map();NETNODE.forEach((idx,net)=>{if(idx<sim.x.length)prevV.set(net,sim.x[idx]);});
   NETNODE=new Map();let N=0;
   const node=net=>{if(!net)return null;add(net);const r=find(net);if(r===find('EARTH'))return 0;if(!NETNODE.has(r))NETNODE.set(r,++N);return NETNODE.get(r);};
   const fresh=()=>++N;
   const S=Solver,els=[];
-  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[],node};
-  let fmax=0;shortWarn='';
+  MODEL={leds:[],res:[],caps:[],srcs:[],meter:null,scopeN:[null,null],dcs:[],diodes:[],regs:[],ics:[],segs:[],y16L:[],y16H:[],y16P5:false,node};
+  let fmax=0,has555=false;shortWarn='';
+
+  if(Y16.show||hasYWire){
+    if(Y16.on){
+      const p5=node('Y_P5');els.push(S.Vlim(p5,0,()=>5.0,0.15,1.0,Y16.st));MODEL.y16P5=true;
+      for(let k=0;k<8;k++){const sn=node('Y_SW_'+k);els.push(S.Vsrc(sn,0,()=>Y16.sw[k]?4.8:0.1,80));}
+      const cn=node('Y_CLK');els.push(S.Vsrc(cn,0,t=>((t*Y16.freq)%1)<0.5?4.8:0.1,80));
+      if(NETNODE.has(find('Y_CLK')))fmax=Math.max(fmax,Math.min(Y16.freq,2000));
+      els.push(S.Vsrc(node('Y_PLSP'),0,()=>Y16.pulse?4.8:0.1,80));
+      els.push(S.Vsrc(node('Y_PLSN'),0,()=>Y16.pulse?0.1:4.8,80));
+    }
+    for(let k=0;k<8;k++){const ln=node('Y_L'+k);els.push(S.R(ln,0,1e5));MODEL.y16L.push(ln);}
+    [1,2].forEach(d=>{const arr='ABCD'.split('').map(c=>{const hn=node('Y_H'+d+c);els.push(S.R(hn,0,1e5));return hn;});MODEL.y16H.push(arr);});
+  }
+
   ELS.forEach(el=>{
     if(el.type==='wire'||el.burnt)return;
     const nets=pinHoles(el).map(netOf),nd=nets.map(n=>n?node(n):null),pr=el.props;
     const two=()=>nd[0]!==null&&nd[1]!==null;
     const nn=i=>nd[i]===null?fresh():nd[i];
+    if(el.type==='dip4'){
+      for(let k=0;k<4;k++)if(pr.bits[k])els.push(S.R(nn(k),nn(7-k),0.05));
+      const pinNets={};for(let i=0;i<8;i++)pinNets[i+1]=nd[i];
+      MODEL.ics.push({el,spec:IC_LIB.SPECS.dip4,st:el.st,pinNets});
+      return;
+    }
+    if(el.type==='seg7'){
+      const c3=nn(2),c8=nn(7);els.push(S.R(c3,c8,0.05));
+      const pinNets={};for(let i=0;i<10;i++)pinNets[i+1]=nd[i];
+      el.st.segs=el.st.segs||{};
+      [[6,'a'],[5,'b'],[3,'c'],[1,'d'],[0,'e'],[8,'f'],[9,'g'],[4,'dp']].forEach(([pi,sg])=>{
+        const m=fresh(),sst=el.st.segs[sg]||(el.st.segs[sg]={});
+        els.push(S.R(nn(pi),m,45));const d=S.Diode(m,c3,S.P.led('red'),sst);els.push(d);
+        MODEL.segs.push({el,seg:sg,d,st:sst});
+      });
+      MODEL.ics.push({el,spec:IC_LIB.SPECS.seg7,st:el.st,pinNets});
+      return;
+    }
+    if(el.type==='ic555'){
+      has555=true;
+      const pins=[0,1,2,3,4,5,6,7].map(nn),hasVcc=nd[7]!==null,hasGnd=nd[0]!==null;
+      const t5=S.Timer555(pins,hasVcc,hasGnd,el.st);els.push(t5);
+      const pinNets={};for(let i=0;i<8;i++)pinNets[i+1]=pins[i];
+      MODEL.ics.push({el,spec:IC_LIB.SPECS.ic555,st:el.st,pinNets});
+      return;
+    }
+    if(el.type.startsWith('ic')){
+      const sp=IC_LIB.SPECS[el.type],vccI=sp.vcc-1,gndI=sp.gnd-1;
+      const hasVcc=nd[vccI]!==null,hasGnd=nd[gndI]!==null;
+      const vccN=hasVcc?nd[vccI]:fresh(),gndN=hasGnd?nd[gndI]:fresh();
+      const pinNets={},pinsList=[];
+      sp.pins.forEach((p,idx)=>{
+        const n=idx===vccI?vccN:(idx===gndI?gndN:nn(idx));
+        pinNets[p.n]=n;
+        if(p.n!==sp.vcc&&p.n!==sp.gnd)pinsList.push({n,k:'p'+p.n,dir:p.dir});
+      });
+      el.st.n=pinNets;
+      const ic=S.LogicIC(vccN,gndN,pinsList,hasVcc,hasGnd,sp.eval,el.st);
+      els.push(ic);
+      MODEL.ics.push({el,spec:sp,st:el.st,pinNets});
+      return;
+    }
     switch(el.type){
      case 'res':if(two()){els.push(S.R(nd[0],nd[1],pr.R));MODEL.res.push({el,a:nd[0],b:nd[1]});}break;
      case 'led':if(two()){const m=fresh();els.push(S.R(nd[0],m,8));const d=S.Diode(m,nd[1],S.P.led(pr.color),el.st);els.push(d);MODEL.leds.push({el,d});}break;
@@ -212,11 +441,8 @@ function build(){
      case 'trafo':{fmax=Math.max(fmax,50);const a=nn(0),ct=nn(1),b=nn(2),vp=pr.Vrms*Math.SQRT2;const v1=S.Vsrc(a,ct,t=>vp*Math.sin(2*Math.PI*50*t),0.6),v2=S.Vsrc(ct,b,t=>vp*Math.sin(2*Math.PI*50*t),0.6);els.push(v1,v2);MODEL.srcs.push({el,v:v1,max:2,name:'trafo'},{el,v:v2,max:2,name:'trafo'});break;}
     }
   });
-  // jeneratör
   [0,1].forEach(i=>{const c=GEN.CH[i],r=netOf(CLIPS['g'+(i+1)+'R'].h);if(c.on&&r!==null){const n=node(r);els.push(Solver.Vsrc(n,0,t=>genV(i,t),50));if(c.wave!=='dc'&&c.wave!=='noise')fmax=Math.max(fmax,genFmax(c));else fmax=Math.max(fmax,1000);}});
-  // osiloskop
   [0,1].forEach(i=>{const t=netOf(CLIPS['s'+(i+1)+'T'].h);if(t!==null){const n=node(t);MODEL.scopeN[i]=n;els.push(Solver.R(n,0,1e6*(Scope.S.phys[i]===10?10:1)));}});
-  // multimetre
   const mr=netOf(CLIPS.mmR.h),mb=netOf(CLIPS.mmB.h);
   if(mr!==null&&mb!==null){
     const r=node(mr),b=node(mb),m=MM.mtype(),M={r,b,rsh:0,kind:'open'};
@@ -227,6 +453,7 @@ function build(){
     else if(m!=='OFF'&&m!=='HFE'&&m!=='NCV'){els.push(Solver.R(r,b,10e6));M.kind='volt';}
     MODEL.meter=M;
   }
+  if(has555)fmax=Math.max(fmax,500);
   const dt=fmax>0?Math.min(1e-4,Math.max(1e-7,1/(fmax*200))):1e-4;
   sim.setup(N,els,dt);
   NETNODE.forEach((idx,net)=>{if(prevV.has(net))sim.x[idx]=prevV.get(net);});
@@ -251,10 +478,13 @@ function record(){
   }
   const dt=sim.dt;
   for(const L of MODEL.leds){const i=L.d.i||0,st=L.el.st;st.ia=(st.ia||0)+(Math.max(0,i)-(st.ia||0))*Math.min(1,dt/4e-3);if(st.ia>0.06&&!L.el._f){L.el._f=1;ev.burn.push(L.el);}}
+  for(const SG of MODEL.segs){const i=SG.d.i||0,st=SG.st;st.ia=(st.ia||0)+(Math.max(0,i)-(st.ia||0))*Math.min(1,dt/4e-3);}
+  for(const IC of MODEL.ics){if((IC.st.fault==='over'||IC.st.fault==='rev')&&!IC.el._f){IC.el._f=1;IC.el._fault=IC.st.fault;IC.st.fault='burnt';ev.burn.push(IC.el);}}
   for(const R of MODEL.res){const v=x[R.a]-x[R.b],st=R.el.st;st.p=(st.p||0)+(v*v/R.el.props.R-(st.p||0))*Math.min(1,dt/0.03);if(st.p>1.0&&!R.el._f){R.el._f=1;ev.burn.push(R.el);}}
   for(const C of MODEL.caps){const v=x[C.a]-x[C.b];if((v<-1.5||v>C.el.props.Vmax*1.15)&&!C.el._f){C.el._f=1;ev.burn.push(C.el);}}
   for(const D of MODEL.diodes){const st=D.el.st;st.ia=(st.ia||0)+(Math.abs(D.d.i||0)-(st.ia||0))*Math.min(1,dt/0.01);if(st.ia>D.max&&!D.el._f){D.el._f=1;ev.burn.push(D.el);}}
   for(const Sx of MODEL.srcs){const i=Math.abs(Sx.v.cur(x));Sx.ia=(Sx.ia||0)+(i-(Sx.ia||0))*Math.min(1,dt/0.01);if(Sx.ia>Sx.max)ev.short=Sx.name;}
+  if(MODEL.y16P5&&Y16.on&&Y16.st.mode==='cc')ev.short='Y-0016 +5V kaynağı';
 }
 let ev={burn:[],fuseMA:false,fuseA:false,short:null};
 function handleEvents(){
@@ -263,8 +493,9 @@ function handleEvents(){
   if(ev.fuseA&&MM.S.fuseA){said=true;MM.S.fuseA=false;needBuild=true;say('💥 Multimetrenin 10A sigortası attı! 10A girişi kısa devre gibi davranır; gerilim ölçerken kırmızı prob bu girişte kalmamalı.','bad');}
   const seen=new Set();
   ev.burn.forEach(el=>{if(seen.has(el)||el.burnt)return;seen.add(el);el.burnt=true;needBuild=true;VER++;
-    const msg={led:'💨 LED yandı! Akımı sınırlayan direnç yoktu ya da çok küçüktü (LED akımı 20 mA civarında olmalı).',res:'💨 Direnç yandı! Üzerindeki güç 0.25 W sınırının çok üstündeydi (P = V²/R).',ecap:'💥 Elektrolitik kondansatör patladı! Ters bağlandı ya da gerilim sınırı aşıldı.',diode:'💨 Diyot aşırı akımdan yandı!',schottky:'💨 Diyot aşırı akımdan yandı!',zener:'💨 Zener aşırı akımdan yandı! Seri direnç kullan.'}[el.type]||'Eleman yandı.';
-    say(msg+' Elemanı seçip "Yenile" ile değiştirebilirsin.','bad');said=true;});
+    let msg={led:'💨 LED yandı! Akımı sınırlayan direnç yoktu ya da çok küçüktü (LED akımı 20 mA civarında olmalı).',res:'💨 Direnç yandı! Üzerindeki güç 0.25 W sınırının çok üstündeydi (P = V²/R).',ecap:'💥 Elektrolitik kondansatör patladı! Ters bağlandı ya da gerilim sınırı aşıldı.',diode:'💨 Diyot aşırı akımdan yandı!',schottky:'💨 Diyot aşırı akımdan yandı!',zener:'💨 Zener aşırı akımdan yandı! Seri direnç kullan.'}[el.type];
+    if(!msg&&el.type.startsWith('ic')){msg=el._fault==='rev'?`💨 ${IC_LIB.SPECS[el.type].code} ters beslemeden yandı! (VCC ve GND uçlarını kontrol et).`:`💨 ${IC_LIB.SPECS[el.type].code} aşırı besleme geriliminden yandı! (${IC_LIB.SPECS[el.type].supply}).`;}
+    say((msg||'Eleman yandı.')+' Elemanı seçip "Yenile" ile değiştirebilirsin.','bad');said=true;});
   if(ev.short&&ev.short!==lastShort&&!said){say(`⚠ Kısa devre: ${ev.short} çok yüksek akım veriyor! Bağlantıları kontrol et (osiloskop/jeneratör toprak klipsleri şebeke toprağına bağlıdır).`,'bad');lastShort=ev.short;}
   if(!ev.short)lastShort=null;
   ev={burn:[],fuseMA:false,fuseA:false,short:null};
@@ -322,8 +553,6 @@ function meterReading(){
   const z={VDC:['0.000','V'],VAC:['0.000','V'],MV:['0.0','mV'],R:['OL','MΩ'],CONT:['OL','Ω'],DIODE:['OL','V'],CAP:['0.000','nF'],HZ:['0.000','Hz'],I_UA:['0.0','μA'],I_MA:['0.00','mA'],I_A:['0.00','A']}[m];
   if(!st){R.num=z[0];R.unit=z[1];return R;}
   const VR=[[4,3,1,'V'],[40,2,1,'V'],[400,1,1,'V'],[1000,0,1,'V']];
-  const wrongJack=(MM.S.jack==='10A')!==(m==='I_A');
-  if(m==='VDC'||m==='VAC'||m==='MV'||m==='HZ'||m==='CAP'||m==='R'||m==='CONT'||m==='DIODE'||m==='I_UA'||m==='I_MA'||m==='I_A'){if(wrongJack&&!(MM.S.jack==='10A'&&m!=='I_A')){/* devam */}}
   if(MM.S.jack==='10A'&&m!=='I_A'){R.num=z[0];R.unit=z[1];return R;}
   switch(m){
     case 'VDC':Object.assign(R,rng(st.vm,VR));break;
@@ -335,10 +564,10 @@ function meterReading(){
       else{if(r<0){R.num='-'+'OL';R.unit='Ω';}else Object.assign(R,rng(r,[[400,1,1,'Ω'],[4000,3,1e3,'kΩ'],[4e4,2,1e3,'kΩ'],[4e5,1,1e3,'kΩ'],[4e6,3,1e6,'MΩ'],[4e7,2,1e6,'MΩ']]));}
       break;}
     case 'DIODE':{const v=st.vm;if(v>2.0||v<-0.05){R.num='OL';R.unit='V';}else Object.assign(R,rng(v,[[3,3,1,'V']]));break;}
-    case 'CAP':{const C=capBetween();if(C===null){R.num='0.000';R.unit='nF';}else if(C===0){R.num='0.000';R.unit='nF';}else Object.assign(R,rng(C,[[4e-9,3,1e-9,'nF'],[4e-8,2,1e-9,'nF'],[4e-7,1,1e-9,'nF'],[4e-6,3,1e-6,'μF'],[4e-5,2,1e-6,'μF'],[4e-4,1,1e-6,'μF'],[4e-3,3,1e-3,'mF']]));break;}
+    case 'CAP':{const C=capBetween();if(C===null||C===0){R.num='0.000';R.unit='nF';}else Object.assign(R,rng(C,[[4e-9,3,1e-9,'nF'],[4e-8,2,1e-9,'nF'],[4e-7,1,1e-9,'nF'],[4e-6,3,1e-6,'μF'],[4e-5,2,1e-6,'μF'],[4e-4,1,1e-6,'μF'],[4e-3,3,1e-3,'mF']]));break;}
     case 'I_UA':{if(!MM.S.fuseMA){R.num='0.0';R.unit='μA';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[4e-4,1,1e-6,'μA'],[4e-3,0,1e-6,'μA']]));break;}
     case 'I_MA':{if(!MM.S.fuseMA){R.num='0.00';R.unit='mA';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[0.04,2,1e-3,'mA'],[0.4,1,1e-3,'mA']]));break;}
-    case 'I_A':{if(MM.S.jack!=='10A'){R.num='0.00';R.unit='A';break;}if(!MM.S.fuseA){R.num='0.00';R.unit='A';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[10,2,1,'A'],[20,1,1,'A']]));break;}
+    case 'I_A':{if(MM.S.jack!=='10A'||!MM.S.fuseA){R.num='0.00';R.unit='A';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[10,2,1,'A'],[20,1,1,'A']]));break;}
   }
   R.val=m==='VDC'?st.vm:m==='VAC'?st.vac:(m==='I_MA'||m==='I_UA'||m==='I_A')?(acSel?st.iac:st.im):null;
   return R;
@@ -346,17 +575,41 @@ function meterReading(){
 let lastMeter=null;
 
 /* ---------- Canlı görsel güncelleme ---------- */
+const HEX_SEG=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg','abcefg','cdefg','adef','bcdeg','adefg','aefg'];
 function liveUpdate(){
   MODEL.leds.forEach(L=>{const g=document.getElementById('glow'+L.el.id),c=document.getElementById('core'+L.el.id);if(!g)return;const b=Math.max(0,Math.min(1.2,Math.sqrt((L.el.st.ia||0)/0.02)));g.setAttribute('opacity',Math.min(1,b*0.95).toFixed(3));g.setAttribute('r',(10+14*Math.min(1,b)).toFixed(1));c.setAttribute('opacity',Math.min(1,b*1.1).toFixed(3));});
+  MODEL.segs.forEach(S=>{const e=document.getElementById('seg_'+S.el.id+'_'+S.seg);if(!e)return;const b=Math.max(0,Math.min(1,(S.st.ia||0)/0.008));e.setAttribute('fill',b>0.08?`rgb(${Math.round(60+195*b)},${Math.round(20+30*b)},20)`:'#2b1414');});
   MODEL.res.forEach(R=>{const h=document.getElementById('heat'+R.el.id);if(h)h.setAttribute('opacity',Math.max(0,Math.min(0.8,((R.el.st.p||0)-0.25)/0.6)).toFixed(2));});
   MODEL.dcs.forEach(D=>{const st=D.el.st.dc||{},v=document.getElementById('dcsV'+D.el.id),i=document.getElementById('dcsI'+D.el.id);if(v){v.textContent=(st.mode==='cc'?Math.max(0,st.vout||0):D.el.props.V).toFixed(2)+'V';i.textContent=Math.max(0,st.i||0).toFixed(3)+'A';document.getElementById('dcsCC'+D.el.id).setAttribute('fill',st.mode==='cc'?'#ff3b1f':'#555');document.getElementById('dcsCV'+D.el.id).setAttribute('fill',st.mode==='cc'?'#555':'#2fbf4f');}});
+  if(Y16.show){
+    const x=sim.x;
+    const pcc=document.getElementById('yPwrCC'),pl=document.getElementById('yPwrLed');
+    if(pcc&&pl){
+      const cc=Y16.on&&Y16.st.mode==='cc';
+      pcc.textContent=!Y16.on?'OFF':cc?'KISA DEVRE!':(Y16.st.vout!==undefined?Y16.st.vout.toFixed(1)+' V':'+5.0 V');
+      pcc.setAttribute('fill',cc?'#dc2626':'#475569');
+      pl.setAttribute('fill',!Y16.on?'#334155':cc?'#f59e0b':'#22c55e');
+    }
+    const clk=document.getElementById('yClkLed');
+    if(clk)clk.setAttribute('fill',Y16.on&&((sim.t*Y16.freq)%1)<0.5?'#38bdf8':'#334155');
+    MODEL.y16L.forEach((nd,k)=>{
+      const e=document.getElementById('yIndLed'+k);if(!e)return;
+      const v=nd<x.length?x[nd]:0;
+      e.setAttribute('fill',Y16.on&&v>=2.0?'#ff3b30':Y16.on&&v>=0.8?'#f59e0b':'#3b0d0d');
+    });
+    MODEL.y16H.forEach((arr,d)=>{
+      let val=0;for(let b=0;b<4;b++){const nd=arr[b];if(nd<x.length&&x[nd]>=2.0)val|=1<<b;}
+      const segs=Y16.on?HEX_SEG[val]:'';
+      for(const sg of 'abcdefg'){const e=document.getElementById('yHx'+d+sg);if(e)e.setAttribute('fill',segs.includes(sg)?'#ff3b30':'#291212');}
+    });
+  }
 }
 
 /* ---------- Kablo katmanı (cihaz → klips) ---------- */
 const overlay=$('#overlay'),bench=$('#bench');
 function centerOf(el){const r=el.getBoundingClientRect(),b=bench.getBoundingClientRect();return [r.left+r.width/2-b.left,r.top+r.height/2-b.top];}
 function boardPt(x,y){const m=board.getScreenCTM();const pt=board.createSVGPoint();pt.x=x;pt.y=y;const q=pt.matrixTransform(m);const b=bench.getBoundingClientRect();return [q.x-b.left,q.y-b.top];}
-function clipPt(k,dy){const c=CLIPS[k],p=c.h?[hx(c.h[0]),hy(c.h[1])]:[c.px,c.py];return boardPt(p[0],p[1]+dy);}
+function clipPt(k,dy){const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py];return boardPt(p[0],p[1]+dy);}
 function cable(a,b,col,w,down){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const s=Math.min(220,60+d*0.25);const c1=[a[0],a[1]+(down?s:-s)],c2=[b[0],b[1]-s*0.8];return `<g opacity=".78"><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="#00000030" stroke-width="${w+2.5}" stroke-linecap="round"/><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/></g>`;}
 let CABLEMODE='normal';try{CABLEMODE=localStorage.getItem('simCableMode')||'normal';}catch(e){}
 function drawOverlay(){

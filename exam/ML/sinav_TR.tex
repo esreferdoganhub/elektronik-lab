@@ -1,0 +1,399 @@
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage{fontspec}
+\setmainfont{STIXGeneral.otf}[Path=/System/Library/Fonts/Supplemental/, BoldFont=STIXGeneralBol.otf,
+  ItalicFont=STIXGeneralItalic.otf, BoldItalicFont=STIXGeneralBolIta.otf]
+\setmonofont{Menlo}[Scale=0.88]
+\usepackage[turkish,shorthands=off]{babel}
+\usepackage[a4paper,margin=1.0cm,top=0.9cm,bottom=1.2cm]{geometry}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{array,tabularx}
+\usepackage{fancyhdr}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{tikz}
+
+\setlength{\columnsep}{0.6cm}
+\setlength{\columnseprule}{0.4pt}
+\setlength{\parindent}{0pt}
+\linespread{0.93}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\cfoot{\footnotesize Sayfa \thepage}
+
+% OTOMATİK ÜRETİLDİ: uret.py (kaynak: MLDL_Test_25_Soru_4Sik.md) -- doğrudan düzenlemeyin
+% Cevaplı sürüm: xelatex -jobname=sinav_TR_cevapli "\def\cevapmodu{}\input{sinav_TR}"
+\newif\ifcevap
+\ifdefined\cevapmodu \cevaptrue \fi
+
+\newcounter{soruno}
+\newenvironment{soru}
+  {\refstepcounter{soruno}\par\noindent\begin{minipage}{\linewidth}%
+   \textbf{\thesoruno.}\ }
+  {\end{minipage}\par\vspace{0.3em}}
+
+\newcommand{\siklar}[4]{%
+  \begin{enumerate}[label=\textbf{\Alph*)},leftmargin=1.8em,itemsep=0pt,topsep=2pt,parsep=0pt]
+    \item #1 \item #2 \item #3 \item #4
+  \end{enumerate}}
+\newcommand{\kisasiklar}[4]{%
+  \par\vspace{2pt}\noindent
+  \begin{tabularx}{\linewidth}{@{\hspace{0.4em}}l@{\ }X@{\ }l@{\ }X@{}}
+    \textbf{A)} & #1 & \textbf{B)} & #2\\
+    \textbf{C)} & #3 & \textbf{D)} & #4
+  \end{tabularx}}
+\newlist{romalar}{enumerate}{1}
+\setlist[romalar]{label=\Roman*.,leftmargin=2.2em,itemsep=0pt,topsep=2pt,parsep=0pt}
+\newlist{maddeler}{itemize}{1}
+\setlist[maddeler]{label=--,leftmargin=1.4em,itemsep=0pt,topsep=2pt,parsep=0pt}
+\newcommand{\kd}[1]{\texttt{#1}}
+\DefineVerbatimEnvironment{kod}{Verbatim}{fontsize=\scriptsize,frame=leftline,framesep=4pt,xleftmargin=2pt}
+
+
+\begin{document}
+\begin{center}
+  {\bfseries AOSB Teknik Bilimler Meslek Yüksekokulu \,--\, Alan Dışı Seçmeli Ders}\\[1pt]
+  {\large\bfseries Makine Öğrenimi ve Derin Öğrenmenin Temelleri Sınavı}
+\end{center}
+\vspace{-0.5em}
+{\small\noindent Sınav 25 sorudan oluşmaktadır; her soru 4 puandır, süre 50 dakikadır. Hesap gerektiren soru yoktur. Her sorunun yalnızca bir doğru cevabı vardır. Cevaplarınızı 2. sayfadaki optik forma, ilgili harfin yuvarlağını tamamen doldurarak işaretleyiniz. Optik formdaki kitapçık alanı A olarak işaretlenmiştir.}
+\vspace{0.2em}
+\hrule
+\vspace{0.6em}
+
+\begin{multicols*}{2}
+\raggedcolumns
+
+\begin{soru}\label{q1}
+\kd{df.\allowbreak{}drop} komutunun derste kullanılan biçimleri hakkında hangisi \textbf{yanlıştır}?
+\siklar
+  {\kd{axis=\allowbreak{}1} verildiğinde sütun silinir.}
+  {\kd{inplace=\allowbreak{}True} verildiğinde silme işlemi doğrudan \kd{df} üzerinde yapılır.}
+  {\kd{df.\allowbreak{}drop(122,\allowbreak{} inplace=\allowbreak{}True)} kodu, 122 numaralı (tamamen boş) satırı siler.}
+  {\kd{df.\allowbreak{}drop(['day',\allowbreak{} 'month',\allowbreak{} 'year'],\allowbreak{} axis=\allowbreak{}1,\allowbreak{} inplace=\allowbreak{}True)} kodu, bu üç \textbf{satırı} siler.}
+\end{soru}
+
+\begin{soru}\label{q2}
+Korelasyon elemesiyle bulunan sütunlar (BUI, DC) yalnızca \kd{X\_train}'den atılıyor, \kd{X\_test}'e dokunulmuyor. Hangileri doğrudur?
+\begin{romalar}
+  \item Hangi sütunların atılacağı kararı yalnızca \kd{X\_train} üzerinden (eğitim verisinin korelasyonundan) verilir.
+  \item Aynı sütunlar \kd{X\_test}'ten de atılmalıdır; aksi halde boyut uyumsuzluğu hatası alınır.
+  \item \kd{X\_test}'e dokunulmaması sorun değildir; model fazla sütunları kendiliğinden kullanmaz.
+\end{romalar}
+\kisasiklar{I ve II}{II ve III}{Yalnızca III}{I ve III}
+\end{soru}
+
+\begin{soru}\label{q3}
+X ve y'nin belirlenmesiyle ilgili hangisi \textbf{yanlıştır}?
+\siklar
+  {y tahmin edilecek hedef sütundur; X geri kalan özellik sütunlarıdır (ör. \kd{X =\allowbreak{} df.\allowbreak{}drop("FWI",\allowbreak{} axis=\allowbreak{}1)}, \kd{y =\allowbreak{} df["FWI"]}).}
+  {scikit-learn, X'in (satır sayısı, özellik sayısı) biçiminde 2 boyutlu olmasını bekler.}
+  {Tek özellik varsa \kd{X =\allowbreak{} df["Study Hours"]} yeterlidir; sklearn tek sütunlu Series'i otomatik olarak 2 boyuta çevirir.}
+  {\kd{X =\allowbreak{} df[["Study Hours"]]} yazımı, tek özellik olsa bile bir DataFrame üretir.}
+\end{soru}
+
+\begin{soru}\label{q4}
+X 3 özellikli bir DataFrame'dir. \kd{a,\allowbreak{} b,\allowbreak{} c,\allowbreak{} d =\allowbreak{} train\_test\_split(X,\allowbreak{} y,\allowbreak{} test\_size=\allowbreak{}0.\allowbreak{}2,\allowbreak{} random\_state=\allowbreak{}15)} çağrısından sonra hangisi kesinlikle doğrudur?
+\siklar
+  {\kd{a} ile \kd{b} aynı sayıda satıra sahiptir.}
+  {\kd{b} ile \kd{c} aynı sayıda satıra sahiptir.}
+  {\kd{c} ile \kd{d} aynı sayıda satıra sahiptir.}
+  {\kd{a} ile \kd{c} aynı sayıda satıra, \kd{a} ile \kd{b} aynı sayıda sütuna sahiptir.}
+\end{soru}
+
+\begin{soru}\label{q5}
+\kd{random\_state} ile ilgili hangileri doğrudur?
+\begin{romalar}
+  \item Sabit bir sayı verilirse her çalıştırmada aynı eğitim/test bölmesi elde edilir.
+  \item \kd{random\_state=\allowbreak{}15}, diğer sayılardan daha doğru bir bölme üretir.
+  \item Küçük veri setlerinde farklı \kd{random\_state} değerleri test skorunu belirgin biçimde değiştirebilir.
+\end{romalar}
+\kisasiklar{Yalnızca I}{I ve III}{II ve III}{I ve II}
+\end{soru}
+
+\begin{soru}\label{q6}
+\kd{StandardScaler} için \kd{fit}, \kd{transform}, \kd{fit\_transform} hakkında hangisi \textbf{yanlıştır}?
+\siklar
+  {\kd{fit} veriyi değiştirmez; yalnızca ortalama ve standart sapmayı hesaplayıp saklar.}
+  {\kd{transform}, daha önce öğrenilmiş ortalama ve standart sapma ile veriyi dönüştürür.}
+  {\kd{fit\_transform}'u bölmeden önce tüm veriye uygulamak, test bilgisinin eğitime sızmasını engeller.}
+  {Test verisine de \kd{fit\_transform} uygulanırsa test kendi ortalama ve std'siyle ölçeklenir; eğitimle tutarsız bir ölçek oluşur.}
+\end{soru}
+
+\begin{soru}\label{q7}
+Model, \kd{StandardScaler} ile standardize edilmiş \kd{X\_train} üzerinde eğitilmiştir. 20 saat çalışan yeni bir öğrencinin notu tahmin edilecektir. Hangi yaklaşım doğrudur?
+\siklar
+  {20'yi sütun adıyla bir DataFrame'e koyup eğitimdeki aynı scaler ile \kd{transform} etmek, sonucu \kd{model.\allowbreak{}predict}'e vermek}
+  {\kd{model.\allowbreak{}predict(20)} yazmak; tek bir sayı yeterlidir}
+  {20'yi DataFrame yapıp ölçeklemeden doğrudan \kd{model.\allowbreak{}predict}'e vermek}
+  {Yeni bir \kd{StandardScaler} oluşturup yalnızca bu tek değere \kd{fit\_transform} uygulamak}
+\end{soru}
+
+\begin{soru}\label{q8}
+Standardizasyon ve normalizasyon (min–max) ile ilgili hangisi \textbf{yanlıştır}?
+\siklar
+  {Standardizasyon, ortalamayı çıkarıp standart sapmaya böler: z = (x − µ) / σ.}
+  {Normalizasyon min ve max değerlere bakar: x′ = (x − x\_min) / (x\_max − x\_min); sonuç 0 ile 1 arasındadır.}
+  {Standardizasyon sonrası değerler sınırlı bir aralığa sıkıştırılmaz; ortalama 0, standart sapma 1 olur.}
+  {Normalizasyon, tüm değerleri 0–1'e sıkıştırdığı için aykırı değerlere standardizasyondan daha dayanıklıdır.}
+\end{soru}
+
+\begin{soru}\label{q9}
+Aynı gradient descent kodu, aynı öğrenme oranıyla ham veride ve standardize edilmiş veride çalıştırılıyor. Hangileri doğrudur?
+\begin{romalar}
+  \item Öğrenme oranı çok büyükse adımlar minimumu aşar; MSE azalmak yerine artıp patlayabilir.
+  \item Öğrenme oranı çok küçükse MSE azalır ama çok yavaş.
+  \item Ham veride patlayan aynı öğrenme oranı, standardize veride kararlı biçimde azalabilir.
+  \item Aynı öğrenme oranıyla gradient descent, ham veride de standardize veride de aynı kararlılıkla çalışır; ölçekleme sonucu değiştirmez.
+\end{romalar}
+\kisasiklar{I ve II}{II, III ve IV}{I, II ve III}{I, II ve IV}
+\end{soru}
+
+\begin{soru}\label{q10}
+MSE'yi minimum yapan eğim ve kesimin (m, c) neden doğrudan bir denklemle bulunabildiği anlatılırken hangisi \textbf{yanlıştır}?
+\siklar
+  {MSE, (m, c) uzayında çanak biçimlidir; en küçük değer çanağın dip noktasındadır.}
+  {\kd{LinearRegression}, bu doğruyu bulmak için küçük adımlarla deneme-yanılma (gradient descent) yapar.}
+  {Dip noktada teğetin eğimi (türev) sıfırdır; bu yüzden m ve c'ye göre kısmi türevler 0'a eşitlenip çözülür.}
+  {Çözümden c = \ensuremath{\bar{y}} − m·\ensuremath{\bar{x}} çıkar; bu yüzden doğru (\ensuremath{\bar{x}}, \ensuremath{\bar{y}}) noktasından geçer.}
+\end{soru}
+
+\begin{soru}\label{q11}
+Üç modelin eğitim ve test sonuçları:
+\begin{maddeler}
+  \item Model X: eğitimde de testte de düşük başarı (model veriyi yakalayamıyor)
+  \item Model Y: eğitimde çok yüksek, testte belirgin biçimde düşük başarı
+  \item Model Z: eğitimde ve testte yüksek, birbirine yakın başarı
+\end{maddeler}
+Doğru eşleştirme hangisidir?
+\siklar
+  {X: aşırı öğrenme, Y: yetersiz kalma, Z: iyi genelleme}
+  {X: yetersiz kalma, Y: iyi genelleme, Z: aşırı öğrenme}
+  {X: iyi genelleme, Y: aşırı öğrenme, Z: yetersiz kalma}
+  {X: yetersiz kalma, Y: aşırı öğrenme, Z: iyi genelleme}
+\end{soru}
+
+\begin{soru}\label{q12}
+Model karmaşıklığı ve over/underfitting ile ilgili hangileri doğrudur?
+\begin{romalar}
+  \item Polinom derecesini artırmak esnekliği artırır; aşırı öğrenme riski de artar.
+  \item Lasso/ElasticNet'te α çok büyük (ör. varsayılan 1.0, bu veri için) olursa katsayılar gereğinden fazla bastırılır ve performans düşer.
+  \item Dereceyi eğitim R²'sine bakarak seçmek, derece büyüdükçe eğitim R² yükseldiği için aşırı öğrenmeye yönlendirir.
+  \item Derece 0 (sabit) model aşırı öğrenir.
+\end{romalar}
+\kisasiklar{I, II ve III}{I, II ve IV}{II, III ve IV}{I ve IV}
+\end{soru}
+
+\begin{soru}\label{q13}
+Cezayir orman yangını verisi okunduğunda \kd{df.\allowbreak{}info()} tüm sütunları \kd{object} (str) gösterdi, sayısal sütunlar bile. Bunun nedeni ve çözümü nedir?
+\siklar
+  {Sütun adlarındaki gizli boşluklar yüzünden; \kd{str.\allowbreak{}strip()} tek başına sütunları sayıya çevirir.}
+  {Sayı sütunlarının arasında ikinci bölgenin başlığı olan \kd{day} yazılı bir satır kaldığı için sütunlar metin olarak kaldı; o satır silinip \kd{astype(int)} / \kd{astype(float)} ile dönüştürüldü.}
+  {Eksik değerler yüzünden; \kd{dropna} tek başına tipleri sayıya çevirir.}
+  {pandas her sütunu her zaman \kd{object} okur; regresyon için bir şey yapmaya gerek yoktur.}
+\end{soru}
+
+\begin{soru}\label{q14}
+Cezayir veri setindeki özellik mühendisliği ve temizlik adımları hakkında hangisi \textbf{yanlıştır}?
+\siklar
+  {Ölçekleme ve korelasyon elemesi, daha güvenilir istatistik elde etmek için bölmeden önce tüm veri üzerinde yapılmalıdır.}
+  {\kd{Region} sütunu, iki bölgenin farklı koşullarını modele aktarmak için üretilmiş bir özelliktir.}
+  {\kd{day}, \kd{month}, \kd{year} sütunları fiziksel büyüklük olmadıkları ve problem zaman serisi olmadığı için çıkarıldı.}
+  {\kd{np.\allowbreak{}where(df['Classes'].\allowbreak{}str.\allowbreak{}contains('not fire'),\allowbreak{} 0,\allowbreak{} 1)} kodlaması 'fire' etiketli satırları 1 yapar.}
+\end{soru}
+
+\begin{soru}\label{q15}
+Hangi eşleştirme \textbf{yanlıştır}?
+\siklar
+  {\kd{train\_test\_split} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}model\_selection}}
+  {\kd{StandardScaler}, \kd{MinMaxScaler} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}preprocessing}}
+  {\kd{PolynomialFeatures} \ensuremath{\rightarrow} \kd{sklearn.\allowbreak{}metrics}}
+  {\kd{read\_csv}, \kd{drop}, \kd{info}, \kd{corr} \ensuremath{\rightarrow} \kd{pandas} (DataFrame işlemleri)}
+\end{soru}
+
+\begin{soru}\label{q16}
+Aşağıdaki kodda hangi satır(lar) hatalıdır?
+\begin{kod}
+X = df[["Study Hours"]]                                   # (1)
+y = df["Exam Score"]                                      # (2)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=15)                 # (3)
+scaler = StandardScaler()                                 # (4)
+X_train_s = scaler.fit_transform(X_train)                 # (5)
+X_test_s  = scaler.fit_transform(X_test)                  # (6)
+model = LinearRegression()                                # (7)
+model.fit(X_train_s, y_test)                              # (8)
+y_pred = model.predict(X_test_s)                          # (9)
+print(r2_score(y_test, y_pred))                           # (10)
+\end{kod}
+\kisasiklar{(6) ve (8)}{(5) ve (8)}{(1), (6) ve (8)}{Yalnızca (8)}
+\end{soru}
+
+\begin{soru}\label{q17}
+Hata metrikleri ile ilgili hangisi \textbf{yanlıştır}?
+\siklar
+  {MSE'nin birimi, çıktının karesidir; bu yüzden yorumlaması zordur.}
+  {RMSE, MSE'nin karekökü olduğu için hatayı orijinal birime geri çevirir.}
+  {MAE, MSE'ye göre aykırı değerlere daha dayanıklıdır.}
+  {İki modeli kıyaslarken MAE değerleri, modeller farklı test kümeleriyle değerlendirilmiş olsa bile doğrudan kıyaslanabilir.}
+\end{soru}
+
+\begin{soru}\label{q18}
+R² ve düzeltilmiş R² hakkında hangileri doğrudur?
+\begin{romalar}
+  \item R², hedef değişkenin varyansının model tarafından açıklanan oranıdır; “tahminlerin yüzde kaçı doğru” demek değildir.
+  \item Düzeltilmiş R², gözlem sayısı ve özellik sayısına bağlıdır; anlamsız özellik eklemek onu yükseltmez.
+  \item Düzeltilmiş R², R²'den her zaman büyüktür.
+\end{romalar}
+\kisasiklar{Yalnızca I}{I ve II}{II ve III}{I ve III}
+\end{soru}
+
+\begin{soru}\label{q19}
+Sigmoid fonksiyonu için hangisi \textbf{yanlıştır}?
+\siklar
+  {σ(z) = 1 / (1 + e\textsuperscript{−z}) biçimindedir ve her reel sayıyı (0, 1) aralığına sıkıştırır.}
+  {z = 0 için çıktı tam 0.5'tir.}
+  {Lineer çıktı z negatif olduğunda sigmoid çıktısı da negatif olur; bu yüzden model sınıf 0 tahmin eder.}
+  {z çok büyük olduğunda çıktı 1'e yaklaşır ama 1'i geçmez.}
+\end{soru}
+
+\begin{soru}\label{q20}
+Çalışma saatine göre “geçti/kaldı” tahmini için düz lineer regresyon ve 0.5 eşiği kullanılıyor. Veriye uçta tek bir aykırı nokta eklenince, aslında geçmiş olan 7 saat çalışan öğrenci “kaldı” olarak tahmin ediliyor. Bunun temel nedeni nedir?
+\siklar
+  {Çıktının [0, 1] aralığının dışına çıkması}
+  {Modelin overfit olması}
+  {Özelliklerin ölçeklenmemiş olması}
+  {Aykırı değerin doğruyu yatırması ve 0.5 eşiğine karşılık gelen çalışma saatini kaydırması}
+\end{soru}
+
+\begin{soru}\label{q21}
+Lojistik regresyonun hipotez fonksiyonu ve karar kuralı ile ilgili hangisi \textbf{yanlıştır}?
+\siklar
+  {Sigmoid çıktısı eşikle karşılaştırılmaz; doğrudan sınıf numarası olarak kullanılır.}
+  {Hipotez, lineer ifadenin (θ\textsubscript{0} + θ\textsubscript{1}x\textsubscript{1} + θ\textsubscript{2}x\textsubscript{2} + …) sigmoidin içine konmasıyla elde edilir.}
+  {Sigmoid çıktısı, örneğin sınıf 1'e ait olma olasılığı gibi yorumlanır.}
+  {Çıktı 0.5 ve üzerindeyse sınıf 1, altındaysa sınıf 0 tahmin edilir.}
+\end{soru}
+
+\begin{soru}\label{q22}
+Çok sınıflı sınıflandırmada OvR ve OvO için hangileri doğrudur?
+\begin{romalar}
+  \item OvR'de her sınıf için o sınıfı geri kalanlardan ayıran bir model eğitilir ve en yüksek olasılığı veren model kazanır.
+  \item OvO'da her sınıf çifti için ayrı model eğitilir ve sonuç oylamayla belirlenir.
+  \item Sınıf sayısı arttıkça OvO'nun model sayısı OvR'ye göre hızla artar.
+  \item OvR'de modellerin verdiği olasılıkların toplamı mutlaka 1'dir.
+\end{romalar}
+\kisasiklar{I ve II}{I, II ve III}{I ve IV}{I, II ve IV}
+\end{soru}
+
+\begin{soru}\label{q23}
+Confusion matrix ve precision/recall ile ilgili hangisi \textbf{yanlıştır}?
+\siklar
+  {Precision, “pozitif” dediklerimizin kaçının gerçekten pozitif olduğunu gösterir; FP'yi azaltmak önemliyse (ör. spam filtresi) öncelik verilir.}
+  {Recall, gerçek pozitiflerin kaçını yakaladığımızı gösterir; FN'yi azaltmak önemliyse (ör. diyabet teşhisi) öncelik verilir.}
+  {FP, gerçekte pozitif olduğu halde negatif tahmin edilen örneklerdir; FN ise gerçekte negatif olduğu halde pozitif tahmin edilenlerdir.}
+  {Accuracy, dengesiz veride yanıltıcı olabilir.}
+\end{soru}
+
+\begin{soru}\label{q24}
+F-skoru ve accuracy ile ilgili hangileri doğrudur?
+\begin{romalar}
+  \item Fβ skorunda β > 1 ise recall daha önemlidir.
+  \item β < 1 ise precision daha önemlidir.
+  \item F-skoru 0 ile 1 arasındadır; 1'e yakınsa model hem precision hem recall açısından güçlüdür.
+  \item F1 skoru, precision ve recall'un aritmetik ortalamasıdır.
+\end{romalar}
+\kisasiklar{I ve II}{I, II ve III}{II, III ve IV}{I, III ve IV}
+\end{soru}
+
+\begin{soru}\label{q25}
+Lojistik regresyonla ilgili hangileri doğrudur?
+\begin{romalar}
+  \item Adında “regresyon” geçse de gözetimli öğrenmede bir sınıflandırma algoritmasıdır.
+  \item İkili sınıflandırmada sınıflar genelde 1 ve 0 olarak kodlanır; hangi sınıfın neyi temsil ettiğini biz belirleriz.
+  \item Lineer regresyonun çıktısını hiçbir dönüşüm uygulamadan 0.5 eşiğiyle kullanır; sigmoid gerekmez.
+\end{romalar}
+\kisasiklar{Yalnızca I}{Yalnızca III}{I ve III}{I ve II}
+\end{soru}
+
+\vfill
+\noindent\begin{tikzpicture}
+\node[anchor=south west,inner sep=0] (f) {\includegraphics[width=\linewidth]{sekiller/optik_form.png}};
+\begin{scope}[x={(f.south east)},y={(f.north west)}]
+\fill (330/1217,1093/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\ifcevap
+\fill (447/1217,980.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,909.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,839/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,768/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,697/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,626.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,555.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,484.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (378.5/1217,413.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,343/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (447/1217,272/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (241.5/1217,201/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (310/1217,130/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,980.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,909.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,839/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,768/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,697/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,626.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,555.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (651.5/1217,484.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,413.5/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (788.5/1217,343/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (720/1217,272/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fill (857/1217,201/1463) ellipse [x radius=25/1217, y radius=25/1463];
+\fi
+\end{scope}
+\end{tikzpicture}
+
+\end{multicols*}
+
+\ifcevap
+\newpage
+\cfoot{}
+\begin{center}{\large\bfseries Cevap Anahtarı ve Gerekçeler}\end{center}
+\vspace{0.4em}
+\begin{center}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|*{13}{c|}}\hline
+1 D & 2 A & 3 C & 4 D & 5 B & 6 C & 7 A & 8 D & 9 C & 10 B & 11 D & 12 A & 13 B\\\hline
+14 A & 15 C & 16 A & 17 D & 18 B & 19 C & 20 D & 21 A & 22 B & 23 C & 24 B & 25 D & \\\hline
+\end{tabular}\end{center}
+\vspace{0.6em}
+\small
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{D} -- Notlarda: “axis=1 sütun siler, inplace=True silmeyi doğrudan df üzerinde yapar”. \kd{['day',\allowbreak{}'month',\allowbreak{}'year']} \textbf{sütunlar}dır, satır değil; zaman değişkenleri \kd{axis=\allowbreak{}1} ile sütun olarak atılır
+  \item \textbf{A} -- Notlardaki “Kritik Kural”: her istatistik ve karar yalnızca X\_train üzerinden öğrenilir (I). Atılan sütunlar X\_test'ten de atılmalıdır, aksi halde boyut uyumsuzluğu hatası alınır (II). III bu kuralla çelişir
+  \item \textbf{C} -- Tek özellikte bile \kd{df["Study Hours"]} Series üretir ve \kd{LinearRegression.\allowbreak{}fit} “Expected a 2-dimensional container” hatası verir. Çözüm çift köşeli parantezdir
+  \item \textbf{D} -- Dönüş sırası \kd{X\_train,\allowbreak{} X\_test,\allowbreak{} y\_train,\allowbreak{} y\_test}. Satır sayısı eşleşmeleri: \kd{a}–\kd{c} (eğitim girdisi/çıktısı) ve \kd{b}–\kd{d} (test). \kd{a} ile \kd{b} aynı sütunlara sahiptir. \kd{d} bir Series olduğundan 3 sütunu yoktur. Eğitim ve test satır sayıları farklıdır
+  \item \textbf{B} -- Sabit sayı aynı bölmeyi verir (I). Hiçbir sayı “daha doğru” bölme üretmez (II yanlış). Küçük veride skor bölmeye duyarlıdır, notlardaki random\_state denemesi bunu gösterir (III)
+  \item \textbf{C} -- Bölmeden önce tüm veriye \kd{fit\_transform} uygulamak test bilgisini eğitime \textbf{sızdırır}. Yani C'deki ifade tersine çevrilmiştir
+  \item \textbf{A} -- Notlardaki “Yeni Veriyle Tahmin”: tek sayı vermek “Expected 2D array” hatası verir (B); ölçeklemeyi unutmak saçma sonuç (≈ 400) üretir (C). Altın kural: eğitimde kullanılan \textbf{aynı} scaler ile yalnızca \kd{transform}. Yeni scaler kullanmak (D) bu kuralı bozar
+  \item \textbf{D} -- Min–max aykırı değere \textbf{duyarlıdır}: tek bir uç değer tüm aralığı bozar ve diğer değerler dar bir banda sıkışır. Standardizasyon genelde daha dayanıklıdır
+  \item \textbf{C} -- Notlarda: adım boyutu çok büyükse hata patlar, çok küçükse çok yavaş olur (I, II). Aynı öğrenme oranında ham veride hata patlarken standardize veride hızlı ve kararlı azalır (III). IV bu gözlemle çelişir: ölçekleme gradient descent'i daha kararlı ve verimli yapar
+  \item \textbf{B} -- \kd{LinearRegression} (OLS) deneme-yanılma yapmaz, analitik formülle tek hamlede çözer. Gradient descent büyük veride kullanılır
+  \item \textbf{D} -- Notlarda: model veriyi yakalayamıyorsa “yetersiz kalır” (derece 0 hiçbir şey öğrenmez). Eğitim yüksek, test düşük \ensuremath{\rightarrow} aşırı öğrenme. Eğitim ve test R² yakın ve yüksek \ensuremath{\rightarrow} iyi genelleme. (Bu sınıflamanın İngilizce adı yetersiz kalma = underfitting)
+  \item \textbf{A} -- Derece arttıkça aşırı öğrenme riski artar (I). α = 1.0 bu veri için Lasso/ElasticNet'te katsayıları gereğinden fazla bastırıp performansı düşürdü (II). Derece arttıkça eğitim R² yükselir, bu yüzden dereceyi eğitim R²'siyle seçmek yanıltır (III). Derece 0 sabit modeldir, “hiçbir şey öğrenmez”; aşırı öğrenme yapmaz (IV yanlış)
+  \item \textbf{B} -- Tüm sütunların \kd{object} kalma nedeni arada kalan \kd{day} başlık satırıdır. \kd{dropna} onu silmez, \kd{strip} yalnızca sütun adlarını temizler. Silindikten sonra tipler \kd{int}/\kd{float}'a çevrilir. Regresyon \kd{object} sütunlarla çalışamaz
+  \item \textbf{A} -- Notlardaki “Kritik Kural”: ölçekleme ve korelasyon elemesi bölmeden önce tüm veriye yapılırsa test bilgisi eğitime sızar (data leakage); her istatistik yalnızca X\_train üzerinden öğrenilir
+  \item \textbf{C} -- \kd{PolynomialFeatures} \kd{sklearn.\allowbreak{}preprocessing} içindedir; \kd{sklearn.\allowbreak{}metrics} başarı ölçütleri içindir
+  \item \textbf{A} -- (6): teste \kd{fit\_transform} değil yalnızca \kd{transform} uygulanmalı. (8): model \kd{y\_train} ile eğitilmeli; \kd{y\_test} ile eğitmek hem yanlış hem de satır sayısı uyumsuzluğu hatasına yol açar
+  \item \textbf{D} -- İki modeli kıyaslarken aynı veri ve aynı test kümesi kullanılmalıdır; farklı test kümelerindeki MAE'ler doğrudan kıyaslanamaz
+  \item \textbf{B} -- R² açıklanan varyanstır (I). Düzeltilmiş R² n ve p'ye bağlıdır ve anlamsız özellikte yükselmez (II). Düzeltilmiş R² her zaman R²'den küçük ya da ona eşittir (III yanlış)
+  \item \textbf{C} -- Sigmoid çıktısı daima (0, 1) aralığındadır, negatif olmaz. z negatifse çıktı 0.5'in altındadır ve sınıf 0 tahmin edilir
+  \item \textbf{D} -- Aykırı değer doğrunun yönünü değiştirir ve 0.5 eşiğine karşılık gelen çalışma saatini kaydırır; eşik civarındaki noktaların sınıfı değişir. Çıktının [0,1] dışına çıkması ayrı bir sorundur
+  \item \textbf{A} -- Notlarda: sigmoidin çıktısı olasılık gibi yorumlanır ve sınıfa çevirmek için eşik (0.5) kullanılır (hθ(x) ≥ 0.5 \ensuremath{\rightarrow} 1, aksi halde 0). Doğrudan sınıf numarası değildir. B, C ve D notlardaki ifadelerdir
+  \item \textbf{B} -- OvR: K model, en yüksek olasılık (I). OvO: K(K−1)/2 model, oylama (II). Çok sınıfta OvO'nun model sayısı patlar (III). OvR olasılıklarının toplamı 1 olmak zorunda değildir (IV yanlış)
+  \item \textbf{C} -- FP ve FN tanımları ters çevrilmiş. FP: gerçekte negatif ama pozitif tahmin edilen; FN: gerçekte pozitif ama negatif tahmin edilen
+  \item \textbf{B} -- β > 1 recall, β < 1 precision ağırlıklıdır (I, II). F-skoru 0–1 arasındadır, 1'e yakınsa hem precision hem recall güçlüdür (III). Notlardaki formül F1 = 2·P·R / (P + R)'dir, precision ve recall'un düz (aritmetik) ortalaması değildir (IV yanlış)
+  \item \textbf{D} -- Sınıflandırma algoritmasıdır (I); sınıflar 1/0 kodlanır, anlamını biz belirleriz (II). Lojistik regresyon lineer ifadeyi sigmoidden geçirir, sigmoid gereklidir (III yanlış)
+\end{enumerate}
+\fi
+
+\end{document}
