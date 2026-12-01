@@ -2383,6 +2383,43 @@ function holeName(h){
 const H=(s)=>{if(s.startsWith('Y:'))return ['Y',s.slice(2)];const m=/^([a-j]|TN|TP|BP|BN)(\d+)$/.exec(s);return [ +m[2]-1, RL[m[1]] ];};
 let say=(m,t)=>{const f=$('#fb');f.className=t&&t!=='info'?t:'';f.textContent=m;};
 function info(t,b){$('#infoCard').innerHTML=`<div class="stepno">Bilgi · imleci bir parçanın üzerine getir</div><h2>${t}</h2><p style="margin:2px 0 0">${b}</p>`;}
+const SFX=(()=>{
+  let ctx=null,muted=false;
+  try{muted=localStorage.getItem('simMuted')==='1';}catch(e){}
+  const ensure=()=>{
+    if(muted||typeof window==='undefined')return null;
+    try{
+      if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(C)ctx=new C();}
+      if(ctx&&ctx.state==='suspended')ctx.resume();
+    }catch(e){ctx=null;}
+    return ctx;
+  };
+  const tone=(f1,f2,dur=0.025,type='triangle',vol=0.055,delay=0)=>{
+    const c=ensure();if(!c)return;
+    try{
+      const t0=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+      o.type=type;o.frequency.setValueAtTime(f1,t0);
+      if(f2&&f2!==f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+dur);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(vol,t0+0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.005);
+    }catch(e){}
+  };
+  return {
+    get muted(){return muted;},
+    toggle(){muted=!muted;try{localStorage.setItem('simMuted',muted?'1':'0');}catch(e){}if(!muted)tone(720,940,0.03,'triangle',0.06);return muted;},
+    click(){tone(640,520,0.02,'triangle',0.045);},
+    sw(on){on?tone(620,960,0.028,'square',0.04):tone(520,340,0.028,'square',0.04);},
+    press(){tone(720,560,0.02,'triangle',0.055);},
+    rel(){tone(460,380,0.016,'sine',0.035);},
+    snap(){tone(340,560,0.03,'triangle',0.055);},
+    del(){tone(420,240,0.035,'triangle',0.05);},
+    rot(){tone(520,680,0.025,'sine',0.045);},
+    ok(){tone(587,587,0.07,'sine',0.05,0);tone(880,880,0.09,'sine',0.05,0.065);},
+    bad(){tone(220,140,0.14,'sawtooth',0.05);}
+  };
+})();
 const fmtSI=(x,u,d=3)=>{const a=Math.abs(x);let sc=1,p='';if(a>=1e6){sc=1e6;p='M';}else if(a>=1e3){sc=1e3;p='k';}else if(a>=1||a===0){}else if(a>=1e-3){sc=1e-3;p='m';}else if(a>=1e-6){sc=1e-6;p='μ';}else{sc=1e-9;p='n';}return (+(x/sc).toPrecision(d))+' '+p+u;};
 
 /* ---------- Eleman tipleri ---------- */
@@ -2834,10 +2871,10 @@ function record(){
 let ev={burn:[],fuseMA:false,fuseA:false,short:null};
 function handleEvents(){
   let said=false;
-  if(ev.fuseMA&&MM.S.fuseMA){said=true;MM.S.fuseMA=false;needBuild=true;say('💥 Multimetrenin mA sigortası attı! Akım konumunda gerilim kaynağına paralel bağlandı ya da akım 400 mA\'i aştı. "Sigortayı değiştir" ile yenile.','bad');}
-  if(ev.fuseA&&MM.S.fuseA){said=true;MM.S.fuseA=false;needBuild=true;say('💥 Multimetrenin 10A sigortası attı! 10A girişi kısa devre gibi davranır; gerilim ölçerken kırmızı prob bu girişte kalmamalı.','bad');}
+  if(ev.fuseMA&&MM.S.fuseMA){said=true;MM.S.fuseMA=false;needBuild=true;SFX.bad();say('💥 Multimetrenin mA sigortası attı! Akım konumunda gerilim kaynağına paralel bağlandı ya da akım 400 mA\'i aştı. "Sigortayı değiştir" ile yenile.','bad');}
+  if(ev.fuseA&&MM.S.fuseA){said=true;MM.S.fuseA=false;needBuild=true;SFX.bad();say('💥 Multimetrenin 10A sigortası attı! 10A girişi kısa devre gibi davranır; gerilim ölçerken kırmızı prob bu girişte kalmamalı.','bad');}
   const seen=new Set();
-  ev.burn.forEach(el=>{if(seen.has(el)||el.burnt)return;seen.add(el);el.burnt=true;needBuild=true;VER++;
+  ev.burn.forEach(el=>{if(seen.has(el)||el.burnt)return;seen.add(el);el.burnt=true;needBuild=true;VER++;SFX.bad();
     let msg={led:'💨 LED yandı! Akımı sınırlayan direnç yoktu ya da çok küçüktü (LED akımı 20 mA civarında olmalı).',res:'💨 Direnç yandı! Üzerindeki güç 0.25 W sınırının çok üstündeydi (P = V²/R).',ecap:'💥 Elektrolitik kondansatör patladı! Ters bağlandı ya da gerilim sınırı aşıldı.',diode:'💨 Diyot aşırı akımdan yandı!',schottky:'💨 Diyot aşırı akımdan yandı!',zener:'💨 Zener aşırı akımdan yandı! Seri direnç kullan.'}[el.type];
     if(!msg&&el.type.startsWith('ic')){msg=el._fault==='rev'?`💨 ${IC_LIB.SPECS[el.type].code} ters beslemeden yandı! (VCC ve GND uçlarını kontrol et).`:`💨 ${IC_LIB.SPECS[el.type].code} aşırı besleme geriliminden yandı! (${IC_LIB.SPECS[el.type].supply}).`;}
     say((msg||'Eleman yandı.')+' Elemanı seçip "Yenile" ile değiştirebilirsin.','bad');said=true;});
@@ -3020,19 +3057,19 @@ board.addEventListener('pointerdown',e=>{
   const yact=t.closest('[data-yact]');
   if(yact){
     const ya=yact.dataset.yact;
-    if(ya==='pwr'){Y16.on=!Y16.on;needBuild=true;VER++;say('Y-0016 Mini güç '+(Y16.on?'açıldı (+5 V).':'kapatıldı.'),'info');return;}
-    if(ya.startsWith('sw:')){const k=+ya.slice(3);Y16.sw[k]=Y16.sw[k]?0:1;VER++;return;}
-    if(ya==='freq'){const FS=[1,10,100,1000];Y16.freq=FS[(FS.indexOf(Y16.freq)+1)%FS.length];needBuild=true;VER++;say('Osilatör frekansı: '+(Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'),'info');return;}
-    if(ya==='pulse'){Y16.pulse=1;VER++;DRAG={kind:'ypulse'};board.setPointerCapture(e.pointerId);return;}
+    if(ya==='pwr'){Y16.on=!Y16.on;needBuild=true;VER++;SFX.sw(Y16.on);say('Y-0016 Mini güç '+(Y16.on?'açıldı (+5 V).':'kapatıldı.'),'info');return;}
+    if(ya.startsWith('sw:')){const k=+ya.slice(3);Y16.sw[k]=Y16.sw[k]?0:1;VER++;SFX.sw(Y16.sw[k]);return;}
+    if(ya==='freq'){const FS=[1,10,100,1000];Y16.freq=FS[(FS.indexOf(Y16.freq)+1)%FS.length];needBuild=true;VER++;SFX.click();say('Osilatör frekansı: '+(Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'),'info');return;}
+    if(ya==='pulse'){Y16.pulse=1;VER++;SFX.press();DRAG={kind:'ypulse'};board.setPointerCapture(e.pointerId);return;}
   }
   const act=t.closest('[data-act]');
   if(act){const [eid,sub]=act.dataset.id.split(':'),el=elById(eid),a=act.dataset.act;
-    if(a==='dipsw'){el.props.bits[+sub]^=1;needBuild=true;VER++;renderProps();updateICLive();return;}
-    if(a==='btn'){el.pressed=true;needBuild=true;VER++;DRAG={kind:'btn',el};board.setPointerCapture(e.pointerId);return;}
+    if(a==='dipsw'){el.props.bits[+sub]^=1;needBuild=true;VER++;SFX.sw(el.props.bits[+sub]);renderProps();updateICLive();return;}
+    if(a==='btn'){el.pressed=true;needBuild=true;VER++;SFX.press();DRAG={kind:'btn',el};board.setPointerCapture(e.pointerId);return;}
     if(a==='pot'){DRAG={kind:'pot',el,y0:p.y,x0:p.x,pos0:el.props.pos};board.setPointerCapture(e.pointerId);select(el);return;}
-    if(a==='btnlock'){el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;renderProps();say(el.props.latch?'Buton basılı kilitlendi: devre kapalı kalır, bu sırada cihazlarda rahatça ayar yapabilirsin. Kilidi açmak için kilit simgesine tekrar tıkla.':'Buton kilidi açıldı: artık sadece basılı tutarken kapanır.',el.props.latch?'ok':'info');return;}
-    if(a==='sw'){el.props.on=!el.props.on;needBuild=true;VER++;return;}
-    if(a==='dcs+'||a==='dcs-'){const d=e.shiftKey?0.1:0.5;el.props.V=Math.max(0,Math.min(30,+(el.props.V+(a==='dcs+'?d:-d)).toFixed(2)));needBuild=true;VER++;renderProps();return;}
+    if(a==='btnlock'){el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;SFX.sw(el.props.latch);renderProps();say(el.props.latch?'Buton basılı kilitlendi: devre kapalı kalır, bu sırada cihazlarda rahatça ayar yapabilirsin. Kilidi açmak için kilit simgesine tekrar tıkla.':'Buton kilidi açıldı: artık sadece basılı tutarken kapanır.',el.props.latch?'ok':'info');return;}
+    if(a==='sw'){el.props.on=!el.props.on;needBuild=true;VER++;SFX.sw(el.props.on);return;}
+    if(a==='dcs+'||a==='dcs-'){const d=e.shiftKey?0.1:0.5;el.props.V=Math.max(0,Math.min(30,+(el.props.V+(a==='dcs+'?d:-d)).toFixed(2)));needBuild=true;VER++;SFX.click();renderProps();return;}
   }
   const cl=t.closest('[data-clip]');
   if(cl){DRAG={kind:'clip',k:cl.dataset.clip};board.setPointerCapture(e.pointerId);info(...CLIPINFO[cl.dataset.clip]);return;}
@@ -3049,15 +3086,15 @@ board.addEventListener('pointerdown',e=>{
     if(TYPES[PLACE.type].dip){
       if(p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
         const dh=snapDipHole(PLACE.type,p.x);
-        const el=addEl(PLACE.type,{at:dh,rot:PLACE.rot});needBuild=true;select(el);
+        const el=addEl(PLACE.type,{at:dh,rot:PLACE.rot});needBuild=true;SFX.snap();select(el);
         say(`${TYPES[PLACE.type].name} orta kanala yerleştirildi. Sağdaki Datasheet kartından bacaklarını izleyebilirsin.`,'ok');
       }
       return;
     }
-    if(h&&h[0]!=='Y'){const el=addEl(PLACE.type,{at:h,rot:PLACE.rot});needBuild=true;select(el);say(`${TYPES[PLACE.type].name} yerleştirildi. Yeni bir tane için tekrar tıkla; bitirmek için Esc.`,'ok');}
+    if(h&&h[0]!=='Y'){const el=addEl(PLACE.type,{at:h,rot:PLACE.rot});needBuild=true;SFX.snap();select(el);say(`${TYPES[PLACE.type].name} yerleştirildi. Yeni bir tane için tekrar tıkla; bitirmek için Esc.`,'ok');}
     return;
   }
-  if(TOOL==='wire'){if(!h)return;if(!WIRE0){WIRE0=h;say('Kablonun ikinci ucu için bir deliğe ya da Y-0016 soketine tıkla (Esc: iptal).');}else{if(h[0]!==WIRE0[0]||h[1]!==WIRE0[1]){addEl('wire',{pins:[WIRE0,h],props:{color:WIRECOL}});needBuild=true;say(`Kablo eklendi: ${holeName(WIRE0)} → ${holeName(h)}`,'ok');}WIRE0=null;ghost('');}return;}
+  if(TOOL==='wire'){if(!h)return;if(!WIRE0){WIRE0=h;SFX.click();say('Kablonun ikinci ucu için bir deliğe ya da Y-0016 soketine tıkla (Esc: iptal).');}else{if(h[0]!==WIRE0[0]||h[1]!==WIRE0[1]){addEl('wire',{pins:[WIRE0,h],props:{color:WIRECOL}});needBuild=true;SFX.snap();say(`Kablo eklendi: ${holeName(WIRE0)} → ${holeName(h)}`,'ok');}WIRE0=null;ghost('');}return;}
   select(null);
 });
 board.addEventListener('pointermove',e=>{
@@ -3111,10 +3148,10 @@ board.addEventListener('pointermove',e=>{
 let hoverKey=null;
 board.addEventListener('pointerup',e=>{
   const d=DRAG;DRAG=null;if(!d)return;const p=bpt(e);
-  if(d.kind==='ypulse'){Y16.pulse=0;VER++;return;}
-  if(d.kind==='btn'){if(!d.el.props.latch){d.el.pressed=false;needBuild=true;VER++;}return;}
-  if(d.kind==='clip'){const h=holeAt(p.x,p.y,12);if(h)CLIPS[d.k].h=h;else parkClip(d.k);VER++;needBuild=true;if(h){say(`${CLIPINFO[d.k][0]} → ${holeName(h)}`,'ok');probeHint(d.k);}hlNet(null);return;}
-  if(d.kind==='pin'){const h=holeAt(p.x,p.y,12);const pp=d.el.pins[d.i];if(h)pp.h=h;VER++;needBuild=true;hlNet(null);return;}
+  if(d.kind==='ypulse'){Y16.pulse=0;VER++;SFX.rel();return;}
+  if(d.kind==='btn'){if(!d.el.props.latch){d.el.pressed=false;needBuild=true;VER++;SFX.rel();}return;}
+  if(d.kind==='clip'){const h=holeAt(p.x,p.y,12);if(h)CLIPS[d.k].h=h;else parkClip(d.k);VER++;needBuild=true;SFX.snap();if(h){say(`${CLIPINFO[d.k][0]} → ${holeName(h)}`,'ok');probeHint(d.k);}hlNet(null);return;}
+  if(d.kind==='pin'){const h=holeAt(p.x,p.y,12);const pp=d.el.pins[d.i];if(h){pp.h=h;SFX.snap();}VER++;needBuild=true;hlNet(null);return;}
   if((d.kind==='move'||d.kind==='body'||d.kind==='tap')&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6){
     if(d.moved){if(d.orig)d.el.at=d.orig;if(d.body0)d.el.body=d.body0;VER++;}
     openPop(d.el,e.clientX,e.clientY);return;}
@@ -3129,10 +3166,10 @@ document.addEventListener('keydown',e=>{
   if(mod&&k==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if(mod&&k==='y'){e.preventDefault();redo();return;}
   if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();renderICCard();}
-  if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;e.preventDefault();}
+  if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;SFX.del();e.preventDefault();}
   if((e.key==='r'||e.key==='R')){
-    if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;}
-    else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;renderICCard();}
+    if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;SFX.rot();}
+    else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;SFX.rot();renderICCard();}
   }
 });
 
@@ -3300,13 +3337,13 @@ document.addEventListener('pointerup',e=>{
   if(TYPES[d.t].dip){
     if(p.x>=hx(0)-16&&p.x<=hx(NC-1)+16&&p.y>=hy(2)&&p.y<=hy(15)){
       const dh=snapDipHole(d.t,p.x);
-      const el=addEl(d.t,{at:dh,rot:0});needBuild=true;select(el);PLACE=null;TOOL=null;renderTools();
+      const el=addEl(d.t,{at:dh,rot:0});needBuild=true;SFX.snap();select(el);PLACE=null;TOOL=null;renderTools();
       say(`${PNAME[d.t]} orta kanala (${dh[0]+1}. sütundan) yerleştirildi. Datasheet kartından bacaklarını izleyebilirsin.`,'ok');
     }else say('Entegreyi breadboard orta kanalının üzerine bırak.','warn');
     return;
   }
-  if(TYPES[d.t].rigid){const h=holeAt(p.x,p.y,10);if(!h||h[0]==='Y'){say('Bir breadboard deliğinin üzerine bırak (delikler bırakınca yeşil yanar).','warn');return;}const el=addEl(d.t,{at:h,rot:0});needBuild=true;select(el);PLACE=null;TOOL=null;renderTools();say(`${PNAME[d.t]} ${holeName(h)} deliğine yerleştirildi. R ile döndürebilir, sürükleyerek taşıyabilirsin.`,'ok');}
-  else{PLACE=null;addFlex(d.t,[p.x-20,p.y-20]);renderTools();}
+  if(TYPES[d.t].rigid){const h=holeAt(p.x,p.y,10);if(!h||h[0]==='Y'){say('Bir breadboard deliğinin üzerine bırak (delikler bırakınca yeşil yanar).','warn');return;}const el=addEl(d.t,{at:h,rot:0});needBuild=true;SFX.snap();select(el);PLACE=null;TOOL=null;renderTools();say(`${PNAME[d.t]} ${holeName(h)} deliğine yerleştirildi. R ile döndürebilir, sürükleyerek taşıyabilirsin.`,'ok');}
+  else{PLACE=null;SFX.snap();addFlex(d.t,[p.x-20,p.y-20]);renderTools();}
 });
 
 /* ---------- Araç çubuğu ve özellikler ---------- */
@@ -3317,16 +3354,18 @@ function renderTools(){
    <button class="tb" id="tRot">⟳ Döndür (R)</button><button class="tb" id="tDel">🗑 Sil (Del)</button><button class="tb" id="tClr">Tahtayı temizle</button>
    <span class="sep"></span><button class="tb${Y16.show?' on':''}" id="tY16" title="Y-0016 Mini sayısal eğitim panelini (güç, anahtar, saat, LED, hex) göster/gizle">▦ Y-0016 Mini</button>
    <button class="tb${WIDEB?' on':''}" id="tWide" title="Breadboard alanını büyüt/küçült">⤢ Geniş</button>
+   <button class="tb${SFX.muted?'':' on'}" id="tSfx" title="Tuş ve devre ses efektlerini aç/kapat">${SFX.muted?'🔇 Sessiz':'🔊 Ses'}</button>
    <span class="sep"></span><span class="cablab">Cihaz kabloları:</span><span class="seg">${[['normal','Normal'],['trans','Şeffaf'],['hide','Gizli']].map(([k,t])=>`<button class="tb${CABLEMODE===k?' on':''}" data-cab="${k}" title="${k==='hide'?'Kablolar görünmez ama bağlantı ve ölçüm sürer':k==='trans'?'Kablolar soluk görünür':'Kablolar normal görünür'}">${t}</button>`).join('')}</span>`;
   $('#tools').querySelectorAll('[data-cab]').forEach(b=>b.onclick=()=>{CABLEMODE=b.dataset.cab;try{localStorage.setItem('simCableMode',CABLEMODE);}catch(e){}VER++;renderTools();say({normal:'Cihaz kabloları normal görünümde.',trans:'Cihaz kabloları şeffaf: altlarındaki elemanlar görünür. Bağlantılar ve ölçümler aynen sürüyor.',hide:'Cihaz kabloları gizlendi: bağlantılar ve ölçümler aynen sürüyor. Prob ve klips uçları breadboard\'da görünmeye devam eder; değerleri sağdaki "Ölçüm izleme" panelinden takip edebilirsin.'}[CABLEMODE]);});
   $('#tUndo').onclick=undo;$('#tRedo').onclick=redo;renderHistBtns();
   $('#tWire').onclick=()=>{TOOL=TOOL==='wire'?null:'wire';PLACE=null;WIRE0=null;ghost('');renderTools();if(TOOL)say('Kablo: önce bir deliğe veya Y-0016 soketine, sonra diğerine tıkla. Renk listeden seçilir. Esc: çık.');};
   $('#tCol').onchange=()=>{WIRECOL=$('#tCol').value;};
-  $('#tRot').onclick=()=>{if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;renderICCard();}else if(PLACE)PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;};
-  $('#tDel').onclick=()=>{if(SEL){delEl(SEL);needBuild=true;renderICCard();}};
-  $('#tClr').onclick=()=>{if(confirm('Breadboard\'daki tüm elemanlar ve kablolar silinsin mi?')){clearBoard();needBuild=true;renderICCard();}};
+  $('#tRot').onclick=()=>{if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;SFX.rot();renderICCard();}else if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;SFX.rot();}};
+  $('#tDel').onclick=()=>{if(SEL){delEl(SEL);needBuild=true;SFX.del();renderICCard();}};
+  $('#tClr').onclick=()=>{if(confirm('Breadboard\'daki tüm elemanlar ve kablolar silinsin mi?')){clearBoard();needBuild=true;SFX.del();renderICCard();}};
   $('#tY16').onclick=()=>{Y16.show=!Y16.show;needBuild=true;VER++;renderTools();say(Y16.show?'Y-0016 Mini sayısal paneli açıldı (+5V, GND, A–H anahtarlar, OSC/PULSE, L0–L7, Hex).':'Y-0016 Mini paneli gizlendi.','info');};
   $('#tWide').onclick=()=>{WIDEB=!WIDEB;renderTools();drawOverlay();};
+  $('#tSfx').onclick=()=>{const m=SFX.toggle();renderTools();say(m?'Tuş ses efektleri kapatıldı.':'Tuş ses efektleri açıldı.','info');};
 }
 function opt(list,val,fmt){return list.map(v=>`<option value="${v}" ${Math.abs(v-val)<1e-15||v===val?'selected':''}>${fmt(v)}</option>`).join('');}
 const fmtV=(v,u)=>v!==0&&Math.abs(v)<1e-9?(+(v/1e-12).toPrecision(3))+' p'+u:fmtSI(v,u);
@@ -3370,7 +3409,7 @@ function renderProps(){
   if(T.dip&&el.type!=='dip4')f=`<p style="margin:2px 0;font-size:.82rem;color:var(--sub)">${IC_LIB.SPECS[el.type].supply}. Canlı bacak durumunu yukarıdaki <b>Datasheet</b> kartından izleyebilirsin.</p>`;
   c.innerHTML=`<div class="stepno">Seçili eleman</div><h2>${T.name}${el.burnt?' <span style="color:#c0392b">(yanmış)</span>':''}</h2><div class="props">${f}<div class="verr" id="pErr" hidden></div></div>
    <div class="row">${T.rigid?`<button class="b sm" id="pRot">${T.dip?'⟳ 180° Döndür':'⟳ Döndür'}</button>`:''}<button class="b sm" id="pDel">🗑 Sil</button>${el.burnt?'<button class="b sm pri" id="pFix">Yenile</button>':''}</div>`;
-  c.querySelectorAll('[data-dipbit]').forEach(b=>b.onclick=()=>{p.bits[+b.dataset.dipbit]^=1;needBuild=true;VER++;renderProps();updateICLive();});
+  c.querySelectorAll('[data-dipbit]').forEach(b=>b.onclick=()=>{p.bits[+b.dataset.dipbit]^=1;needBuild=true;VER++;SFX.sw(p.bits[+b.dataset.dipbit]);renderProps();updateICLive();});
   c.querySelectorAll('[data-p]').forEach(inp=>{inp.oninput=inp.onchange=()=>{const k=inp.dataset.p;let v=inp.type==='checkbox'?inp.checked:(inp.dataset.s?inp.value:+inp.value);el.props[k]=v;if(k==='latch')el.pressed=v;needBuild=true;VER++;if(inp.type!=='range')renderProps();else{const b=inp.parentNode.querySelector('b');if(b)b.textContent=(+v).toFixed(1)+' V';const t=c.querySelector('.vtxt[data-v="'+k+'"]');if(t)t.value=fmtV(+v,'V');}};});
   c.querySelectorAll('.vtxt').forEach(inp=>{
     const k=inp.dataset.v,u=inp.dataset.u,err=$('#pErr');
@@ -3379,8 +3418,8 @@ function renderProps(){
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){inp.value=fmtV(el.props[k],u);inp.classList.remove('bad');err.hidden=true;inp.blur();}};
     inp.oninput=()=>{if(inp.classList.contains('bad')){inp.classList.remove('bad');err.hidden=true;}};
   });
-  if($('#pRot'))$('#pRot').onclick=()=>{el.rot=(el.rot+(T.dip?2:1))&3;needBuild=true;VER++;renderICCard();};
-  $('#pDel').onclick=()=>{delEl(el);needBuild=true;renderICCard();};
+  if($('#pRot'))$('#pRot').onclick=()=>{el.rot=(el.rot+(T.dip?2:1))&3;needBuild=true;VER++;SFX.rot();renderICCard();};
+  $('#pDel').onclick=()=>{delEl(el);needBuild=true;SFX.del();renderICCard();};
   if($('#pFix'))$('#pFix').onclick=()=>{el.burnt=false;el._f=0;el._fault=null;el.st={};needBuild=true;VER++;renderProps();renderICCard();say('Eleman yenilendi.','ok');};
 }
 
@@ -4006,7 +4045,7 @@ function checkStep(){
   if(G2.mode!=='exp')return;const st=EXPS[G2.exp].steps[G2.step],c=$('#chk');if(!c)return;
   if(!st.check){c.innerHTML='';return;}
   let ok=false;try{ok=!!st.check();}catch(e){ok=false;}
-  if(ok&&!G2.done[G2.step]){G2.done[G2.step]=true;const d=$(`#lessonCard [data-s="${G2.step}"]`);if(d)d.classList.add('ok');}
+  if(ok&&!G2.done[G2.step]){G2.done[G2.step]=true;SFX.ok();const d=$(`#lessonCard [data-s="${G2.step}"]`);if(d)d.classList.add('ok');}
   c.innerHTML=G2.done[G2.step]?'<span class="okc">✔ Bu adım tamamlandı</span>':'<span class="wait">○ Bekleniyor: adımı kendin yap ya da "▶ Göster"e bas</span>';
 }
 function probeHint(k){
@@ -4073,6 +4112,7 @@ try{
   else if(md==='serbest'){startTab=TABS.length-1;Y16.show=true;}
 }catch(e){}
 openTab(startTab);
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.closest&&t.closest('button,[data-btn],[data-sc],[data-si],.scb,.clickable')&&!t.closest('#tSfx,[data-dipbit],#tRot,#pRot,#tDel,#pDel'))SFX.click();});
 requestAnimationFrame(loop);
 
 </script>

@@ -38,6 +38,43 @@ function holeName(h){
 const H=(s)=>{if(s.startsWith('Y:'))return ['Y',s.slice(2)];const m=/^([a-j]|TN|TP|BP|BN)(\d+)$/.exec(s);return [ +m[2]-1, RL[m[1]] ];};
 let say=(m,t)=>{const f=$('#fb');f.className=t&&t!=='info'?t:'';f.textContent=m;};
 function info(t,b){$('#infoCard').innerHTML=`<div class="stepno">Bilgi · imleci bir parçanın üzerine getir</div><h2>${t}</h2><p style="margin:2px 0 0">${b}</p>`;}
+const SFX=(()=>{
+  let ctx=null,muted=false;
+  try{muted=localStorage.getItem('simMuted')==='1';}catch(e){}
+  const ensure=()=>{
+    if(muted||typeof window==='undefined')return null;
+    try{
+      if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(C)ctx=new C();}
+      if(ctx&&ctx.state==='suspended')ctx.resume();
+    }catch(e){ctx=null;}
+    return ctx;
+  };
+  const tone=(f1,f2,dur=0.025,type='triangle',vol=0.055,delay=0)=>{
+    const c=ensure();if(!c)return;
+    try{
+      const t0=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+      o.type=type;o.frequency.setValueAtTime(f1,t0);
+      if(f2&&f2!==f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+dur);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(vol,t0+0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.005);
+    }catch(e){}
+  };
+  return {
+    get muted(){return muted;},
+    toggle(){muted=!muted;try{localStorage.setItem('simMuted',muted?'1':'0');}catch(e){}if(!muted)tone(720,940,0.03,'triangle',0.06);return muted;},
+    click(){tone(640,520,0.02,'triangle',0.045);},
+    sw(on){on?tone(620,960,0.028,'square',0.04):tone(520,340,0.028,'square',0.04);},
+    press(){tone(720,560,0.02,'triangle',0.055);},
+    rel(){tone(460,380,0.016,'sine',0.035);},
+    snap(){tone(340,560,0.03,'triangle',0.055);},
+    del(){tone(420,240,0.035,'triangle',0.05);},
+    rot(){tone(520,680,0.025,'sine',0.045);},
+    ok(){tone(587,587,0.07,'sine',0.05,0);tone(880,880,0.09,'sine',0.05,0.065);},
+    bad(){tone(220,140,0.14,'sawtooth',0.05);}
+  };
+})();
 const fmtSI=(x,u,d=3)=>{const a=Math.abs(x);let sc=1,p='';if(a>=1e6){sc=1e6;p='M';}else if(a>=1e3){sc=1e3;p='k';}else if(a>=1||a===0){}else if(a>=1e-3){sc=1e-3;p='m';}else if(a>=1e-6){sc=1e-6;p='μ';}else{sc=1e-9;p='n';}return (+(x/sc).toPrecision(d))+' '+p+u;};
 
 /* ---------- Eleman tipleri ---------- */
@@ -489,10 +526,10 @@ function record(){
 let ev={burn:[],fuseMA:false,fuseA:false,short:null};
 function handleEvents(){
   let said=false;
-  if(ev.fuseMA&&MM.S.fuseMA){said=true;MM.S.fuseMA=false;needBuild=true;say('💥 Multimetrenin mA sigortası attı! Akım konumunda gerilim kaynağına paralel bağlandı ya da akım 400 mA\'i aştı. "Sigortayı değiştir" ile yenile.','bad');}
-  if(ev.fuseA&&MM.S.fuseA){said=true;MM.S.fuseA=false;needBuild=true;say('💥 Multimetrenin 10A sigortası attı! 10A girişi kısa devre gibi davranır; gerilim ölçerken kırmızı prob bu girişte kalmamalı.','bad');}
+  if(ev.fuseMA&&MM.S.fuseMA){said=true;MM.S.fuseMA=false;needBuild=true;SFX.bad();say('💥 Multimetrenin mA sigortası attı! Akım konumunda gerilim kaynağına paralel bağlandı ya da akım 400 mA\'i aştı. "Sigortayı değiştir" ile yenile.','bad');}
+  if(ev.fuseA&&MM.S.fuseA){said=true;MM.S.fuseA=false;needBuild=true;SFX.bad();say('💥 Multimetrenin 10A sigortası attı! 10A girişi kısa devre gibi davranır; gerilim ölçerken kırmızı prob bu girişte kalmamalı.','bad');}
   const seen=new Set();
-  ev.burn.forEach(el=>{if(seen.has(el)||el.burnt)return;seen.add(el);el.burnt=true;needBuild=true;VER++;
+  ev.burn.forEach(el=>{if(seen.has(el)||el.burnt)return;seen.add(el);el.burnt=true;needBuild=true;VER++;SFX.bad();
     let msg={led:'💨 LED yandı! Akımı sınırlayan direnç yoktu ya da çok küçüktü (LED akımı 20 mA civarında olmalı).',res:'💨 Direnç yandı! Üzerindeki güç 0.25 W sınırının çok üstündeydi (P = V²/R).',ecap:'💥 Elektrolitik kondansatör patladı! Ters bağlandı ya da gerilim sınırı aşıldı.',diode:'💨 Diyot aşırı akımdan yandı!',schottky:'💨 Diyot aşırı akımdan yandı!',zener:'💨 Zener aşırı akımdan yandı! Seri direnç kullan.'}[el.type];
     if(!msg&&el.type.startsWith('ic')){msg=el._fault==='rev'?`💨 ${IC_LIB.SPECS[el.type].code} ters beslemeden yandı! (VCC ve GND uçlarını kontrol et).`:`💨 ${IC_LIB.SPECS[el.type].code} aşırı besleme geriliminden yandı! (${IC_LIB.SPECS[el.type].supply}).`;}
     say((msg||'Eleman yandı.')+' Elemanı seçip "Yenile" ile değiştirebilirsin.','bad');said=true;});
