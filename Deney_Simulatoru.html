@@ -896,7 +896,7 @@ function Diode(a,k,p,st){
     dyn(c,x){
       const vr=x[a]-x[k];let v=vr;
       if(v>=0||!p.Vz)v=pnjlim(v,this.vd,nvt,vcrit);
-      if(p.Vz&&v<-p.Vz+0.2){const vo=this.vd;if(v<vo-0.3)v=vo-0.3;}
+      if(p.Vz&&v<-p.Vz+0.2){const vo=this.vd;if(vo>-p.Vz)v=Math.max(v,-p.Vz);else if(v<vo-0.3)v=vo-0.3;}
       if(v<-1e3)v=-1e3;
       this.lim=Math.abs(v-vr)>1e-4;this.vd=v;
       const e=Math.exp(Math.min(v/nvt,80));
@@ -928,6 +928,20 @@ function Mos(g,d,s,p,st){
       const ieq=id-gds*vds-gm*vgs;c.I(dd,ss,ieq);
     },
     accept(x){st.vgs=this.vgs;const vgs=x[g]-Math.min(x[d],x[s]),vds=Math.abs(x[d]-x[s]),vov=vgs-p.Vth;let id=0;if(vov>0)id=vds<vov?p.K*(vov*vds-vds*vds/2):p.K/2*vov*vov;this.id=id;}};
+}
+/* IRFZ44N kılıfı: kanal + gövde diyodu (≈60 V çığ kırılmasıyla) + kapı kapasiteleri + kapı sızıntısı.
+   Değerler Infineon IRFZ44NPbF datasheet'inden: V(BR)DSS ≥ 55 V, Ciss 1470 pF, Coss 360 pF, Crss 88 pF,
+   IGSS ≤ 100 nA @ 20 V (→ kapı sızıntı direnci ≥ 200 MΩ; boşta kalan kapı yükünü uzun süre tutar). */
+function MosPkg(g,d,s,p,st){
+  st.body=st.body||{};st.cgs=st.cgs||{};st.cgd=st.cgd||{};st.cds=st.cds||{};
+  const els=[Mos(g,d,s,p,st),Diode(s,d,p.body||P.body,st.body),R(g,s,p.Rgs||1e7)];
+  if(p.Cgs)els.push(Cap(g,s,p.Cgs,st.cgs));
+  if(p.Cgd)els.push(Cap(g,d,p.Cgd,st.cgd));
+  if(p.Cds)els.push(Cap(d,s,p.Cds,st.cds));
+  // Çözücü her düğüme sayısal kararlılık için GMIN (1 GΩ) ekler; bu, boştaki kapıyı ~1.5 s'de boşaltırdı.
+  // Kapı oksidi neredeyse kusursuz yalıtkan olduğundan kapı düğümünde bu sızıntıyı iptal et (gerçek sızıntı = Rgs).
+  if(g)els.push({nodes:[g],lin(c){c.G(g,0,-GMIN);}});
+  return els;
 }
 /* Bipolar transistör (Ebers-Moll taşıma modeli, Early etkisi çıkış iletkenliğiyle).
    p: {pol:+1 NPN / −1 PNP, Is, bf, br, vaf} */
@@ -1170,7 +1184,7 @@ const P={
   d1n5819:{Is:3e-5,n:1.04},
   zener:(vz)=>({Is:2.5e-9,n:1.75,Vz:vz,Ib:5e-3,nz:1}),
   led:(col)=>({Is:0.01/Math.exp(LEDV[col]/(2*VT)),n:2}),
-  irfz44n:{Vth:3.0,K:20,lam:0.01},
+  irfz44n:{Vth:3.0,K:20,lam:0.01,Cgs:1.38e-9,Cgd:88e-12,Cds:272e-12,Rgs:1e11,body:{Is:1e-12,n:1.0,Vz:60,Ib:1e-3,nz:1}},
   body:{Is:1e-12,n:1.0},
   bc238:{pol:1,Is:1.8e-14,bf:250,br:5,vaf:80},
   bd139:{pol:1,Is:2e-13,bf:120,br:4,vaf:100},
@@ -1258,7 +1272,7 @@ function Timer555(pins,hasVcc,hasGnd,st){
       else if(vth>vc)st.q=0;
     }};
 }
-return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,LogicIC,Timer555,P,LEDV,VT,parseSI};
+return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,MosPkg,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,LogicIC,Timer555,P,LEDV,VT,parseSI};
 })();
 
 
@@ -1927,39 +1941,54 @@ const rdBit=(x,nd,gnd)=>((x[nd]-x[gnd])>=L_TH)?1:0;
 
 /* ---- İç mantık şeması SVG üreticileri (Datasheet gövdesi için) ---- */
 const G={
-  and:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8H0A8 8 0 0 1 0 8H-10Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  nand:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8H-1A8 8 0 0 1 -1 8H-10Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="9.5" cy="0" r="2.3" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`,
-  or:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8Q-1 -8 10 0Q-1 8 -10 8Q-6 0 -10 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  nor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -8Q-2 -8 8 0Q-2 8 -11 8Q-7 0 -11 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="10.5" cy="0" r="2.3" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`,
-  xor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 -8Q-9 0 -13 8" fill="none" stroke="#1f2933" stroke-width="1.5"/><path d="M-9 -8Q0 -8 10 0Q0 8 -9 8Q-5 0 -9 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  not:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-8 -6L5 0L-8 6Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="7.5" cy="0" r="2.2" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`
+  and:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -9H1A9 9 0 0 1 1 9H-11Z" fill="#eef6ff" stroke="#1e3a5f" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  nand:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -9H-1A9 9 0 0 1 -1 9H-11Z" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.5" cy="0" r="2.5" fill="#fff" stroke="#1e3a5f" stroke-width="1.4"/></g>`,
+  or:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-12 -9Q-2 -9 10 0Q-2 9 -12 9Q-6 0 -12 -9Z" fill="#ecfdf5" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  nor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 -9Q-3 -9 8 0Q-3 9 -13 9Q-7 0 -13 -9Z" fill="#ecfdf5" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.7" cy="0" r="2.5" fill="#fff" stroke="#14532d" stroke-width="1.4"/></g>`,
+  xor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-15 -9Q-9 0 -15 9" fill="none" stroke="#4c1d95" stroke-width="1.5" stroke-linecap="round"/><path d="M-11 -9Q-1 -9 10 0Q-1 9 -11 9Q-5 0 -11 -9Z" fill="#f5f3ff" stroke="#4c1d95" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  not:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 -7L6 0L-9 7Z" fill="#fffbeb" stroke="#78350f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8.6" cy="0" r="2.3" fill="#fff" stroke="#78350f" stroke-width="1.4"/></g>`
 };
 
 /* ---- 4x 2-girişli kapı şeması (74LS08 / 32 / 00 / 86 standart pin sırası) ---- */
 function quadGateInner(type,px,pyBot,pyTop){
   const g=G[type];
   let s='';
-  // Alt 2 kapı: (1,2->3) ve (4,5->6), üst 2 kapı: (9,10->8) ve (12,13->11)
-  [[0,1,2,1],[3,4,5,1],[1,2,0,-1],[4,5,3,-1]].forEach(([ia,ib,iy,dir],idx)=>{
+  [[0,1,2],[3,4,5],[1,2,0],[4,5,3]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
     const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
-    const y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xB)/2,gy=y0+dy*24;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${g(0,0,0.82)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*11}H${gx-3}M${xB} ${y0}V${gy-dy*11}H${gx+3}M${gx} ${gy+dy*11}V${gy+dy*16}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-38;
+      s+=`<path d="M${xL} ${y0}V${pyBot-23}H${gx-4.5}V${gy+8}M${xR} ${y0}V${pyBot-23}H${gx+4.5}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-10}V${gy-18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${g(0,0,0.92)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+38;
+      s+=`<path d="M${xL} ${y0}V${pyTop+23}H${gx-4.5}V${gy-8}M${xR} ${y0}V${pyTop+23}H${gx+4.5}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+10}V${gy+18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${g(0,0,0.92)}</g>`;
+    }
   });
   return s;
 }
 /* ---- 74LS02 NOR özel pin sırası (1=1Y,2=1A,3=1B ...) ---- */
 function quadNorInner(px,pyBot,pyTop){
   let s='';
-  [[1,2,0,1],[4,5,3,1],[0,1,2,-1],[3,4,5,-1]].forEach(([ia,ib,iy,dir],idx)=>{
+  [[1,2,0],[4,5,3],[0,1,2],[3,4,5]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
     const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
-    const y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xB)/2,gy=y0+dy*24;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${G.nor(0,0,0.82)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*11}H${gx-3}M${xB} ${y0}V${gy-dy*11}H${gx+3}M${gx} ${gy+dy*11}V${gy+dy*16}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-38;
+      s+=`<path d="M${xL} ${y0}V${pyBot-23}H${gx-4.5}V${gy+8}M${xR} ${y0}V${pyBot-23}H${gx+4.5}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-10}V${gy-18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${G.nor(0,0,0.92)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+38;
+      s+=`<path d="M${xL} ${y0}V${pyTop+23}H${gx-4.5}V${gy-8}M${xR} ${y0}V${pyTop+23}H${gx+4.5}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+10}V${gy+18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${G.nor(0,0,0.92)}</g>`;
+    }
   });
   return s;
 }
@@ -1967,10 +1996,18 @@ function quadNorInner(px,pyBot,pyTop){
 function hexNotInner(px,pyBot,pyTop){
   let s='';
   [[0,1,0],[2,3,0],[4,5,0],[8,7,1],[10,9,1],[12,11,1]].forEach(([ia,iy,top])=>{
-    const xA=px(top?13-ia:ia),xY=px(top?13-iy:iy),y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xY)/2,gy=y0+dy*22;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${G.not(0,0,0.78)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*8}H${gx}M${gx} ${gy+dy*8}V${gy+dy*14}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xA=px(top?13-ia:ia),xY=px(top?13-iy:iy),gx=(xA+xY)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-37;
+      s+=`<path d="M${xA} ${y0}V${pyBot-22}H${gx}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-9}V${gy-17}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${G.not(0,0,0.88)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+37;
+      s+=`<path d="M${xA} ${y0}V${pyTop+22}H${gx}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+9}V${gy+17}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${G.not(0,0,0.88)}</g>`;
+    }
   });
   return s;
 }
@@ -2108,11 +2145,17 @@ const SPECS={
    ],
    truth:{h:['~PRE','~CLR','CLK','D','Q','~Q'],r:[['0','1','X','X','1','0'],['1','0','X','X','0','1'],['1','1','↑','0','0','1'],['1','1','↑','1','1','0'],['1','1','0/1','X','Q₀','~Q₀']],note:'Normal sayma/saklama için ~PRE ve ~CLR pinleri +5V (veya boş) bırakılır.'},
    inner(px,pb,pt){
-     const w=px(2.6)-px(0.1),ym=(pb+pt)/2;
-     return `<rect x="${px(0.1)}" y="${pt+12}" width="${w}" height="${pb-pt-24}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${px(1.35)}" y="${ym+4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-1 (D ↑)</text>
-      <rect x="${px(3.3)}" y="${pt+12}" width="${w}" height="${pb-pt-24}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${px(4.55)}" y="${ym+4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-2 (D ↑)</text>`;
+     const yT=pt+22,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const ff=(x0,x1,lbl)=>{
+       const w=x1-x0,cx=(x0+x1)/2;
+       return `<rect x="${x0}" y="${yT}" width="${w}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+        <text x="${cx}" y="${ym-5}" font-size="9.5" font-weight="800" fill="#1e3a5f" text-anchor="middle">${lbl}</text>
+        <text x="${cx}" y="${ym+7}" font-size="8" fill="#475569" text-anchor="middle">D ↑ · Q / Q′</text>
+        <path d="M${cx-6} ${yB}l6-6 6 6" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+        <circle cx="${x0+10}" cy="${yT}" r="2.2" fill="#fff" stroke="#1d6fa5" stroke-width="1.2"/>
+        <circle cx="${x1-10}" cy="${yT}" r="2.2" fill="#fff" stroke="#1d6fa5" stroke-width="1.2"/>`;
+     };
+     return ff(px(0.15),px(2.65),'FF-1')+ff(px(3.35),px(5.85),'FF-2');
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -2146,10 +2189,15 @@ const SPECS={
    ],
    truth:{h:['R0(1)','R0(2)','Sayma'],r:[['1','1','QD QC QB QA = 0 0 0 0 (Sıfırla)'],['0','X','CKA/CKB ↓ ile sayar'],['X','0','CKA/CKB ↓ ile sayar']],note:'Boş kalan R0 pini TTL\'de 1 okunur! Sayıcı çalışmıyorsa R0(1) ve R0(2)\'nin GND\'de olduğunu kontrol edin. BCD için QB ve QD → R0(1), R0(2).'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(5.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">÷2 (CKA→QA) + ÷8 (CKB→QB..QD)</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="9" fill="#9b1c1c" text-anchor="middle">Pin 5: VCC · Pin 10: GND</text>`;
+     const yT=pt+20,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const x1=px(0.1),x2=px(2.15),x3=px(2.5),x4=px(5.85);
+     return `<rect x="${x1}" y="${yT}" width="${x2-x1}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+      <text x="${(x1+x2)/2}" y="${ym-4}" font-size="10" font-weight="800" fill="#1e3a5f" text-anchor="middle">÷2</text>
+      <text x="${(x1+x2)/2}" y="${ym+9}" font-size="7.5" fill="#475569" text-anchor="middle">CKA ○▷ QA</text>
+      <rect x="${x3}" y="${yT}" width="${x4-x3}" height="${hh}" rx="5" fill="#ecfdf5" stroke="#15803d" stroke-width="1.4"/>
+      <text x="${(x3+x4)/2}" y="${ym-6}" font-size="9.5" font-weight="800" fill="#14532d" text-anchor="middle">÷8 Sayıcı</text>
+      <text x="${(x3+x4)/2}" y="${ym+6}" font-size="7.5" fill="#475569" text-anchor="middle">CKB ○▷ QB·QC·QD</text>
+      <text x="${(x1+x4)/2}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">R0(1)·R0(2)=1 → Sıfırla · Pin 5: VCC · Pin 10: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -2179,10 +2227,12 @@ const SPECS={
    ],
    truth:{h:['J','K','CLK','Q₊'],r:[['0','0','↓','Q₀ (Tut)'],['0','1','↓','0 (Reset)'],['1','0','↓','1 (Set)'],['1','1','↓','Q₀′ (Toggle)']],note:'~PRE ve ~CLR aktif-düşüktür (normal çalışmada +5V veya boş).'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(7.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-1 &amp; FF-2 (JK · ↓ düşen kenar)</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="9" fill="#9b1c1c" text-anchor="middle">Pin 5: VCC · Pin 13: GND</text>`;
+     const yT=pt+20,yB=pb-24,hh=yB-yT,ym=(yT+yB)/2;
+     const jk=(x0,x1,lbl)=>`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${hh}" rx="5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4"/>
+      <text x="${(x0+x1)/2}" y="${ym-4}" font-size="9.5" font-weight="800" fill="#4c1d95" text-anchor="middle">${lbl}</text>
+      <text x="${(x0+x1)/2}" y="${ym+8}" font-size="7.8" fill="#475569" text-anchor="middle">J · K · ○▷ CLK</text>`;
+     return jk(px(0.1),px(3.35),'FF-1 (J-K)')+jk(px(3.75),px(7.0),'FF-2 (J-K)')+
+      `<text x="${px(3.5)}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">Düşen kenar (↓) · Pin 5: VCC · Pin 13: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -2219,10 +2269,13 @@ const SPECS={
    ],
    truth:{h:['D C B A','Rakam','Aktif Segmentler'],r:[['0 0 0 0','0','a b c d e f'],['0 0 0 1','1','b c'],['0 0 1 0','2','a b d e g'],['0 0 1 1','3','a b c d g'],['0 1 0 0','4','b c f g'],['0 1 0 1','5','a c d f g'],['0 1 1 0','6','a c d e f g'],['0 1 1 1','7','a b c'],['1 0 0 0','8','a b c d e f g'],['1 0 0 1','9','a b c d f g']],note:'Pin sırasına dikkat: A=7, B=1, C=2, D=6. Çıkışlar a..g ortak katot (COM=GND) ekrana gider.'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(7.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-3}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">BCD (A,B,C,D) → 7-SEG (a..g)</text>
-      <text x="${(xL+xR)/2}" y="${ym+11}" font-size="8.8" fill="#52606d" text-anchor="middle">Aktif HIGH çıkış · Ortak Katot (5161AS)</text>`;
+     const yT=pt+20,yB=pb-20,hh=yB-yT,ym=(yT+yB)/2;
+     const xL=px(0.2),xR=px(6.8),sx=px(5.9),sy=ym;
+     return `<rect x="${xL}" y="${yT}" width="${xR-xL-40}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+      <text x="${(xL+xR-40)/2}" y="${ym-4}" font-size="9.5" font-weight="800" fill="#1e3a5f" text-anchor="middle">BCD (A,B,C,D) → 7-SEG</text>
+      <text x="${(xL+xR-40)/2}" y="${ym+9}" font-size="7.8" fill="#475569" text-anchor="middle">Aktif HIGH (a..g) · ~LT / ~BI</text>
+      <rect x="${sx-14}" y="${sy-18}" width="28" height="36" rx="3" fill="#0f172a" stroke="#334155"/>
+      <g fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"><path d="M${sx-6} ${sy-12}h12M${sx+7} ${sy-11}v9M${sx+7} ${sy+2}v9M${sx-6} ${sy+12}h12M${sx-7} ${sy+2}v9M${sx-7} ${sy-11}v9M${sx-6} ${sy}h12"/></g>`;
    },
    eval(x,vcc,gnd,st){
      const b=n=>rdBit(x,n,gnd);
@@ -2251,10 +2304,18 @@ const SPECS={
    ],
    truth:{h:['Koşul','OUT (Pin 3)','DISCH (Pin 7)'],r:[['~RESET < 0.7 V','LOW','GND\'ye iletir'],['TRIG < 1/3 Vcc','HIGH','Açık devre (Hi-Z)'],['THRES > 2/3 Vcc','LOW','GND\'ye iletir'],['Arada (1/3..2/3)','Önceki durum','Önceki durum']],note:'Astable frekans: f = 1.44 / ((R1 + 2·R2)·C).'},
    inner(px,pb,pt){
-     const xL=px(0.25),xR=px(2.75),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#fff6e5" stroke="#c07000" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="9.5" font-weight="700" fill="#7a4500" text-anchor="middle">3×5kΩ · Karşılaştırıcılar</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="8.5" fill="#7a4500" text-anchor="middle">SR FF · Çıkış · Deşarj</text>`;
+     const xL=px(0.1),xR=px(2.9),yT=pt+20,yB=pb-20,ym=(yT+yB)/2;
+     const rx=xL+28,bx=rx+42,bw=xR-bx-6;
+     return `<rect x="${xL}" y="${yT}" width="${xR-xL}" height="${yB-yT}" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+      <path d="M${rx} ${yT+6}v8l-4 2 8 3-8 3 8 3-4 2v8l-4 2 8 3-8 3 8 3-4 2v8l-4 2 8 3-8 3 8 3-4 2v6" fill="none" stroke="#92400e" stroke-width="1.2"/>
+      <text x="${rx-13}" y="${ym-10}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <text x="${rx-13}" y="${ym+3}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <text x="${rx-13}" y="${ym+16}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <polygon points="${rx+12},${ym-22} ${rx+12},${ym-8} ${rx+28},${ym-15}" fill="#fde68a" stroke="#92400e" stroke-width="1.1"/>
+      <polygon points="${rx+12},${ym+8} ${rx+12},${ym+22} ${rx+28},${ym+15}" fill="#fde68a" stroke="#92400e" stroke-width="1.1"/>
+      <rect x="${bx}" y="${ym-18}" width="${bw}" height="36" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+      <text x="${bx+bw/2}" y="${ym-2}" font-size="8.5" font-weight="800" fill="#78350f" text-anchor="middle">SR FF</text>
+      <text x="${bx+bw/2}" y="${ym+10}" font-size="7.2" fill="#92400e" text-anchor="middle">OUT · DISCH</text>`;
    }
  },
  dip4:{
@@ -2296,7 +2357,7 @@ const SPECS={
 /* ---- Breadboard delikleri + canlı datasheet çizimi ---- */
 function datasheetSVG(spec,el,pinNets,simX,holes,hoverPin){
   const K=spec.np/2;
-  const W=340,H=198,xL=42,xR=W-42,step=K>1?(xR-xL)/(K-1):0;
+  const W=340,H=216,xL=42,xR=W-42,step=K>1?(xR-xL)/(K-1):0;
   const px=i=>K>1?xL+i*step:W/2;
   const pyTop=44,pyBot=H-44;
   const xBox=xL-22,wBox=xR-xL+44;
@@ -2815,7 +2876,7 @@ function build(){
      case 'pot':{const a=nn(0),w=nn(1),b=nn(2);els.push(S.R(a,w,Math.max(0.5,pr.R*pr.pos)));els.push(S.R(w,b,Math.max(0.5,pr.R*(1-pr.pos))));break;}
      case 'btn':if(two()&&(el.pressed||pr.latch))els.push(S.R(nd[0],nd[1],0.05));break;
      case 'sw':if(two()&&pr.on)els.push(S.R(nd[0],nd[1],0.05));break;
-     case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(S.Mos(g,d,s,S.P.irfz44n,el.st));el.st.body=el.st.body||{};els.push(S.Diode(s,d,S.P.body,el.st.body));els.push(S.R(g,s,1e7));break;}
+     case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(...S.MosPkg(g,d,s,S.P.irfz44n,el.st));break;}
      case 'r7805':{const inp=nn(0),gnd=nn(1),out=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,gnd,()=>5,2.0,1.0,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:gnd});break;}
      case 'lm317':{const adj=nn(0),out=nn(1),inp=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,adj,()=>1.25,2.2,1.5,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:adj});break;}
      case 'bat':if(two()){if(nd[0]===nd[1])shortWarn='9 V pilin uçları kısa devre!';const v=S.Vsrc(nd[0],nd[1],()=>pr.V,1.5);els.push(v);MODEL.srcs.push({el,v,max:3,name:'9 V pil'});}break;
@@ -3750,6 +3811,18 @@ const SCHEM_LM317=SCH.svg(440,205,
   SCH.t(28,104,'V<tspan class="ss">in</tspan>','end')+SCH.t(28,120,'8–20 V','end','sv')+SCH.t(206,94,'R1 240 Ω','middle')+
   SCH.t(273,122,'R2 720 Ω')+SCH.t(273,138,'ayar','start','sv')+SCH.t(362,91,'R<tspan class="ss">L</tspan> 1 kΩ')+
   SCH.t(292,27,'V<tspan class="ss">out</tspan> ≈ 1.25 · (1 + R2/R1)','middle','sv')+SCH.t(292,195,'R2 arttıkça V<tspan class="ss">out</tspan> artar','middle','sv'));
+const SCHEM_MOS=SCH.svg(440,225,
+  SCH.src(50,120)+SCH.w(50,100,50,25,250,25)+SCH.rV(250,45)+SCH.ledV(250,85)+SCH.w(250,105,250,122)+
+  '<path d="M236 135V165M242 128V138M242 145V155M242 162V172M242 133H250V122M242 167H250V185M242 150H250V167M236 150H200" class="sw"/><path d="M243 150L250 146.5L250 153.5Z" class="sf"/>'+
+  SCH.w(250,185,250,205,50,205,50,140)+
+  SCH.w(120,25,120,62)+'<circle cx="120" cy="64" r="2.5" class="sd"/><circle cx="120" cy="88" r="2.5" class="sd"/><path d="M120 88L134 66" class="sw"/>'+
+  SCH.w(120,90,120,150,140,150)+SCH.rH(160,150)+SCH.w(180,150,200,150)+
+  SCH.w(205,150,205,166)+'<circle cx="205" cy="168" r="2.5" class="sd"/><circle cx="205" cy="186" r="2.5" class="sd"/><path d="M196 177H214M205 177V170" class="sw"/>'+SCH.w(205,188,205,205)+
+  SCH.dot(205,150)+SCH.dot(205,205)+SCH.dot(120,25)+
+  SCH.t(36,116,'12 V','end')+SCH.t(262,41,'1 kΩ')+SCH.t(272,82,'LED')+
+  SCH.t(262,132,'D','start','sv')+SCH.t(262,182,'S','start','sv')+SCH.t(226,144,'G','end','sv')+SCH.t(300,150,'IRFZ44N')+SCH.t(300,168,'V<tspan class="ss">th</tspan> ≈ 3 V','start','sv')+
+  SCH.t(108,80,'S1','end')+SCH.t(160,138,'10 kΩ','middle')+SCH.t(220,181,'buton')+
+  SCH.t(220,220,'Kapı boşta kalınca C<tspan class="ss">GS</tspan> yükünü tutar','middle','sv'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -3879,7 +3952,22 @@ const EXPS=[
    {t:'Dropout: giriş kaynağını 8 V\'a indir. LM317 artık 7.5 V\'u tutamaz; çıkış yaklaşık 8 − 2.2 = 5.8 V olur. Ayarlı çıkış için de girişte pay bırakmak gerekir.',act(){X.dc.props.V=8;needBuild=true;VER++;},check:()=>X.dc.props.V<8.5&&inR(mval(),5.4,6.1)},
    {t:'Yük değişimi: girişi yeniden 12 V yap, yükü 220 Ω seç. Çıkış ≈7.5 V\'ta kalır; yük akımı ≈34 mA\'dir. LM317\'nin gerilim kaybı 12−7.5 = 4.5 V olduğundan, yüksek akımda yine ısınma hesabı gerekir.' ,act(){X.dc.props.V=12;X.rl.props.R=220;needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&inR(mval(),7.2,7.8)}
   ]},
- {tab:'13 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
+ {tab:'13 MOSFET',title:'MOSFET: kapı, eşik gerilimi ve bobin yükü (IRFZ44N)',schem:SCHEM_MOS,
+  intro:'MOSFET gerilimle sürülen bir anahtardır: kapı (G) ile kaynak (S) arasındaki gerilim eşiği (V<sub>th</sub>, IRFZ44N\'de 2–4 V) aşınca savak (D) ile kaynak arası iletir. Kapı, ince bir oksitle kanaldan yalıtılmıştır; bu yüzden kapı akım çekmez, bir kondansatör gibi yük tutar (C<sub>iss</sub> ≈ 1470 pF). SMPS\'teki MOSFET (TNY266\'nın içinde) aynı şekilde çalışır. Bobinli yükte MOSFET kapanınca bobin akımını sürdürmek ister ve savakta yüksek bir gerilim sıçraması oluşur; IRFZ44N bunu ≈60 V\'ta çığ kırılmasıyla sınırlar (V<sub>(BR)DSS</sub> ≥ 55 V). Bu sıçramayı diyot ya da diyot+zener ile kenetlemek, SMPS\'teki D3+D1 devresinin küçük ölçekli halidir.',
+  setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');part('mos','g15');wire('j17','BN17','#111');setMosVar('A');},
+  steps:[
+   {t:'Devre: +12 V → 1 kΩ (8–12) → LED (12–13) → savak (D, 16. sütun alt). Kaynak (S, 17) – rayında. Kapı (G, 15) devresi: + rayı → 10 kΩ (9–13) → S1 anahtarı (13–15) → kapı. Buton (22–24) kapıyı – rayına bağlar. S1 kapalıyken LED sönük.',act(){setMosVar('A');}},
+   {t:'S1 anahtarına tıkla (aç): kapıya 10 kΩ üzerinden 12 V gelir, V<sub>GS</sub> ≫ V<sub>th</sub> → MOSFET iletir, LED yanar.',act(){if(X.sw){X.sw.props.on=true;needBuild=true;VER++;}},check:()=>X.led&&(X.led.st.ia||0)>0.005},
+   {t:'S1\'i tekrar kapat: kapı artık hiçbir yere bağlı değil (boşta). LED <b>yanık kalır</b>! Kapı–kaynak kapasitesi (≈1.4 nF) yükünü tutuyor; kapı sızıntısı çok küçük (I<sub>GSS</sub> ≤ 100 nA). Gerçek MOSFET\'te bu durum dakikalarca sürebilir. Dikkat: kapıya multimetre bağlarsan 10 MΩ giriş direnci kapıyı birkaç on milisaniyede boşaltır.',act(){if(X.sw){X.sw.props.on=false;needBuild=true;VER++;}},check:()=>X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)>0.005},
+   {t:'Butona bas: kapı – rayına bağlanır, kapasite boşalır, LED söner. Bırakınca da sönük kalır. Bu yüzden gerçek devrelerde kapıdan – rayına bir “aşağı çekme” direnci (ör. 10 kΩ) konur: kapı boşta kalıp MOSFET istemeden iletmesin. Sağlamlık testi de bu davranışa dayanır.',act(){if(X.btn){X.btn.pressed=true;needBuild=true;VER++;setTimeout(()=>{X.btn.pressed=false;needBuild=true;VER++;},400);}},check:()=>X.btn&&!X.btn.pressed&&X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)<0.0005},
+   {t:'Eşik gerilimi: kapı devresi 10 kΩ potansiyometreyle değiştirildi (9–11, sürgü 10 → kapı). Multimetre V⎓ kapıyı ölçüyor. Potu yavaşça çevir: V<sub>GS</sub> ≈ 3 V\'u geçince LED yanar. Bulduğun değer V<sub>th</sub>\'dir (datasheet: 2–4 V; her MOSFET\'te biraz farklıdır).',act(){setMosVar('B');},check:()=>X.led&&(X.led.st.ia||0)>0.005&&MM.mtype()==='VDC'&&inR(mval(),2.8,3.8)},
+   {t:'İletim direnci: potu en üste al (V<sub>GS</sub> ≈ 12 V). Multimetrenin kırmızı probunu savağa (16) taşı: V<sub>DS</sub> yalnızca ≈0.1 mV. R<sub>DS(on)</sub> = V<sub>DS</sub> / I<sub>D</sub> (I<sub>D</sub> ≈ 10 mA) → birkaç mΩ (datasheet: en çok 17.5 mΩ, V<sub>GS</sub> = 10 V). Açık MOSFET neredeyse kısa devre gibidir; bu yüzden üzerinde çok az güç harcanır. Gerçek devrede bu kadar küçük gerilimi LED yüküyle ölçmek zordur: R<sub>DS(on)</sub> için 1–2 A çeken bir yük (ampul, güç direnci) kullanılır; deney föyünde anlatılıyor.',act(){if(X.pot){X.pot.props.pos=0;}clip('mmR','j16');needBuild=true;VER++;},check:()=>MM.mtype()==='VDC'&&inR(mval(),0,0.05)},
+   {t:'Bobin yükü: yük 100 Ω + 10 mH bobinle değiştirildi (8–16). Jeneratör kapıyı 1 kHz, 0–10 V kare dalgayla sürüyor. Osiloskopta AUTO: CH1 kapı, CH2 savak. MOSFET kapandığı an savakta ≈60 V\'luk dar bir tepe görülür: bobin akımını sürdürmek isteyip gerilimi yükseltir, MOSFET çığ kırılmasıyla bunu sınırlar. Gerçekte bu sürekli tekrarlanırsa MOSFET ısınır ve bozulabilir.',act(){setMosVar('C');sAuto();},check:()=>(sM(1,'vmax')||0)>50},
+   {t:'Serbest geçiş diyodu: bobinin uçlarına ters yönde 1N5819 (anot savakta, 16 → 12) eklendi. Bobin akımı artık diyot üzerinden döner; savak gerilimi en fazla ≈12.4 V olur. Ama bobin akımı yavaş söner (enerji bobinin direncinde harcanır).',act(){setMosVar('D');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>11&&v<15;}},
+   {t:'Diyot + zener kenetlemesi: 1N5819 (16 → 20) ile seri 24 V zener (katot 20, anot 24 → 12). Savak, 12 + 0.4 + 24 ≈ 36 V\'ta tutulur ve bobin akımı hızla söner. SMPS\'te aynı iş D3 (FR106) + D1 (P6KE200A, 200 V) ile yapılır: drain 700 V sınırının altında tutulur.',act(){setMosVar('E');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>32&&v<40;}},
+   {t:'Kapı direncinin etkisi: yük yine 1 kΩ + LED, jeneratör 50 kHz. Kapı 4.7 kΩ seri dirençle sürülüyor: kapı kapasitesi yavaş dolup boşaldığı için CH1\'de kapı gerilimi eğik, CH2\'de savak geçişleri yavaştır. Bu geçişler sırasında MOSFET hem akım taşır hem üzerinde gerilim vardır: anahtarlama kaybı. Direnci seçip 100 Ω yap: kenarlar dikleşir. SMPS\'te 132 kHz\'te çalışmak bu yüzden hızlı kapı sürücüsü ister.',act(){setMosVar('F');sAuto();},check:()=>X.rg&&X.rg.props.R<=220}
+  ]},
+ {tab:'14 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
   intro:'14 bacaklı (DIP-14) TTL entegreler breadboardun orta kanalının üzerine oturtulur: alt sıra 1–7, üst sıra sağdan sola 8–14 nolu bacaklardır. Standart besleme: Pin 14 = +5 V, Pin 7 = GND. Alt şeritteki Y-0016 Mini panelinden +5 V, GND, A–H giriş anahtarları ve L0–L7 lojik LEDleri kabloyla bağlanır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -3895,7 +3983,7 @@ const EXPS=[
    {t:'Şimdi B anahtarını da 1 yap (A=1, B=1): tüm girişler 1 olunca AND çıkışı 1 (L0 yanar), NAND çıkışı 0 (L1 söner).',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)&&!yLedOn(1)},
    {t:'Sağdaki Datasheet kartında hem 74LS08 hem 74LS00 arasında geçiş yapabilir, bacakların üzerine gelip breadboardda hangi deliğin ne işe yaradığını canlı gerilimle görebilirsin.'}
   ]},
- {tab:'14 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
+ {tab:'15 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
   intro:'NAND kapısı evrensel kapıdır: bütün temel kapılar yalnızca 74LS00 ile kurulabilir. İki girişi birleştirilen bir NAND kapısı NOT (değil) olur. De Morgan kuralına göre A + B = (A′ · B′)′ olduğundan, üç NAND kapısıyla OR kapısı elde edilir.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -3911,7 +3999,7 @@ const EXPS=[
    {t:'A anahtarını 1 yap (B=0): L0 (A′) söner ve OR çıkışı L2 yanar.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)&&yLedOn(2)},
    {t:'A=1, B=1 yap: her iki tersleyici (L0, L1) söner, OR çıkışı L2 yanmaya devam eder.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&!yLedOn(1)&&yLedOn(2)}
   ]},
- {tab:'15 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
+ {tab:'16 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
   intro:'İki 1-bit sayıyı (A ve B) toplayan yarım toplayıcı iki çıkış üretir: Toplam SUM = A ⊕ B (74LS86 XOR) ve Elde CARRY = A · B (74LS08 AND). Çıkışlar hem L0–L1 LEDlerine hem de Y-0016 Hex göstergesine (0, 1, 2) bağlanmıştır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -3929,7 +4017,7 @@ const EXPS=[
    {t:'A=1, B=1 yap (1 + 1 = 10₂ = 2): L0 (SUM) söner, L1 (CARRY) yanar; Hex 2 gösterir.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
    {t:'Breadboarddaki iki entegrenin arasına dokunup sağdaki Datasheet kartından iç kapıların ve bacak gerilimlerinin değişimini incele.'}
   ]},
- {tab:'16 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
+ {tab:'17 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
   intro:'74LS74 yükselen saat kenarında (↑) D girişini Q çıkışına aktaran iki D Flip-Flop içerir. ~PRE ve ~CLR aktif-düşük (0 iken anında etkili) asenkron uçlardır. Devrede FF-1 Y-0016 PULSE+ düğmesiyle sürülürken, FF-2 (~2Q → 2D) 1Q yükseldikçe terslenerek 2ye bölme yapar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=1;Y16.sw[2]=1;
@@ -3945,7 +4033,7 @@ const EXPS=[
    {t:'Şimdi A (1D)=0 yap ve PULSE düğmesine tekrar bas: L0 sıfırlanır (1Q=0), ancak FF-2 (L2) yalnızca yükselen kenarda değiştiği için önceki değerini saklar.',act(){Y16.sw[0]=0;Y16.pulse=1;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===0&&icOut(X.ic,5)===0&&!yLedOn(0)},
    {t:'Asenkron girişler: saat palsi vermeden B (~1PRE) anahtarını 0 yap; 1Q (L0) anında 1 olur. B=1 yapıp C (~1CLR)=0 yaparsan 1Q anında 0lanır.',act(){Y16.sw[1]=0;Y16.sw[2]=1;VER++;},check:()=>Y16.sw[1]===0&&icOut(X.ic,5)===1}
   ]},
- {tab:'17 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
+ {tab:'18 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
   intro:'74LS93 ÷2 (CKA→QA) ve ÷8 (CKB→QB,QC,QD) bölümlerinden oluşur. DİKKAT: Besleme uçları köşede değil ortadadır — Pin 5 = VCC (+5V), Pin 10 = GND! Normal sayma için R0(1) ve R0(2) sıfırlanır (GND); R0(1)·R0(2)=1 olduğunda sayıcı anında 0000a döner.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -3964,7 +4052,7 @@ const EXPS=[
    {t:'Mod-10 (BCD) sayıcı yap: 10 = 1010₂ (QD=1 ve QB=1) olunca sıfırlamak için R0(1) ve R0(2) toprak kablolarını sök; QB (Pin 9) → R0(1) ve QD (Pin 11) → R0(2) bağla. Hex 9dan sonra 0a döner!',act(){if(X.wr1)delEl(X.wr1);if(X.wr2)delEl(X.wr2);X.wr1=wire('b27','i23','#f4a300');X.wr2=wire('b25','i24','#8338ec');needBuild=true;VER++;},check:()=>{const qbn=MODEL.node('T26'),qdn=MODEL.node('T24'),r1=MODEL.node('B22'),r2=MODEL.node('B23');return ((qbn===r1&&qdn===r2)||(qbn===r2&&qdn===r1))&&r1!==0&&r2!==0;}},
    {t:'Yorum: Aynı yöntemle Mod-6 (0–5) sayıcı kurmak istesen 6 = 0110₂ için R0(1) ve R0(2) uçlarını hangi iki çıkışa (QC ve QB) bağlardın?'}
   ]},
- {tab:'18 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
+ {tab:'19 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
   intro:'Üç entegrenin bir arada çalıştığı tam breadboard projesi: 74LS93 0–9 arası BCD sayar → 74LS48 kod çözücü BCD sayıyı a–g segment sinyallerine çevirir → ortak katotlu 5161AS 7-segment göstergede rakam yanar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -3987,6 +4075,26 @@ const EXPS=[
 ];
 const yLedOn=k=>{const n=MODEL.y16L&&MODEL.y16L[k];return n!==undefined&&n<sim.x.length&&sim.x[n]>=2.0;};
 const icOut=(el,pin)=>{if(!el||!el.st||!el.st.n)return null;const nd=el.st.n[pin],g=el.st.n[IC_LIB.SPECS[el.type].gnd];if(nd===undefined||g===undefined)return null;return (sim.x[nd]-sim.x[g])>=2.0?1:0;};
+function setMosVar(v){
+  ELS.filter(e=>e.tag==='mv').forEach(e=>delEl(e));
+  const T=el=>{el.tag='mv';return el;};
+  ['g1R','g1B','s1T','s1G','s2T','s2G','mmR','mmB'].forEach(k=>clip(k));
+  cfgGen(0,{on:false});X.sw=X.btn=X.pot=X.rg=X.led=null;
+  const ledLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:1000}}));X.led=T(part('led','c12'));T(wire('e13','f16','#1d4ed8'));};
+  const coilLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:100}}));T(part('ind','c12',{props:{L:10e-3}}));T(wire('e16','f16','#1d4ed8'));};
+  const genGate=(hole,f)=>{T(part('res','j15',{props:{R:10000}}));T(wire('h19','BN19','#111'));
+    cfgGen(0,{on:true,wave:'square',freq:f,amp:10,off:5,duty:50});clip('g1R',hole);clip('g1B','BN12');
+    clip('s1T','h15');clip('s1G','BN10');clip('s2T','i16');clip('s2G','BN14');Scope.S.ch[1].on=true;};
+  if(v==='A'){ledLoad();T(wire('TP9','f9'));T(part('res','j9',{props:{R:10000}}));X.sw=T(part('sw','h13'));
+    T(wire('i15','f22','#1d4ed8'));X.btn=T(part('btn','g22'));T(wire('h24','BN24','#111'));}
+  if(v==='B'){ledLoad();T(wire('TP9','f9'));X.pot=T(part('pot','g9',{props:{R:10000,pos:0.85}}));T(wire('h11','BN11','#111'));T(wire('i10','i15','#1d4ed8'));
+    MM.setDial(2);MM.S.jack='vo';clip('mmR','j15');clip('mmB','BN13');}
+  if(v==='C'||v==='D'||v==='E'){coilLoad();genGate('i15',1000);
+    if(v==='D')T(part('schottky','d16',{rot:2}));
+    if(v==='E'){T(part('schottky','d16'));T(part('zener','a24',{rot:2,props:{Vz:24}}));T(wire('e24','a12','#1d4ed8'));}}
+  if(v==='F'){ledLoad();genGate('i11',50000);X.rg=T(part('res','h11',{props:{R:4700}}));}
+  needBuild=true;VER++;
+}
 function setVariant(v){
   ELS.filter(e=>e.tag==='v').forEach(e=>delEl(e));
   const T=el=>{el.tag='v';return el;};

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOSFET Deney Föyü – IRFZ44N</title>
+<script src="site-nav.js"></script>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1f2933;--sub:#52606d;--accent:#1d6fa5;--line:#d9e2ec;--ok:#1f7a45;--okbg:#eaf7ec;--warn:#8a5a00;--warnbg:#fff6e5;--bad:#9b1c1c;--badbg:#fdeaea;--info:#1d4e75;--infobg:#eaf2f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.6}
+.app{max-width:980px;margin:0 auto;padding:22px 18px 70px}
+header.cover{background:linear-gradient(135deg,#1d6fa5,#0d3b57);color:#fff;border-radius:14px;padding:22px 28px;margin-bottom:16px}
+header.cover h1{margin:0 0 4px;font-size:1.55rem}header.cover p{margin:0;opacity:.92}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+nav.toc a{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 13px;border-radius:20px;font-size:.88rem;text-decoration:none}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:16px}
+section.card h2{margin:0 0 4px;font-size:1.2rem}
+h3{font-size:1rem;margin:16px 0 6px}
+.sub{color:var(--sub);font-size:.92rem}
+.box{border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.93rem}
+.warn{background:var(--warnbg);border-left:4px solid #f59f00;color:#5c3b00}
+.bad{background:var(--badbg);border-left:4px solid #d9534f;color:var(--bad)}
+.info{background:var(--infobg);border-left:4px solid var(--accent);color:var(--info)}
+.ok{background:var(--okbg);border-left:4px solid #2e9b59;color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:middle}
+th{background:#f0f4f8;font-weight:600}
+td.c{text-align:center}
+input[type=text],input[type=number]{width:96px;padding:5px 7px;border:1px solid #b9c6d3;border-radius:6px;font:inherit;background:#fffef7}
+input.wide{width:100%}
+input:focus{outline:2px solid #8cc0e6}
+.calc{font-weight:600;color:var(--info);white-space:nowrap}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--bad);font-weight:600}.mid{color:var(--warn);font-weight:600}
+svg.sch{width:100%;max-width:620px;height:auto;display:block;margin:8px auto;background:#fbfcfd;border:1px solid var(--line);border-radius:10px}
+svg.sch text{font-family:"Segoe UI",Arial,sans-serif;font-size:12px;fill:#1f2933}
+svg.sch .w{fill:none;stroke:#2a3140;stroke-width:1.8;stroke-linejoin:round}
+svg.sch .b{fill:#fff;stroke:#2a3140;stroke-width:1.5}
+svg.sch .d{fill:#2a3140}
+svg.sch .s{fill:#5f6b7a;font-size:11px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+details.ans{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:6px 0;background:#fcfcfd}
+details.ans summary{cursor:pointer;font-weight:600;color:var(--accent)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.verdict{font-size:1.05rem;font-weight:700;padding:10px 14px;border-radius:10px;margin:10px 0}
+.chk label{display:block;margin:5px 0}
+.tag{display:inline-block;background:#eef3f8;border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:.82rem;margin-right:6px}
+footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--accent)}
+@media print{nav.toc,.tools,.sn{display:none!important}body{background:#fff}section.card{break-inside:avoid;box-shadow:none}details.ans{display:none}input{border:none;border-bottom:1px solid #999;background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="cover">
+  <h1>MOSFET Deney Föyü: IRFZ44N</h1>
+  <p>MOSFET'in çalışma prensibi, sağlamlık testi, eşik gerilimi, anahtarlama ve bobin yükü. SMPS'teki (TNY266) MOSFET'in yaptığı işi masada görmek için 5 deney.</p>
+</header>
+
+<nav class="toc">
+  <a href="#hazir">Hazırlık</a><a href="#d1">1 Sağlamlık</a><a href="#d2">2 Eşik ve R<sub>DS(on)</sub></a><a href="#d3">3 PWM</a><a href="#d4">4 Kapı direnci</a><a href="#d5">5 Bobin yükü</a><a href="#ozet">Özet</a>
+</nav>
+<div class="tools">
+  <button id="print">Yazdır / PDF</button>
+  <button id="clear">Girdiğim değerleri sil</button>
+  <a href="Deney_Simulatoru.html" style="align-self:center;color:var(--accent)">Önce simülatörde dene: Deney 13 (MOSFET) →</a>
+</div>
+
+<section class="card" id="hazir">
+  <h2>Hazırlık</h2>
+  <h3>Malzeme</h3>
+  <p>IRFZ44N (TO-220, 1 adet; yedek de iyi olur) · ayarlı DC güç kaynağı (12 V, akım sınırlı) · sinyal jeneratörü · osiloskop (2 kanal, prob 10×) · multimetre · kırmızı LED · dirençler: 100 Ω, 1 kΩ, 4,7 kΩ, 10 kΩ · 10 kΩ potansiyometre · 10 mH bobin (ya da 12 V röle bobini) · 1N4148 veya 1N5819 diyot · 24 V zener (1 W) · 12 V / 21 W araç ampulü ya da ≈6 Ω güç direnci (yalnızca Deney 2b) · breadboard ve kablolar.</p>
+
+  <h3>IRFZ44N: datasheet'ten özet</h3>
+  <table>
+    <tr><th>Parametre</th><th>Değer</th><th>Anlamı</th></tr>
+    <tr><td>V<sub>(BR)DSS</sub></td><td>en az 55 V</td><td>Drain–source arasının dayanabildiği gerilim; üstünde çığ kırılması</td></tr>
+    <tr><td>R<sub>DS(on)</sub></td><td>en çok 17,5 mΩ (V<sub>GS</sub> = 10 V, I<sub>D</sub> = 25 A)</td><td>Tam açıkken D–S direnci</td></tr>
+    <tr><td>V<sub>GS(th)</sub></td><td>2,0 – 4,0 V (I<sub>D</sub> = 250 µA)</td><td>Akımın akmaya başladığı kapı gerilimi</td></tr>
+    <tr><td>V<sub>GS</sub> (en çok)</td><td>±20 V</td><td>Kapıya bundan fazlası uygulanırsa oksit delinir</td></tr>
+    <tr><td>C<sub>iss</sub> / C<sub>oss</sub> / C<sub>rss</sub></td><td>1470 / 360 / 88 pF</td><td>Kapı giriş kapasitesi; anahtarlama hızını belirler</td></tr>
+    <tr><td>Q<sub>g</sub></td><td>en çok 63 nC (V<sub>GS</sub> = 10 V)</td><td>Kapıyı tam açmak için gereken yük</td></tr>
+    <tr><td>I<sub>GSS</sub></td><td>en çok ±100 nA</td><td>Kapı sızıntı akımı: kapı çok iyi yalıtılmış</td></tr>
+    <tr><td>V<sub>SD</sub> (gövde diyodu)</td><td>en çok 1,3 V (25 A)</td><td>S'den D'ye iletir; ters yönde akım yolu</td></tr>
+  </table>
+  <p class="sub">Kaynak: Infineon IRFZ44NPbF datasheet (Rev. 1.0).</p>
+
+  <h3>Bacaklar</h3>
+  <p>Yazılı yüzü sana bakacak, bacaklar aşağı: soldan <b>G (kapı)</b> · <b>D (savak)</b> · <b>S (kaynak)</b>. Metal tırnak (tab) D'ye bağlıdır.</p>
+
+  <div class="box bad"><b>Güvenlik ve parça koruma</b>
+    <ul style="margin:6px 0 0;padding-left:20px">
+      <li>Deneylerin hiçbirinde şebeke gerilimi kullanılmaz; en yüksek gerilim 12 V'tur (Deney 5'te bobin sıçraması ≈60 V'a çıkar, bu da güvenli seviyededir).</li>
+      <li><b>SMPS kartının kendisini osiloskopla ölçme.</b> Osiloskop toprak klipsi topraklıdır; primer taraf şebekeye bağlıdır. Primeri yalnızca diferansiyel prob ya da izolasyon trafosuyla ölçebilirsin.</li>
+      <li>MOSFET'in kapısı statik elektriğe duyarlıdır. Takmadan önce bir metale dokunarak boşal; kapıyı parmakla tutma. Kapıyı asla ±20 V dışına çıkarma: jeneratör genliği en çok 10 Vpp (0–10 V), negatif gerilim yok.</li>
+      <li>Güç kaynağının akım sınırını (CC) 300 mA'e ayarla; Deney 2b'de 2 A.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== DENEY 1 ===================== -->
+<section class="card" id="d1">
+  <h2>Deney 1: Bacakları tanıma ve sağlamlık testi</h2>
+  <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek.</p>
+  <svg class="sch" id="sch1" viewBox="0 0 560 230" role="img" aria-label="Deney 1 devre şeması"></svg>
+  <h3>Adımlar</h3>
+  <ol class="steps">
+    <li>Devreyi kur: +12 V → 1 kΩ → LED (anot yukarı) → Drain. Source → toprak. Gate'e 10 kΩ bağla; ucu ilk başta boşta.</li>
+    <li>Gate kablosunun ucunu +12 V'a değdir. LED yanmalı.</li>
+    <li>Kabloyu +12 V'tan çek, Gate'i <b>boşta</b> bırak. LED yanık kalabilir: kapı kapasitesi yükünü tutuyor.</li>
+    <li>Gate'i toprağa değdir. LED sönmeli. Bırakınca da sönük kalır.</li>
+    <li>Multimetreyi <b>diyot</b> konumuna al. Kırmızı uç Source'ta, siyah uç Drain'de: ≈0,5 V okunmalı (gövde diyodu). Probları ters çevirince <b>OL</b> (açık devre) okunmalı. <i>Ölçümden önce kapıyı kısa süre Source'a değdirerek boşalt.</i></li>
+    <li>Multimetre ile D–S arasını her iki yönde ölç: iki yönde de ≈0 V (kısa devre) görülüyorsa MOSFET bozuktur.</li>
+  </ol>
+  <div class="box warn">Kapı boşta kalınca LED'in yanık kalması <b>nem, kir ve parmak teması</b> yüzünden her zaman gözlenmeyebilir. Boşta durumda LED söndüyse MOSFET'i bozuk sayma; karar aşağıdaki diğer maddelere göre verilir.</div>
+  <h3>Sonuçlarını işaretle</h3>
+  <div class="chk" id="chk1">
+    <label><input type="checkbox" data-k="c1a"> Gate +12 V'a değince LED yandı</label>
+    <label><input type="checkbox" data-k="c1b"> Gate toprağa değince LED söndü</label>
+    <label><input type="checkbox" data-k="c1c"> Gate boşta iken LED yanık kaldı (bilgi: karara katılmaz)</label>
+    <label><input type="checkbox" data-k="c1d"> Diyot konumunda S→D yönünde ≈0,4–0,7 V okundu</label>
+    <label><input type="checkbox" data-k="c1e"> Diyot konumunda D→S yönünde OL okundu</label>
+    <label><input type="checkbox" data-k="c1f"> D–S arası iki yönde de kısa devre değil</label>
+  </div>
+  <div class="verdict" id="v1"></div>
+  <h3>Sorular</h3>
+  <details class="ans"><summary>1. Gate boşta kalınca LED neden yanık kalabilir? Bu gerçek bir devrede neden sorun olur?</summary>
+    <p>Kapı, kanaldan ince bir oksit tabakasıyla yalıtılmıştır. Yalıtkan olduğu için kapının bir kondansatör gibi yük tutması gerekir (C<sub>iss</sub> ≈ 1470 pF) ve sızıntı akımı çok küçüktür (≤100 nA). Gerçek devrede kapı bir yere bağlanmazsa çevredeki elektrik alanı kapıyı sürebilir ve MOSFET istemeden açılabilir. Bu yüzden kapıdan toprağa (ör. 10 kΩ) bir aşağı çekme direnci konur.</p></details>
+  <details class="ans"><summary>2. Gövde diyodu ne işe yarar? SMPS'te neden önemli?</summary>
+    <p>MOSFET'in yapısından dolayı Source ile Drain arasında kendiliğinden bir diyot oluşur (anot Source, katot Drain). Bobinli yüklerde MOSFET kapandığında akımın geri dönebileceği bir yol sağlar. Aynı zamanda ters yönde bağlanan MOSFET'in iletmesine yol açar; bu yüzden MOSFET'in D–S ucunu tersine bağlamak anahtarlama devresinde yanlıştır.</p></details>
+</section>
+
+<!-- ===================== DENEY 2 ===================== -->
+<section class="card" id="d2">
+  <h2>Deney 2: Eşik gerilimi ve iletim direnci</h2>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek.</p>
+
+  <h3>2a: Eşik gerilimi</h3>
+  <svg class="sch" id="sch2" viewBox="0 0 560 230" role="img" aria-label="Deney 2a devre şeması"></svg>
+  <ol class="steps">
+    <li>Deney 1'in devresini koru. Gate'i 10 kΩ potansiyometrenin sürgüsüne bağla (pot uçları +12 V ve toprak arasında).</li>
+    <li>Multimetreyle gate–source arası V<sub>GS</sub>'i, 1 kΩ direncin üzerinde de V<sub>R</sub>'yi ölç. V<sub>GS</sub>'i 0 V'tan başlayıp yaklaşık 0,3 V adımla artır; her adımda tabloya yaz.</li>
+    <li>LED'in ilk yanmaya başladığı V<sub>GS</sub>'yi not et; bu, eşik gerilimidir.</li>
+  </ol>
+  <table id="t2a">
+    <tr><th>V<sub>GS</sub> (V)</th><th>V<sub>R</sub> (V) (1 kΩ üzerinde)</th><th>I<sub>D</sub> (mA)</th><th>Durum</th></tr>
+    <tr><td><input type="number" step="0.01" data-k="a0v"></td><td><input type="number" step="0.01" data-k="a0r"></td><td class="calc" data-id="a0"></td><td class="calc" data-st="a0"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a1v"></td><td><input type="number" step="0.01" data-k="a1r"></td><td class="calc" data-id="a1"></td><td class="calc" data-st="a1"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a2v"></td><td><input type="number" step="0.01" data-k="a2r"></td><td class="calc" data-id="a2"></td><td class="calc" data-st="a2"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a3v"></td><td><input type="number" step="0.01" data-k="a3r"></td><td class="calc" data-id="a3"></td><td class="calc" data-st="a3"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a4v"></td><td><input type="number" step="0.01" data-k="a4r"></td><td class="calc" data-id="a4"></td><td class="calc" data-st="a4"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a5v"></td><td><input type="number" step="0.01" data-k="a5r"></td><td class="calc" data-id="a5"></td><td class="calc" data-st="a5"></td></tr>
+    <tr><td><input type="number" step="0.01" data-k="a6v"></td><td><input type="number" step="0.01" data-k="a6r"></td><td class="calc" data-id="a6"></td><td class="calc" data-st="a6"></td></tr>
+  </table>
+  <p>Bulduğun V<sub>th</sub> = <input type="number" step="0.01" data-k="vth"> V <span class="calc" id="vthres"></span></p>
+  <div class="box info">V<sub>GS(th)</sub> datasheet'te 250 µA akımda 2–4 V olarak verilir. Bu deneyde LED akımını gözle “yanmaya başladı” diye aldığın için sonuç genelde biraz daha yüksek (3–4 V) çıkar: daha küçük akımlar gözle görünmez.</div>
+
+  <h3>2b: İletim direnci R<sub>DS(on)</sub></h3>
+  <div class="box warn">LED yüküyle (I<sub>D</sub> ≈ 10 mA) V<sub>DS</sub> yalnızca ≈0,1–0,2 mV olur ve multimetreyle okunamaz. R<sub>DS(on)</sub> için yüksek akım gerekir: yükü <b>12 V / 21 W ampul</b> (≈1,7 A) ya da ≈6 Ω güç direnciyle değiştir.</div>
+  <ol class="steps">
+    <li>Yükü değiştir. Kapıyı 12 V'a bağla (V<sub>GS</sub> ≈ 10–12 V). Güç kaynağı akım sınırı 2,5 A.</li>
+    <li>Multimetreyi <b>mV</b> kademesine al. Probları <b>doğrudan MOSFET'in D ve S bacaklarına</b> değdir (breadboard ya da kablo üzerinden değil, kontak direnci hatayı büyütür).</li>
+    <li>Akımı I<sub>D</sub> = (12 V − V<sub>DS</sub>) / R<sub>yük</sub> ile hesapla ya da güç kaynağından oku.</li>
+  </ol>
+  <table>
+    <tr><th>V<sub>GS</sub> (V)</th><th>V<sub>DS</sub> (mV)</th><th>I<sub>D</sub> (A)</th><th>R<sub>DS(on)</sub> (mΩ)</th><th>Değerlendirme</th></tr>
+    <tr><td><input type="number" step="0.1" data-k="b0g"></td><td><input type="number" step="0.1" data-k="b0v"></td><td><input type="number" step="0.01" data-k="b0i"></td><td class="calc" data-rds="b0"></td><td class="calc" data-rdst="b0"></td></tr>
+    <tr><td><input type="number" step="0.1" data-k="b1g"></td><td><input type="number" step="0.1" data-k="b1v"></td><td><input type="number" step="0.01" data-k="b1i"></td><td class="calc" data-rds="b1"></td><td class="calc" data-rdst="b1"></td></tr>
+  </table>
+  <div class="box info">Datasheet: en çok 17,5 mΩ (10 V, 25 A, 25 °C). Düşük akımda ve soğukken beklenen değer genelde 10–17 mΩ civarıdır. Birkaç mΩ'luk farkın nedeni genellikle ölçüm kablosu ve kontak direncidir.</div>
+
+  <h3>Sorular</h3>
+  <details class="ans"><summary>1. V<sub>GS</sub> eşiğin hemen üstündeyken MOSFET neden tam açık değildir? Bu anahtarlama devresi için ne anlama gelir?</summary>
+    <p>Eşik civarında kanal yarı iletkendir: direnç yüksektir, akım küçüktür ve MOSFET doğrusal bir direnç gibi davranır. Yüksek akımda bu durumda üzerinde hem büyük akım hem büyük gerilim olur ve çok ısınır. Anahtarlama devrelerinde MOSFET'i bu bölgede tutmamak için kapı genellikle 10 V civarında sürülür; TNY266 da bunu içeride kendi yaparak MOSFET'i tam açık/tam kapalı çalıştırır.</p></details>
+  <details class="ans"><summary>2. R<sub>DS(on)</sub> = 17,5 mΩ ve I<sub>D</sub> = 10 A ise MOSFET üzerinde ne kadar güç harcanır?</summary>
+    <p>P = I² · R = 10² · 0,0175 = 1,75 W. Yani açıkken çok az güç harcar; ısınmanın asıl kaynağı geçiş (anahtarlama) anlarıdır (Deney 4).</p></details>
+</section>
+
+<!-- ===================== DENEY 3 ===================== -->
+<section class="card" id="d3">
+  <h2>Deney 3: Anahtar olarak MOSFET ve PWM</h2>
+  <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek.</p>
+  <svg class="sch" id="sch3" viewBox="0 0 560 230" role="img" aria-label="Deney 3 devre şeması"></svg>
+  <ol class="steps">
+    <li>Devre: +12 V → 1 kΩ → LED → Drain; Source → toprak. Jeneratör → 100 Ω → Gate; Gate ile Source arasına 10 kΩ.</li>
+    <li>Jeneratör: <b>kare dalga, 0–10 V</b> (genlik 10 Vpp, offset +5 V). <i>Offset'i unutma: negatif gerilim kapıya zarar verebilir.</i></li>
+    <li><b>1 Hz</b> ile başla: LED yanıp söner. Frekansı 1 kHz'e çıkar: LED sürekli yanıyor gibi görünür.</li>
+    <li>Osiloskop: CH1 Gate, CH2 Drain. Zaman ölçeği 200 µs/div. Gate yüksekken Drain ≈0 V, gate düşükken Drain yükselir (sinyal ters çevrilir).</li>
+    <li>Görev oranını %10, %50, %90 yap. Osiloskopta Drain'in ortalama değerini (Vavg ölçümü) oku. LED parlaklığını gözle karşılaştır.</li>
+  </ol>
+  <table>
+    <tr><th>Görev oranı D (%)</th><th>Ölçülen V<sub>ort</sub> (Drain) (V)</th><th>Beklenen ≈ (1−D)·12 V</th><th>Fark</th><th>LED</th></tr>
+    <tr><td class="c">10</td><td><input type="number" step="0.01" data-k="p10"></td><td class="calc">10,80</td><td class="calc" data-diff="p10" data-exp="10.8"></td><td><input type="text" data-k="l10" placeholder="sönük/orta/parlak"></td></tr>
+    <tr><td class="c">50</td><td><input type="number" step="0.01" data-k="p50"></td><td class="calc">6,00</td><td class="calc" data-diff="p50" data-exp="6"></td><td><input type="text" data-k="l50"></td></tr>
+    <tr><td class="c">90</td><td><input type="number" step="0.01" data-k="p90"></td><td class="calc">1,20</td><td class="calc" data-diff="p90" data-exp="1.2"></td><td><input type="text" data-k="l90"></td></tr>
+  </table>
+  <div class="box info">Drain'in ortalaması, LED ve direnç üzerindeki düşümler yüzünden yaklaşık değerdir: MOSFET kapalıyken drain +12 V'a, açıkken ≈0 V'a gider; ortalaması (1−D)·12 V'a yakın çıkar. Yükteki (LED) ortalama akım ise D ile orantılıdır.</div>
+  <div class="box ok"><b>Bonus (jeneratörde burst varsa):</b> Burst modunda 1 kHz'lik darbeleri 10 darbede bir ya da 5 darbede bir gönder. Bu, TNY266'nın yaptığı ON/OFF kontrolün (çevrim atlama) aynısıdır: darbe genişliği sabit, darbe <i>sayısı</i> değişir.</div>
+  <h3>Sorular</h3>
+  <details class="ans"><summary>1. Kıyıcıda gücü ayarlamak neden direnç koymaktan daha verimlidir?</summary>
+    <p>Direnç fazla gücü ısıya çevirir. MOSFET ise ya tam açıktır (gerilim ≈0, güç ≈0) ya da tam kapalıdır (akım ≈0, güç ≈0); ikisinde de üzerinde çok az güç harcanır. Güç yükte kullanılır, MOSFET ısınmaz.</p></details>
+  <details class="ans"><summary>2. PWM frekansı 50 Hz olsaydı LED nasıl görünürdü? Neden?</summary>
+    <p>Göz yaklaşık 50–60 Hz'in altındaki ışık değişimlerini ayırt eder; LED titrer. Bu yüzden LED ve motor sürücülerde PWM frekansı kHz seviyesinde seçilir. SMPS'te frekans 132 kHz'dir: trafo küçülür, çıkış dalgalanması azalır.</p></details>
+</section>
+
+<!-- ===================== DENEY 4 ===================== -->
+<section class="card" id="d4">
+  <h2>Deney 4: Anahtarlama hızı ve kapı direnci</h2>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek.</p>
+  <svg class="sch" id="sch4" viewBox="0 0 560 230" role="img" aria-label="Deney 4 devre şeması"></svg>
+  <ol class="steps">
+    <li>Deney 3'ün devresini kullan; Gate direncini ve jeneratör frekansını değiştireceksin. Frekans <b>50 kHz</b>, kare dalga 0–10 V, görev oranı %50.</li>
+    <li>Osiloskop: CH1 Gate, CH2 Drain. Zaman ölçeği 2 µs/div. Gate direncini sırayla <b>100 Ω → 1 kΩ → 4,7 kΩ</b> yap.</li>
+    <li>Her direnç için <b>Drain gerilimin yükselme süresini</b> (10 %→90 %) oku (Rise ölçümü) ya da imleçle ölç.</li>
+    <li>CH1'de Gate geriliminin yükselişi sırasında kısa bir düzlük (basamak) ara: bu, <b>Miller platosudur</b>.</li>
+  </ol>
+  <table>
+    <tr><th>R<sub>G</sub></th><th>Ölçülen yükselme (µs)</th><th>Hesap: 2,2·R<sub>G</sub>·C<sub>iss</sub> (µs)</th><th>Ölçüm / hesap</th></tr>
+    <tr><td>100 Ω</td><td><input type="number" step="0.01" data-k="r100"></td><td class="calc" data-th="100"></td><td class="calc" data-ratio="r100" data-rg="100"></td></tr>
+    <tr><td>1 kΩ</td><td><input type="number" step="0.01" data-k="r1k"></td><td class="calc" data-th="1000"></td><td class="calc" data-ratio="r1k" data-rg="1000"></td></tr>
+    <tr><td>4,7 kΩ</td><td><input type="number" step="0.01" data-k="r47k"></td><td class="calc" data-th="4700"></td><td class="calc" data-ratio="r47k" data-rg="4700"></td></tr>
+  </table>
+  <div class="box info">Hesaptaki C<sub>iss</sub> = 1470 pF alınmıştır. Gerçekte kapı kapasitesi, Miller etkisi (C<sub>rss</sub> = 88 pF'ın drain'in hareketiyle çarpılması) ve jeneratörün 50 Ω iç direnci yüzünden etkin değer daha büyüktür; ölçülen süre genelde hesaptan 1,5–3 kat uzun çıkar. Önemli olan, süre ile R<sub>G</sub>'nin <b>doğru orantılı</b> olmasıdır.</div>
+  <h3>Sorular</h3>
+  <details class="ans"><summary>1. Yavaş yükselen drain gerilimi neden MOSFET'i ısıtır?</summary>
+    <p>Geçiş sırasında MOSFET hem akım taşır hem de üzerinde gerilim vardır. Güç = V·I, bu kısa sürede (açık değil, kapalı da değil) çok büyüktür. Geçiş ne kadar yavaşsa bu anda harcanan enerji o kadar fazladır. Frekans arttıkça saniyede daha çok geçiş olduğu için anahtarlama kaybı da artar.</p></details>
+  <details class="ans"><summary>2. TNY266 neden 132 kHz'de çalışıyor da daha yüksek frekansı seçmiyor?</summary>
+    <p>Frekans yükselince trafo küçülür ve çıkış dalgalanması azalır; ama anahtarlama kaybı ve parazit (EMI) artar. 132 kHz, küçük bir EE16 çekirdeğiyle verimli çalışabilen bir dengedir. Frekans titreşimi (±4 kHz) parazit enerjisini geniş bir banda yayar.</p></details>
+</section>
+
+<!-- ===================== DENEY 5 ===================== -->
+<section class="card" id="d5">
+  <h2>Deney 5: Bobin yükü: kapanma sıçraması ve kenetleme</h2>
+  <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek.</p>
+  <svg class="sch" id="sch5" viewBox="0 0 560 230" role="img" aria-label="Deney 5 devre şeması"></svg>
+  <div class="box warn">Bu deney MOSFET'i bilerek çığ bölgesine sokar. Yalnızca <b>kısa süre</b> (birkaç saniye) çalıştır; enerji küçüktür (½·L·I² ≈ 60 µJ, datasheet'teki tek darbe çığ enerjisi E<sub>AS</sub> = 150 mJ'ün çok altında), ama uzun süre ısıtma yapma.</div>
+  <ol class="steps">
+    <li>Devre: +12 V → 100 Ω → bobin (10 mH) → Drain; Source → toprak. Gate: jeneratör (1 kHz, 0–10 V kare dalga, %50) → 100 Ω; Gate–Source arası 10 kΩ. Güç kaynağı akım sınırı 300 mA.</li>
+    <li><b>5a: Korumasız.</b> CH2'yi Drain'e al, zaman 200 µs/div, tetik CH1. MOSFET kapandığı anda Drain'de dar bir <b>sıçrama</b> görürsün. Tepe değerini (Vmax) oku. Sıçrama 12 V'un çok üstüne çıkar ve MOSFET'in çığ kırılma gerilimi civarında (55–70 V) sınırlanır.</li>
+    <li><b>5b: Serbest geçiş diyodu.</b> Bobinin iki ucuna <b>ters yönde</b> 1N5819 (anot Drain tarafında) bağla. Sıçrama kaybolur; Drain tepesi ≈12 V + diyot düşümü olur.</li>
+    <li><b>5c: Diyot + zener.</b> Diyotu Drain ile zener arasına, zeneri bobinin +12 V ucuna doğru bağla: Drain → diyot (anot Drain) → zener (katot diyoda, anot +12 V tarafına). Drain tepesi ≈ 12 V + 24 V + 0,4 V ≈ 36 V'ta düzleşir.</li>
+  </ol>
+  <table>
+    <tr><th>Durum</th><th>Ölçülen tepe V<sub>DS</sub> (V)</th><th>Beklenen aralık (V)</th><th>Değerlendirme</th></tr>
+    <tr><td>5a Korumasız</td><td><input type="number" step="0.1" data-k="s5a"></td><td class="calc">50 – 75</td><td class="calc" data-rng="s5a" data-lo="50" data-hi="75"></td></tr>
+    <tr><td>5b Diyot (1N4148/1N5819)</td><td><input type="number" step="0.1" data-k="s5b"></td><td class="calc">12 – 14</td><td class="calc" data-rng="s5b" data-lo="12" data-hi="14"></td></tr>
+    <tr><td>5c Diyot + 24 V zener</td><td><input type="number" step="0.1" data-k="s5c"></td><td class="calc">33 – 40</td><td class="calc" data-rng="s5c" data-lo="33" data-hi="40"></td></tr>
+  </table>
+  <div class="box info">Osiloskop probunu 10× konumda kullan; 1× konumda 60 V uç değer prob sınırını zorlayabilir. Sıçrama çok dar (birkaç µs) olduğu için zaman ölçeğini 2 µs/div'e indirip tetik seviyesini yükselt.</div>
+
+  <h3>SMPS ile bağlantı</h3>
+  <p>SMPS'te trafonun <b>kaçak endüktansı</b> burada bobin gibi davranır: MOSFET kapanınca bu enerji drain'de sivri bir gerilim sıçraması yapmak ister. 325 V bara üzerine eklenen bu sıçrama MOSFET'in 700 V sınırını aşabilir. <b>D3 (FR106) ve D1 (P6KE200A)</b> bu deneydeki diyot + zener kenetlemesinin birebir karşılığıdır: tepe, bara + ≈200–275 V'ta tutulur (265 V AC'de en kötü durum ≈650 V &lt; 700 V).</p>
+  <div class="box ok"><b>İsteğe bağlı:</b> Diyotu bobinin yük tarafına, bir kondansatör ve LED'le çıkışa bağlarsan basit bir <b>boost (yükseltici) dönüştürücü</b> olur: 5 V girişle, düz bağlanınca yanmayan seri LED'leri yakabilirsin. Bu da “bobin önce enerji depolar, sonra bırakır” fikrinin ve flyback prensibinin en sade gösterimidir.</div>
+  <h3>Sorular</h3>
+  <details class="ans"><summary>1. Bobin akımı MOSFET kapanınca neden bir anda kesilemez?</summary>
+    <p>Bobin akımdaki ani değişime karşı koyar (V = L·di/dt). Akım çok kısa sürede sıfıra gitmeye çalışırsa di/dt çok büyük olur ve bobinde büyük bir gerilim oluşur. Bu gerilim akımı sürdürmeye çalışır; bir yol bulamazsa MOSFET'in çığ kırılma gerilimine kadar yükselir.</p></details>
+  <details class="ans"><summary>2. Zener gerilimini 24 V'tan 33 V'a çıkarırsan ne değişir?</summary>
+    <p>Kenetleme seviyesi (12 + 33 + 0,4 ≈ 45 V) yükselir, bobin akımı daha hızlı söner ama MOSFET daha yüksek bir gerilim görür. Ayrıca 55 V sınırına yaklaşılır, güvenlik payı azalır. Tasarımda kenetleme gerilimi MOSFET'in V<sub>(BR)DSS</sub> değerinin altında ve yansıyan gerilimin üstünde seçilir (SMPS'te yansıyan 102 V &lt; 200 V TVS).</p></details>
+</section>
+
+<section class="card" id="ozet">
+  <h2>Özet ve rapor soruları</h2>
+  <table>
+    <tr><th>Deney</th><th>Öğrenilen</th><th>SMPS karşılığı</th></tr>
+    <tr><td>1</td><td>MOSFET gerilimle sürülen bir anahtardır; kapı yük tutar; gövde diyodu vardır</td><td>TNY266'nın içindeki MOSFET'in D ve S ucu</td></tr>
+    <tr><td>2</td><td>V<sub>th</sub> ≈ 2–4 V; açıkken R<sub>DS(on)</sub> çok küçük</td><td>MOSFET tam açık: iletim kaybı küçük</td></tr>
+    <tr><td>3</td><td>PWM ile ortalama güç ayarı; verimli</td><td>TNY266: darbe sayısıyla ayar (ON/OFF kontrol)</td></tr>
+    <tr><td>4</td><td>Kapı kapasitesi ve R<sub>G</sub> geçiş süresini belirler; anahtarlama kaybı</td><td>132 kHz seçimi ve EMI/verim dengesi</td></tr>
+    <tr><td>5</td><td>Bobin yükünde kapanma sıçraması; diyot + zener kenetleme</td><td>D3 + D1 (P6KE200A) kenetlemesi</td></tr>
+  </table>
+  <h3>Rapor soruları</h3>
+  <ol>
+    <li>Ölçtüğün V<sub>th</sub> değerini datasheet aralığıyla karşılaştır. Fark varsa nedenini yaz.</li>
+    <li>Kapı boşta kalınca ne gözlemledin? Gerçek bir devrede bu durumu önlemek için ne yapılır?</li>
+    <li>Gate direncini büyüttükçe yükselme süresi nasıl değişti? Anahtarlama kaybı hakkında ne söylersin?</li>
+    <li>Korumasız bobin deneyinde ölçtüğün tepe gerilim ile kenetlemeli deneydekini karşılaştır. SMPS'te neden yalnızca bir diyot yetmez de TVS de kullanılır?</li>
+    <li>MOSFET ısınmadan 10 A taşıyabilir mi? R<sub>DS(on)</sub> ile hesapla.</li>
+  </ol>
+  <p><b>Ad Soyad / Numara:</b> <input type="text" class="wide" data-k="ad" style="max-width:320px"> &nbsp; <b>Tarih:</b> <input type="text" data-k="tarih"></p>
+</section>
+
+<footer>
+  Kaynak: Infineon IRFZ44NPbF datasheet (Rev. 1.0); Power Integrations TNY263-268 datasheet (SMPS bağlantıları). Tüm sayısal beklentiler bu föy için yapılan basit hesaplardır; gerçek ölçümler parça toleransı, kablo ve prob etkisiyle farklı çıkabilir.
+  Simülatörde aynı deneyi deneyebilirsin: <a href="Deney_Simulatoru.html">Deney Simülatörü, Deney 13</a> · SMPS devresi için: <a href="smps/TNY266_SMPS_Anlatim.html">TNY266 SMPS anlatımı</a>.
+</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+var KEY='mosfoy:';
+/* --- devre şemaları (kutu tabanlı) --- */
+var NS='http://www.w3.org/2000/svg';
+function ln(p){return '<path class="w" d="'+p+'"/>'}
+function box(x,y,w,h,t,s){return '<rect class="b" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4"/><text x="'+(x+w/2)+'" y="'+(y+h/2+4)+'" text-anchor="middle">'+t+'</text>'+(s?'<text class="s" x="'+(x+w/2)+'" y="'+(y+h+13)+'" text-anchor="middle">'+s+'</text>':'')}
+function dot(x,y){return '<circle class="d" cx="'+x+'" cy="'+y+'" r="3"/>'}
+function tx(x,y,t,a,c){return '<text'+(c?' class="'+c+'"':'')+' x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'">'+t+'</text>'}
+function mos(x,y){ /* kapı sol, drain üst, source alt; kanal x'te */
+  return ln('M'+(x-8)+' '+(y-16)+'V'+(y+16))+ln('M'+x+' '+(y-14)+'V'+(y-8)+'M'+x+' '+(y-3)+'V'+(y+3)+'M'+x+' '+(y+8)+'V'+(y+14))+
+    ln('M'+x+' '+(y-11)+'H'+(x+16)+'V'+(y-34)+'M'+x+' '+(y+11)+'H'+(x+16)+'V'+(y+34)+'M'+x+' '+y+'H'+(x+16))+
+    '<path class="d" d="M'+(x+4)+' '+y+'L'+(x+10)+' '+(y-3)+'V'+(y+3)+'Z"/>'+
+    ln('M'+(x-8)+' '+y+'H'+(x-30))+tx(x+22,y-24,'D','start','s')+tx(x+22,y+32,'S','start','s')+tx(x-34,y-5,'G','end','s')+tx(x+40,y+4,'IRFZ44N')}
+var gnd=function(x,y){return ln('M'+x+' '+y+'V'+(y+8)+'M'+(x-10)+' '+(y+8)+'H'+(x+10)+'M'+(x-6)+' '+(y+12)+'H'+(x+6)+'M'+(x-2)+' '+(y+16)+'H'+(x+2))};
+var S1=
+  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
+  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
+  ln('M246 160H168')+box(168,146,60,28,'10 kΩ')+ln('M168 160H110')+tx(106,164,'ucu','end','s')+
+  dot(110,160)+tx(110,142,'Gate’e +12 V / GND / boşta','start','s');
+var S2=
+  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
+  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
+  ln('M246 160H150')+box(70,112,80,92,'Pot 10 kΩ','sürgü → G')+ln('M110 112V80H80')+ln('M110 204V215')+gnd(110,215)+ln('M110 160H70')+
+  ln('M150 160V160')+tx(90,100,'+12 V','end','s')+ln('M110 112V96H80')+
+  tx(330,140,'V','start')+tx(338,144,'GS','start','s')+tx(330,165,'V','start')+tx(338,169,'R','start','s')+tx(360,155,'multimetre ile ölç','start','s');
+var S3=
+  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
+  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
+  ln('M246 160H210')+box(150,146,60,28,'100 Ω')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör')+ln('M180 160V182')+box(150,182,60,24,'10 kΩ')+ln('M180 206V212H292')+
+  tx(362,58,'CH2 → Drain','start','s')+ln('M340 60H262')+dot(262,135)+tx(60,140,'0–10 V kare','start','s')+tx(210,140,'CH1 → Gate','end','s');
+var S4=
+  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
+  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
+  ln('M246 160H210')+box(150,146,60,28,'R<tspan font-size="9" dy="3">G</tspan>','100 Ω / 1 kΩ / 4,7 kΩ')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör','50 kHz')+ln('M180 174V190')+box(150,190,60,24,'10 kΩ')+ln('M180 214V220H292')+
+  tx(362,58,'CH2 → Drain','start','s')+tx(210,138,'CH1 → Gate','end','s');
+var S5=
+  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'100 Ω')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'Bobin 10 mH')+ln('M250 118V135')+
+  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
+  ln('M246 160H210')+box(150,146,60,28,'100 Ω')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör','1 kHz')+ln('M180 174V190')+box(150,190,60,24,'10 kΩ')+ln('M180 214V220H292')+
+  ln('M362 116V127H250M362 76V84H250')+dot(250,84)+dot(250,127)+box(330,76,64,40,'D + Z','5b: yalnız D')+tx(300,66,'5b, 5c: kenetleme','start','s')+tx(420,140,'CH2 → Drain','start','s');
+[['sch1',S1],['sch2',S2],['sch3',S3],['sch4',S4],['sch5',S5]].forEach(function(p){var e=document.getElementById(p[0]);if(e)e.innerHTML=p[1];});
+
+/* --- kayıt ve hesap --- */
+var store={};try{store=JSON.parse(localStorage.getItem(KEY+'all')||'{}')}catch(e){store={}}
+function save(){try{localStorage.setItem(KEY+'all',JSON.stringify(store))}catch(e){}}
+function val(k){var v=parseFloat(store[k]);return isNaN(v)?null:v}
+function fmt(x,d){return x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+$$('input[data-k]').forEach(function(i){
+  var k=i.dataset.k;
+  if(i.type==='checkbox'){i.checked=!!store[k];i.addEventListener('change',function(){store[k]=i.checked;save();calc()});}
+  else{if(store[k]!==undefined)i.value=store[k];i.addEventListener('input',function(){store[k]=i.value;save();calc()});}
+});
+function setc(el,txt,cls){el.textContent=txt;el.className='calc'+(cls?' '+cls:'')}
+function calc(){
+  /* Deney 1 */
+  var v1=$('#v1'),a=store.c1a,b=store.c1b,d=store.c1d,e=store.c1e,f=store.c1f,n=[a,b,d,e,f].filter(Boolean).length;
+  var anyMark=['c1a','c1b','c1c','c1d','c1e','c1f'].some(function(k){return store[k]});
+  if(!anyMark){v1.textContent='';v1.className='verdict';}
+  else if(!f){v1.textContent='BOZUK: D–S iki yönde kısa devre. Parçayı değiştir.';v1.className='verdict bad';}
+  else if(n===5){v1.textContent='SAĞLAM: tüm temel testler geçti.';v1.className='verdict ok';}
+  else{v1.textContent='ŞÜPHELİ ('+n+'/5): '+(!a?'+12 V’ta açmıyor; ':'')+(!b?'toprakta kapanmıyor; ':'')+(!d?'gövde diyodu ileri yönde beklenen değeri vermiyor; ':'')+(!e?'ters yönde açık devre değil; ':'')+'testleri tekrarla (kapıyı önce boşalt).';v1.className='verdict warn';}
+  /* Deney 2a */
+  var firstOn=null;
+  for(var i=0;i<7;i++){var vg=val('a'+i+'v'),vr=val('a'+i+'r'),id=$('[data-id="a'+i+'"]'),st=$('[data-st="a'+i+'"]');
+    if(vr===null){setc(id,'');setc(st,'');continue;}
+    var ma=vr/1000*1000;setc(id,fmt(ma,2)+' mA');
+    var s=ma<0.1?'kapalı':ma<8?'kısmen açık':'açık';setc(st,s,ma<0.1?'':ma<8?'mid':'pass');
+    if(firstOn===null&&ma>=0.5&&vg!==null)firstOn=vg;}
+  var vth=val('vth'),vr=$('#vthres');
+  if(vth===null){vr.textContent=firstOn!==null?'(tablodan tahmin: ≈'+fmt(firstOn,2)+' V)':'';vr.className='calc';}
+  else{var okv=vth>=2&&vth<=4.3;vr.textContent=okv?'Datasheet aralığında (2–4 V)':'Beklenen aralığın dışında';vr.className='calc '+(okv?'pass':'fail');}
+  /* Deney 2b */
+  $$('[data-rds]').forEach(function(c){var k=c.dataset.rds,mv=val(k+'v'),ia=val(k+'i'),st=$('[data-rdst="'+k+'"]');
+    if(mv===null||ia===null||ia<=0){setc(c,'');setc(st,'');return;}
+    var r=mv/ia;setc(c,fmt(r,1)+' mΩ');
+    if(r<=20){setc(st,'Datasheet sınırı (17,5 mΩ) içinde ya da ölçüm toleransı kadar üstünde','pass')}else if(r<=30){setc(st,'Biraz yüksek: kontak/kablo direncini kontrol et, MOSFET ısınmış olabilir','mid')}else{setc(st,'Çok yüksek: prob konumunu ve V_GS’yi kontrol et','fail')}});
+  /* Deney 3 */
+  $$('[data-diff]').forEach(function(c){var m=val(c.dataset.diff),ex=parseFloat(c.dataset.exp);
+    if(m===null){setc(c,'');return;}var df=m-ex;setc(c,(df>=0?'+':'')+fmt(df,2)+' V',Math.abs(df)<=0.8?'pass':'mid')});
+  /* Deney 4 */
+  $$('[data-th]').forEach(function(c){var rg=parseFloat(c.dataset.th);setc(c,fmt(2.2*rg*1470e-12*1e6,2)+' µs')});
+  $$('[data-ratio]').forEach(function(c){var m=val(c.dataset.ratio),rg=parseFloat(c.dataset.rg);if(m===null){setc(c,'');return;}
+    var th=2.2*rg*1470e-12*1e6,r=m/th;setc(c,fmt(r,1)+'×',r>=0.8&&r<=4?'pass':'mid')});
+  /* Deney 5 */
+  $$('[data-rng]').forEach(function(c){var m=val(c.dataset.rng),lo=parseFloat(c.dataset.lo),hi=parseFloat(c.dataset.hi);
+    if(m===null){setc(c,'');return;}
+    if(m>=lo&&m<=hi)setc(c,'Beklenen aralıkta','pass');else setc(c,m<lo?'Beklenenden düşük':'Beklenenden yüksek','mid')});
+}
+$('#print').addEventListener('click',function(){window.print()});
+$('#clear').addEventListener('click',function(){
+  if(!confirm('Girdiğin tüm değerler silinsin mi?'))return;
+  store={};save();$$('input[data-k]').forEach(function(i){if(i.type==='checkbox')i.checked=false;else i.value=''});calc();
+});
+calc();
+})();
+</script>
+</body>
+</html>

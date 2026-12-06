@@ -470,7 +470,7 @@ function build(){
      case 'pot':{const a=nn(0),w=nn(1),b=nn(2);els.push(S.R(a,w,Math.max(0.5,pr.R*pr.pos)));els.push(S.R(w,b,Math.max(0.5,pr.R*(1-pr.pos))));break;}
      case 'btn':if(two()&&(el.pressed||pr.latch))els.push(S.R(nd[0],nd[1],0.05));break;
      case 'sw':if(two()&&pr.on)els.push(S.R(nd[0],nd[1],0.05));break;
-     case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(S.Mos(g,d,s,S.P.irfz44n,el.st));el.st.body=el.st.body||{};els.push(S.Diode(s,d,S.P.body,el.st.body));els.push(S.R(g,s,1e7));break;}
+     case 'mos':{const g=nn(0),d=nn(1),s=nn(2);els.push(...S.MosPkg(g,d,s,S.P.irfz44n,el.st));break;}
      case 'r7805':{const inp=nn(0),gnd=nn(1),out=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,gnd,()=>5,2.0,1.0,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:gnd});break;}
      case 'lm317':{const adj=nn(0),out=nn(1),inp=nn(2);el.st.reg=el.st.reg||{};const r=S.RegLin(inp,out,adj,()=>1.25,2.2,1.5,el.st.reg);els.push(r);MODEL.regs.push({el,r,inp,out,ref:adj});break;}
      case 'bat':if(two()){if(nd[0]===nd[1])shortWarn='9 V pilin uçları kısa devre!';const v=S.Vsrc(nd[0],nd[1],()=>pr.V,1.5);els.push(v);MODEL.srcs.push({el,v,max:3,name:'9 V pil'});}break;

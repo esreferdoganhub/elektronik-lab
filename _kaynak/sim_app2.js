@@ -742,6 +742,18 @@ const SCHEM_LM317=SCH.svg(440,205,
   SCH.t(28,104,'V<tspan class="ss">in</tspan>','end')+SCH.t(28,120,'8–20 V','end','sv')+SCH.t(206,94,'R1 240 Ω','middle')+
   SCH.t(273,122,'R2 720 Ω')+SCH.t(273,138,'ayar','start','sv')+SCH.t(362,91,'R<tspan class="ss">L</tspan> 1 kΩ')+
   SCH.t(292,27,'V<tspan class="ss">out</tspan> ≈ 1.25 · (1 + R2/R1)','middle','sv')+SCH.t(292,195,'R2 arttıkça V<tspan class="ss">out</tspan> artar','middle','sv'));
+const SCHEM_MOS=SCH.svg(440,225,
+  SCH.src(50,120)+SCH.w(50,100,50,25,250,25)+SCH.rV(250,45)+SCH.ledV(250,85)+SCH.w(250,105,250,122)+
+  '<path d="M236 135V165M242 128V138M242 145V155M242 162V172M242 133H250V122M242 167H250V185M242 150H250V167M236 150H200" class="sw"/><path d="M243 150L250 146.5L250 153.5Z" class="sf"/>'+
+  SCH.w(250,185,250,205,50,205,50,140)+
+  SCH.w(120,25,120,62)+'<circle cx="120" cy="64" r="2.5" class="sd"/><circle cx="120" cy="88" r="2.5" class="sd"/><path d="M120 88L134 66" class="sw"/>'+
+  SCH.w(120,90,120,150,140,150)+SCH.rH(160,150)+SCH.w(180,150,200,150)+
+  SCH.w(205,150,205,166)+'<circle cx="205" cy="168" r="2.5" class="sd"/><circle cx="205" cy="186" r="2.5" class="sd"/><path d="M196 177H214M205 177V170" class="sw"/>'+SCH.w(205,188,205,205)+
+  SCH.dot(205,150)+SCH.dot(205,205)+SCH.dot(120,25)+
+  SCH.t(36,116,'12 V','end')+SCH.t(262,41,'1 kΩ')+SCH.t(272,82,'LED')+
+  SCH.t(262,132,'D','start','sv')+SCH.t(262,182,'S','start','sv')+SCH.t(226,144,'G','end','sv')+SCH.t(300,150,'IRFZ44N')+SCH.t(300,168,'V<tspan class="ss">th</tspan> ≈ 3 V','start','sv')+
+  SCH.t(108,80,'S1','end')+SCH.t(160,138,'10 kΩ','middle')+SCH.t(220,181,'buton')+
+  SCH.t(220,220,'Kapı boşta kalınca C<tspan class="ss">GS</tspan> yükünü tutar','middle','sv'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -871,7 +883,22 @@ const EXPS=[
    {t:'Dropout: giriş kaynağını 8 V\'a indir. LM317 artık 7.5 V\'u tutamaz; çıkış yaklaşık 8 − 2.2 = 5.8 V olur. Ayarlı çıkış için de girişte pay bırakmak gerekir.',act(){X.dc.props.V=8;needBuild=true;VER++;},check:()=>X.dc.props.V<8.5&&inR(mval(),5.4,6.1)},
    {t:'Yük değişimi: girişi yeniden 12 V yap, yükü 220 Ω seç. Çıkış ≈7.5 V\'ta kalır; yük akımı ≈34 mA\'dir. LM317\'nin gerilim kaybı 12−7.5 = 4.5 V olduğundan, yüksek akımda yine ısınma hesabı gerekir.' ,act(){X.dc.props.V=12;X.rl.props.R=220;needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&inR(mval(),7.2,7.8)}
   ]},
- {tab:'13 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
+ {tab:'13 MOSFET',title:'MOSFET: kapı, eşik gerilimi ve bobin yükü (IRFZ44N)',schem:SCHEM_MOS,
+  intro:'MOSFET gerilimle sürülen bir anahtardır: kapı (G) ile kaynak (S) arasındaki gerilim eşiği (V<sub>th</sub>, IRFZ44N\'de 2–4 V) aşınca savak (D) ile kaynak arası iletir. Kapı, ince bir oksitle kanaldan yalıtılmıştır; bu yüzden kapı akım çekmez, bir kondansatör gibi yük tutar (C<sub>iss</sub> ≈ 1470 pF). SMPS\'teki MOSFET (TNY266\'nın içinde) aynı şekilde çalışır. Bobinli yükte MOSFET kapanınca bobin akımını sürdürmek ister ve savakta yüksek bir gerilim sıçraması oluşur; IRFZ44N bunu ≈60 V\'ta çığ kırılmasıyla sınırlar (V<sub>(BR)DSS</sub> ≥ 55 V). Bu sıçramayı diyot ya da diyot+zener ile kenetlemek, SMPS\'teki D3+D1 devresinin küçük ölçekli halidir.',
+  setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');part('mos','g15');wire('j17','BN17','#111');setMosVar('A');},
+  steps:[
+   {t:'Devre: +12 V → 1 kΩ (8–12) → LED (12–13) → savak (D, 16. sütun alt). Kaynak (S, 17) – rayında. Kapı (G, 15) devresi: + rayı → 10 kΩ (9–13) → S1 anahtarı (13–15) → kapı. Buton (22–24) kapıyı – rayına bağlar. S1 kapalıyken LED sönük.',act(){setMosVar('A');}},
+   {t:'S1 anahtarına tıkla (aç): kapıya 10 kΩ üzerinden 12 V gelir, V<sub>GS</sub> ≫ V<sub>th</sub> → MOSFET iletir, LED yanar.',act(){if(X.sw){X.sw.props.on=true;needBuild=true;VER++;}},check:()=>X.led&&(X.led.st.ia||0)>0.005},
+   {t:'S1\'i tekrar kapat: kapı artık hiçbir yere bağlı değil (boşta). LED <b>yanık kalır</b>! Kapı–kaynak kapasitesi (≈1.4 nF) yükünü tutuyor; kapı sızıntısı çok küçük (I<sub>GSS</sub> ≤ 100 nA). Gerçek MOSFET\'te bu durum dakikalarca sürebilir. Dikkat: kapıya multimetre bağlarsan 10 MΩ giriş direnci kapıyı birkaç on milisaniyede boşaltır.',act(){if(X.sw){X.sw.props.on=false;needBuild=true;VER++;}},check:()=>X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)>0.005},
+   {t:'Butona bas: kapı – rayına bağlanır, kapasite boşalır, LED söner. Bırakınca da sönük kalır. Bu yüzden gerçek devrelerde kapıdan – rayına bir “aşağı çekme” direnci (ör. 10 kΩ) konur: kapı boşta kalıp MOSFET istemeden iletmesin. Sağlamlık testi de bu davranışa dayanır.',act(){if(X.btn){X.btn.pressed=true;needBuild=true;VER++;setTimeout(()=>{X.btn.pressed=false;needBuild=true;VER++;},400);}},check:()=>X.btn&&!X.btn.pressed&&X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)<0.0005},
+   {t:'Eşik gerilimi: kapı devresi 10 kΩ potansiyometreyle değiştirildi (9–11, sürgü 10 → kapı). Multimetre V⎓ kapıyı ölçüyor. Potu yavaşça çevir: V<sub>GS</sub> ≈ 3 V\'u geçince LED yanar. Bulduğun değer V<sub>th</sub>\'dir (datasheet: 2–4 V; her MOSFET\'te biraz farklıdır).',act(){setMosVar('B');},check:()=>X.led&&(X.led.st.ia||0)>0.005&&MM.mtype()==='VDC'&&inR(mval(),2.8,3.8)},
+   {t:'İletim direnci: potu en üste al (V<sub>GS</sub> ≈ 12 V). Multimetrenin kırmızı probunu savağa (16) taşı: V<sub>DS</sub> yalnızca ≈0.1 mV. R<sub>DS(on)</sub> = V<sub>DS</sub> / I<sub>D</sub> (I<sub>D</sub> ≈ 10 mA) → birkaç mΩ (datasheet: en çok 17.5 mΩ, V<sub>GS</sub> = 10 V). Açık MOSFET neredeyse kısa devre gibidir; bu yüzden üzerinde çok az güç harcanır. Gerçek devrede bu kadar küçük gerilimi LED yüküyle ölçmek zordur: R<sub>DS(on)</sub> için 1–2 A çeken bir yük (ampul, güç direnci) kullanılır; deney föyünde anlatılıyor.',act(){if(X.pot){X.pot.props.pos=0;}clip('mmR','j16');needBuild=true;VER++;},check:()=>MM.mtype()==='VDC'&&inR(mval(),0,0.05)},
+   {t:'Bobin yükü: yük 100 Ω + 10 mH bobinle değiştirildi (8–16). Jeneratör kapıyı 1 kHz, 0–10 V kare dalgayla sürüyor. Osiloskopta AUTO: CH1 kapı, CH2 savak. MOSFET kapandığı an savakta ≈60 V\'luk dar bir tepe görülür: bobin akımını sürdürmek isteyip gerilimi yükseltir, MOSFET çığ kırılmasıyla bunu sınırlar. Gerçekte bu sürekli tekrarlanırsa MOSFET ısınır ve bozulabilir.',act(){setMosVar('C');sAuto();},check:()=>(sM(1,'vmax')||0)>50},
+   {t:'Serbest geçiş diyodu: bobinin uçlarına ters yönde 1N5819 (anot savakta, 16 → 12) eklendi. Bobin akımı artık diyot üzerinden döner; savak gerilimi en fazla ≈12.4 V olur. Ama bobin akımı yavaş söner (enerji bobinin direncinde harcanır).',act(){setMosVar('D');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>11&&v<15;}},
+   {t:'Diyot + zener kenetlemesi: 1N5819 (16 → 20) ile seri 24 V zener (katot 20, anot 24 → 12). Savak, 12 + 0.4 + 24 ≈ 36 V\'ta tutulur ve bobin akımı hızla söner. SMPS\'te aynı iş D3 (FR106) + D1 (P6KE200A, 200 V) ile yapılır: drain 700 V sınırının altında tutulur.',act(){setMosVar('E');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>32&&v<40;}},
+   {t:'Kapı direncinin etkisi: yük yine 1 kΩ + LED, jeneratör 50 kHz. Kapı 4.7 kΩ seri dirençle sürülüyor: kapı kapasitesi yavaş dolup boşaldığı için CH1\'de kapı gerilimi eğik, CH2\'de savak geçişleri yavaştır. Bu geçişler sırasında MOSFET hem akım taşır hem üzerinde gerilim vardır: anahtarlama kaybı. Direnci seçip 100 Ω yap: kenarlar dikleşir. SMPS\'te 132 kHz\'te çalışmak bu yüzden hızlı kapı sürücüsü ister.',act(){setMosVar('F');sAuto();},check:()=>X.rg&&X.rg.props.R<=220}
+  ]},
+ {tab:'14 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
   intro:'14 bacaklı (DIP-14) TTL entegreler breadboardun orta kanalının üzerine oturtulur: alt sıra 1–7, üst sıra sağdan sola 8–14 nolu bacaklardır. Standart besleme: Pin 14 = +5 V, Pin 7 = GND. Alt şeritteki Y-0016 Mini panelinden +5 V, GND, A–H giriş anahtarları ve L0–L7 lojik LEDleri kabloyla bağlanır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -887,7 +914,7 @@ const EXPS=[
    {t:'Şimdi B anahtarını da 1 yap (A=1, B=1): tüm girişler 1 olunca AND çıkışı 1 (L0 yanar), NAND çıkışı 0 (L1 söner).',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)&&!yLedOn(1)},
    {t:'Sağdaki Datasheet kartında hem 74LS08 hem 74LS00 arasında geçiş yapabilir, bacakların üzerine gelip breadboardda hangi deliğin ne işe yaradığını canlı gerilimle görebilirsin.'}
   ]},
- {tab:'14 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
+ {tab:'15 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
   intro:'NAND kapısı evrensel kapıdır: bütün temel kapılar yalnızca 74LS00 ile kurulabilir. İki girişi birleştirilen bir NAND kapısı NOT (değil) olur. De Morgan kuralına göre A + B = (A′ · B′)′ olduğundan, üç NAND kapısıyla OR kapısı elde edilir.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -903,7 +930,7 @@ const EXPS=[
    {t:'A anahtarını 1 yap (B=0): L0 (A′) söner ve OR çıkışı L2 yanar.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)&&yLedOn(2)},
    {t:'A=1, B=1 yap: her iki tersleyici (L0, L1) söner, OR çıkışı L2 yanmaya devam eder.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&!yLedOn(1)&&yLedOn(2)}
   ]},
- {tab:'15 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
+ {tab:'16 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
   intro:'İki 1-bit sayıyı (A ve B) toplayan yarım toplayıcı iki çıkış üretir: Toplam SUM = A ⊕ B (74LS86 XOR) ve Elde CARRY = A · B (74LS08 AND). Çıkışlar hem L0–L1 LEDlerine hem de Y-0016 Hex göstergesine (0, 1, 2) bağlanmıştır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -921,7 +948,7 @@ const EXPS=[
    {t:'A=1, B=1 yap (1 + 1 = 10₂ = 2): L0 (SUM) söner, L1 (CARRY) yanar; Hex 2 gösterir.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
    {t:'Breadboarddaki iki entegrenin arasına dokunup sağdaki Datasheet kartından iç kapıların ve bacak gerilimlerinin değişimini incele.'}
   ]},
- {tab:'16 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
+ {tab:'17 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
   intro:'74LS74 yükselen saat kenarında (↑) D girişini Q çıkışına aktaran iki D Flip-Flop içerir. ~PRE ve ~CLR aktif-düşük (0 iken anında etkili) asenkron uçlardır. Devrede FF-1 Y-0016 PULSE+ düğmesiyle sürülürken, FF-2 (~2Q → 2D) 1Q yükseldikçe terslenerek 2ye bölme yapar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=1;Y16.sw[2]=1;
@@ -937,7 +964,7 @@ const EXPS=[
    {t:'Şimdi A (1D)=0 yap ve PULSE düğmesine tekrar bas: L0 sıfırlanır (1Q=0), ancak FF-2 (L2) yalnızca yükselen kenarda değiştiği için önceki değerini saklar.',act(){Y16.sw[0]=0;Y16.pulse=1;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===0&&icOut(X.ic,5)===0&&!yLedOn(0)},
    {t:'Asenkron girişler: saat palsi vermeden B (~1PRE) anahtarını 0 yap; 1Q (L0) anında 1 olur. B=1 yapıp C (~1CLR)=0 yaparsan 1Q anında 0lanır.',act(){Y16.sw[1]=0;Y16.sw[2]=1;VER++;},check:()=>Y16.sw[1]===0&&icOut(X.ic,5)===1}
   ]},
- {tab:'17 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
+ {tab:'18 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
   intro:'74LS93 ÷2 (CKA→QA) ve ÷8 (CKB→QB,QC,QD) bölümlerinden oluşur. DİKKAT: Besleme uçları köşede değil ortadadır — Pin 5 = VCC (+5V), Pin 10 = GND! Normal sayma için R0(1) ve R0(2) sıfırlanır (GND); R0(1)·R0(2)=1 olduğunda sayıcı anında 0000a döner.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -956,7 +983,7 @@ const EXPS=[
    {t:'Mod-10 (BCD) sayıcı yap: 10 = 1010₂ (QD=1 ve QB=1) olunca sıfırlamak için R0(1) ve R0(2) toprak kablolarını sök; QB (Pin 9) → R0(1) ve QD (Pin 11) → R0(2) bağla. Hex 9dan sonra 0a döner!',act(){if(X.wr1)delEl(X.wr1);if(X.wr2)delEl(X.wr2);X.wr1=wire('b27','i23','#f4a300');X.wr2=wire('b25','i24','#8338ec');needBuild=true;VER++;},check:()=>{const qbn=MODEL.node('T26'),qdn=MODEL.node('T24'),r1=MODEL.node('B22'),r2=MODEL.node('B23');return ((qbn===r1&&qdn===r2)||(qbn===r2&&qdn===r1))&&r1!==0&&r2!==0;}},
    {t:'Yorum: Aynı yöntemle Mod-6 (0–5) sayıcı kurmak istesen 6 = 0110₂ için R0(1) ve R0(2) uçlarını hangi iki çıkışa (QC ve QB) bağlardın?'}
   ]},
- {tab:'18 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
+ {tab:'19 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
   intro:'Üç entegrenin bir arada çalıştığı tam breadboard projesi: 74LS93 0–9 arası BCD sayar → 74LS48 kod çözücü BCD sayıyı a–g segment sinyallerine çevirir → ortak katotlu 5161AS 7-segment göstergede rakam yanar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -979,6 +1006,26 @@ const EXPS=[
 ];
 const yLedOn=k=>{const n=MODEL.y16L&&MODEL.y16L[k];return n!==undefined&&n<sim.x.length&&sim.x[n]>=2.0;};
 const icOut=(el,pin)=>{if(!el||!el.st||!el.st.n)return null;const nd=el.st.n[pin],g=el.st.n[IC_LIB.SPECS[el.type].gnd];if(nd===undefined||g===undefined)return null;return (sim.x[nd]-sim.x[g])>=2.0?1:0;};
+function setMosVar(v){
+  ELS.filter(e=>e.tag==='mv').forEach(e=>delEl(e));
+  const T=el=>{el.tag='mv';return el;};
+  ['g1R','g1B','s1T','s1G','s2T','s2G','mmR','mmB'].forEach(k=>clip(k));
+  cfgGen(0,{on:false});X.sw=X.btn=X.pot=X.rg=X.led=null;
+  const ledLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:1000}}));X.led=T(part('led','c12'));T(wire('e13','f16','#1d4ed8'));};
+  const coilLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:100}}));T(part('ind','c12',{props:{L:10e-3}}));T(wire('e16','f16','#1d4ed8'));};
+  const genGate=(hole,f)=>{T(part('res','j15',{props:{R:10000}}));T(wire('h19','BN19','#111'));
+    cfgGen(0,{on:true,wave:'square',freq:f,amp:10,off:5,duty:50});clip('g1R',hole);clip('g1B','BN12');
+    clip('s1T','h15');clip('s1G','BN10');clip('s2T','i16');clip('s2G','BN14');Scope.S.ch[1].on=true;};
+  if(v==='A'){ledLoad();T(wire('TP9','f9'));T(part('res','j9',{props:{R:10000}}));X.sw=T(part('sw','h13'));
+    T(wire('i15','f22','#1d4ed8'));X.btn=T(part('btn','g22'));T(wire('h24','BN24','#111'));}
+  if(v==='B'){ledLoad();T(wire('TP9','f9'));X.pot=T(part('pot','g9',{props:{R:10000,pos:0.85}}));T(wire('h11','BN11','#111'));T(wire('i10','i15','#1d4ed8'));
+    MM.setDial(2);MM.S.jack='vo';clip('mmR','j15');clip('mmB','BN13');}
+  if(v==='C'||v==='D'||v==='E'){coilLoad();genGate('i15',1000);
+    if(v==='D')T(part('schottky','d16',{rot:2}));
+    if(v==='E'){T(part('schottky','d16'));T(part('zener','a24',{rot:2,props:{Vz:24}}));T(wire('e24','a12','#1d4ed8'));}}
+  if(v==='F'){ledLoad();genGate('i11',50000);X.rg=T(part('res','h11',{props:{R:4700}}));}
+  needBuild=true;VER++;
+}
 function setVariant(v){
   ELS.filter(e=>e.tag==='v').forEach(e=>delEl(e));
   const T=el=>{el.tag='v';return el;};

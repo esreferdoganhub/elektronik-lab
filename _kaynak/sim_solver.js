@@ -63,7 +63,7 @@ function Diode(a,k,p,st){
     dyn(c,x){
       const vr=x[a]-x[k];let v=vr;
       if(v>=0||!p.Vz)v=pnjlim(v,this.vd,nvt,vcrit);
-      if(p.Vz&&v<-p.Vz+0.2){const vo=this.vd;if(v<vo-0.3)v=vo-0.3;}
+      if(p.Vz&&v<-p.Vz+0.2){const vo=this.vd;if(vo>-p.Vz)v=Math.max(v,-p.Vz);else if(v<vo-0.3)v=vo-0.3;}
       if(v<-1e3)v=-1e3;
       this.lim=Math.abs(v-vr)>1e-4;this.vd=v;
       const e=Math.exp(Math.min(v/nvt,80));
@@ -95,6 +95,20 @@ function Mos(g,d,s,p,st){
       const ieq=id-gds*vds-gm*vgs;c.I(dd,ss,ieq);
     },
     accept(x){st.vgs=this.vgs;const vgs=x[g]-Math.min(x[d],x[s]),vds=Math.abs(x[d]-x[s]),vov=vgs-p.Vth;let id=0;if(vov>0)id=vds<vov?p.K*(vov*vds-vds*vds/2):p.K/2*vov*vov;this.id=id;}};
+}
+/* IRFZ44N kılıfı: kanal + gövde diyodu (≈60 V çığ kırılmasıyla) + kapı kapasiteleri + kapı sızıntısı.
+   Değerler Infineon IRFZ44NPbF datasheet'inden: V(BR)DSS ≥ 55 V, Ciss 1470 pF, Coss 360 pF, Crss 88 pF,
+   IGSS ≤ 100 nA @ 20 V (→ kapı sızıntı direnci ≥ 200 MΩ; boşta kalan kapı yükünü uzun süre tutar). */
+function MosPkg(g,d,s,p,st){
+  st.body=st.body||{};st.cgs=st.cgs||{};st.cgd=st.cgd||{};st.cds=st.cds||{};
+  const els=[Mos(g,d,s,p,st),Diode(s,d,p.body||P.body,st.body),R(g,s,p.Rgs||1e7)];
+  if(p.Cgs)els.push(Cap(g,s,p.Cgs,st.cgs));
+  if(p.Cgd)els.push(Cap(g,d,p.Cgd,st.cgd));
+  if(p.Cds)els.push(Cap(d,s,p.Cds,st.cds));
+  // Çözücü her düğüme sayısal kararlılık için GMIN (1 GΩ) ekler; bu, boştaki kapıyı ~1.5 s'de boşaltırdı.
+  // Kapı oksidi neredeyse kusursuz yalıtkan olduğundan kapı düğümünde bu sızıntıyı iptal et (gerçek sızıntı = Rgs).
+  if(g)els.push({nodes:[g],lin(c){c.G(g,0,-GMIN);}});
+  return els;
 }
 /* Bipolar transistör (Ebers-Moll taşıma modeli, Early etkisi çıkış iletkenliğiyle).
    p: {pol:+1 NPN / −1 PNP, Is, bf, br, vaf} */
@@ -337,7 +351,7 @@ const P={
   d1n5819:{Is:3e-5,n:1.04},
   zener:(vz)=>({Is:2.5e-9,n:1.75,Vz:vz,Ib:5e-3,nz:1}),
   led:(col)=>({Is:0.01/Math.exp(LEDV[col]/(2*VT)),n:2}),
-  irfz44n:{Vth:3.0,K:20,lam:0.01},
+  irfz44n:{Vth:3.0,K:20,lam:0.01,Cgs:1.38e-9,Cgd:88e-12,Cds:272e-12,Rgs:1e11,body:{Is:1e-12,n:1.0,Vz:60,Ib:1e-3,nz:1}},
   body:{Is:1e-12,n:1.0},
   bc238:{pol:1,Is:1.8e-14,bf:250,br:5,vaf:80},
   bd139:{pol:1,Is:2e-13,bf:120,br:4,vaf:100},
@@ -425,6 +439,6 @@ function Timer555(pins,hasVcc,hasGnd,st){
       else if(vth>vc)st.q=0;
     }};
 }
-return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,LogicIC,Timer555,P,LEDV,VT,parseSI};
+return {Sim,R,Vsrc,Vlim,Cap,Ind,Diode,Mos,MosPkg,Bjt,Isrc,Rdyn,Vdyn,RegLin,OpAmp,Xfmr,LogicIC,Timer555,P,LEDV,VT,parseSI};
 })();
 if(typeof module!=='undefined')module.exports=Solver;

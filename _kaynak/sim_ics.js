@@ -8,39 +8,54 @@ const rdBit=(x,nd,gnd)=>((x[nd]-x[gnd])>=L_TH)?1:0;
 
 /* ---- İç mantık şeması SVG üreticileri (Datasheet gövdesi için) ---- */
 const G={
-  and:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8H0A8 8 0 0 1 0 8H-10Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  nand:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8H-1A8 8 0 0 1 -1 8H-10Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="9.5" cy="0" r="2.3" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`,
-  or:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 -8Q-1 -8 10 0Q-1 8 -10 8Q-6 0 -10 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  nor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -8Q-2 -8 8 0Q-2 8 -11 8Q-7 0 -11 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="10.5" cy="0" r="2.3" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`,
-  xor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 -8Q-9 0 -13 8" fill="none" stroke="#1f2933" stroke-width="1.5"/><path d="M-9 -8Q0 -8 10 0Q0 8 -9 8Q-5 0 -9 -8Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/></g>`,
-  not:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-8 -6L5 0L-8 6Z" fill="#f7fafc" stroke="#1f2933" stroke-width="1.5"/><circle cx="7.5" cy="0" r="2.2" fill="#fff" stroke="#1f2933" stroke-width="1.4"/></g>`
+  and:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -9H1A9 9 0 0 1 1 9H-11Z" fill="#eef6ff" stroke="#1e3a5f" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  nand:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11 -9H-1A9 9 0 0 1 -1 9H-11Z" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.5" cy="0" r="2.5" fill="#fff" stroke="#1e3a5f" stroke-width="1.4"/></g>`,
+  or:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-12 -9Q-2 -9 10 0Q-2 9 -12 9Q-6 0 -12 -9Z" fill="#ecfdf5" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  nor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 -9Q-3 -9 8 0Q-3 9 -13 9Q-7 0 -13 -9Z" fill="#ecfdf5" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.7" cy="0" r="2.5" fill="#fff" stroke="#14532d" stroke-width="1.4"/></g>`,
+  xor:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-15 -9Q-9 0 -15 9" fill="none" stroke="#4c1d95" stroke-width="1.5" stroke-linecap="round"/><path d="M-11 -9Q-1 -9 10 0Q-1 9 -11 9Q-5 0 -11 -9Z" fill="#f5f3ff" stroke="#4c1d95" stroke-width="1.5" stroke-linejoin="round"/></g>`,
+  not:(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 -7L6 0L-9 7Z" fill="#fffbeb" stroke="#78350f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8.6" cy="0" r="2.3" fill="#fff" stroke="#78350f" stroke-width="1.4"/></g>`
 };
 
 /* ---- 4x 2-girişli kapı şeması (74LS08 / 32 / 00 / 86 standart pin sırası) ---- */
 function quadGateInner(type,px,pyBot,pyTop){
   const g=G[type];
   let s='';
-  // Alt 2 kapı: (1,2->3) ve (4,5->6), üst 2 kapı: (9,10->8) ve (12,13->11)
-  [[0,1,2,1],[3,4,5,1],[1,2,0,-1],[4,5,3,-1]].forEach(([ia,ib,iy,dir],idx)=>{
+  [[0,1,2],[3,4,5],[1,2,0],[4,5,3]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
     const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
-    const y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xB)/2,gy=y0+dy*24;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${g(0,0,0.82)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*11}H${gx-3}M${xB} ${y0}V${gy-dy*11}H${gx+3}M${gx} ${gy+dy*11}V${gy+dy*16}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-38;
+      s+=`<path d="M${xL} ${y0}V${pyBot-23}H${gx-4.5}V${gy+8}M${xR} ${y0}V${pyBot-23}H${gx+4.5}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-10}V${gy-18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${g(0,0,0.92)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+38;
+      s+=`<path d="M${xL} ${y0}V${pyTop+23}H${gx-4.5}V${gy-8}M${xR} ${y0}V${pyTop+23}H${gx+4.5}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+10}V${gy+18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${g(0,0,0.92)}</g>`;
+    }
   });
   return s;
 }
 /* ---- 74LS02 NOR özel pin sırası (1=1Y,2=1A,3=1B ...) ---- */
 function quadNorInner(px,pyBot,pyTop){
   let s='';
-  [[1,2,0,1],[4,5,3,1],[0,1,2,-1],[3,4,5,-1]].forEach(([ia,ib,iy,dir],idx)=>{
+  [[1,2,0],[4,5,3],[0,1,2],[3,4,5]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
     const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
-    const y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xB)/2,gy=y0+dy*24;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${G.nor(0,0,0.82)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*11}H${gx-3}M${xB} ${y0}V${gy-dy*11}H${gx+3}M${gx} ${gy+dy*11}V${gy+dy*16}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-38;
+      s+=`<path d="M${xL} ${y0}V${pyBot-23}H${gx-4.5}V${gy+8}M${xR} ${y0}V${pyBot-23}H${gx+4.5}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-10}V${gy-18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${G.nor(0,0,0.92)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+38;
+      s+=`<path d="M${xL} ${y0}V${pyTop+23}H${gx-4.5}V${gy-8}M${xR} ${y0}V${pyTop+23}H${gx+4.5}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+10}V${gy+18}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${G.nor(0,0,0.92)}</g>`;
+    }
   });
   return s;
 }
@@ -48,10 +63,18 @@ function quadNorInner(px,pyBot,pyTop){
 function hexNotInner(px,pyBot,pyTop){
   let s='';
   [[0,1,0],[2,3,0],[4,5,0],[8,7,1],[10,9,1],[12,11,1]].forEach(([ia,iy,top])=>{
-    const xA=px(top?13-ia:ia),xY=px(top?13-iy:iy),y0=top?pyTop:pyBot,dy=top?1:-1;
-    const gx=(xA+xY)/2,gy=y0+dy*22;
-    s+=`<g transform="translate(${gx} ${gy}) rotate(${top?90:-90})">${G.not(0,0,0.78)}</g>`;
-    s+=`<path d="M${xA} ${y0}V${gy-dy*8}H${gx}M${gx} ${gy+dy*8}V${gy+dy*14}H${xY}V${y0}" fill="none" stroke="#64748b" stroke-width="1.2"/>`;
+    const xA=px(top?13-ia:ia),xY=px(top?13-iy:iy),gx=(xA+xY)/2;
+    if(!top){
+      const y0=pyBot-14,gy=pyBot-37;
+      s+=`<path d="M${xA} ${y0}V${pyBot-22}H${gx}V${gy+8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy-9}V${gy-17}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(-90)">${G.not(0,0,0.88)}</g>`;
+    }else{
+      const y0=pyTop+14,gy=pyTop+37;
+      s+=`<path d="M${xA} ${y0}V${pyTop+22}H${gx}V${gy-8}" fill="none" stroke="#475569" stroke-width="1.25" stroke-linejoin="round"/>`;
+      s+=`<path d="M${gx} ${gy+9}V${gy+17}H${xY}V${y0}" fill="none" stroke="#1d6fa5" stroke-width="1.35" stroke-linejoin="round"/>`;
+      s+=`<g transform="translate(${gx} ${gy}) rotate(90)">${G.not(0,0,0.88)}</g>`;
+    }
   });
   return s;
 }
@@ -189,11 +212,17 @@ const SPECS={
    ],
    truth:{h:['~PRE','~CLR','CLK','D','Q','~Q'],r:[['0','1','X','X','1','0'],['1','0','X','X','0','1'],['1','1','↑','0','0','1'],['1','1','↑','1','1','0'],['1','1','0/1','X','Q₀','~Q₀']],note:'Normal sayma/saklama için ~PRE ve ~CLR pinleri +5V (veya boş) bırakılır.'},
    inner(px,pb,pt){
-     const w=px(2.6)-px(0.1),ym=(pb+pt)/2;
-     return `<rect x="${px(0.1)}" y="${pt+12}" width="${w}" height="${pb-pt-24}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${px(1.35)}" y="${ym+4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-1 (D ↑)</text>
-      <rect x="${px(3.3)}" y="${pt+12}" width="${w}" height="${pb-pt-24}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${px(4.55)}" y="${ym+4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-2 (D ↑)</text>`;
+     const yT=pt+22,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const ff=(x0,x1,lbl)=>{
+       const w=x1-x0,cx=(x0+x1)/2;
+       return `<rect x="${x0}" y="${yT}" width="${w}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+        <text x="${cx}" y="${ym-5}" font-size="9.5" font-weight="800" fill="#1e3a5f" text-anchor="middle">${lbl}</text>
+        <text x="${cx}" y="${ym+7}" font-size="8" fill="#475569" text-anchor="middle">D ↑ · Q / Q′</text>
+        <path d="M${cx-6} ${yB}l6-6 6 6" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+        <circle cx="${x0+10}" cy="${yT}" r="2.2" fill="#fff" stroke="#1d6fa5" stroke-width="1.2"/>
+        <circle cx="${x1-10}" cy="${yT}" r="2.2" fill="#fff" stroke="#1d6fa5" stroke-width="1.2"/>`;
+     };
+     return ff(px(0.15),px(2.65),'FF-1')+ff(px(3.35),px(5.85),'FF-2');
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -227,10 +256,15 @@ const SPECS={
    ],
    truth:{h:['R0(1)','R0(2)','Sayma'],r:[['1','1','QD QC QB QA = 0 0 0 0 (Sıfırla)'],['0','X','CKA/CKB ↓ ile sayar'],['X','0','CKA/CKB ↓ ile sayar']],note:'Boş kalan R0 pini TTL\'de 1 okunur! Sayıcı çalışmıyorsa R0(1) ve R0(2)\'nin GND\'de olduğunu kontrol edin. BCD için QB ve QD → R0(1), R0(2).'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(5.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">÷2 (CKA→QA) + ÷8 (CKB→QB..QD)</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="9" fill="#9b1c1c" text-anchor="middle">Pin 5: VCC · Pin 10: GND</text>`;
+     const yT=pt+20,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const x1=px(0.1),x2=px(2.15),x3=px(2.5),x4=px(5.85);
+     return `<rect x="${x1}" y="${yT}" width="${x2-x1}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+      <text x="${(x1+x2)/2}" y="${ym-4}" font-size="10" font-weight="800" fill="#1e3a5f" text-anchor="middle">÷2</text>
+      <text x="${(x1+x2)/2}" y="${ym+9}" font-size="7.5" fill="#475569" text-anchor="middle">CKA ○▷ QA</text>
+      <rect x="${x3}" y="${yT}" width="${x4-x3}" height="${hh}" rx="5" fill="#ecfdf5" stroke="#15803d" stroke-width="1.4"/>
+      <text x="${(x3+x4)/2}" y="${ym-6}" font-size="9.5" font-weight="800" fill="#14532d" text-anchor="middle">÷8 Sayıcı</text>
+      <text x="${(x3+x4)/2}" y="${ym+6}" font-size="7.5" fill="#475569" text-anchor="middle">CKB ○▷ QB·QC·QD</text>
+      <text x="${(x1+x4)/2}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">R0(1)·R0(2)=1 → Sıfırla · Pin 5: VCC · Pin 10: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -260,10 +294,12 @@ const SPECS={
    ],
    truth:{h:['J','K','CLK','Q₊'],r:[['0','0','↓','Q₀ (Tut)'],['0','1','↓','0 (Reset)'],['1','0','↓','1 (Set)'],['1','1','↓','Q₀′ (Toggle)']],note:'~PRE ve ~CLR aktif-düşüktür (normal çalışmada +5V veya boş).'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(7.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">FF-1 &amp; FF-2 (JK · ↓ düşen kenar)</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="9" fill="#9b1c1c" text-anchor="middle">Pin 5: VCC · Pin 13: GND</text>`;
+     const yT=pt+20,yB=pb-24,hh=yB-yT,ym=(yT+yB)/2;
+     const jk=(x0,x1,lbl)=>`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${hh}" rx="5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4"/>
+      <text x="${(x0+x1)/2}" y="${ym-4}" font-size="9.5" font-weight="800" fill="#4c1d95" text-anchor="middle">${lbl}</text>
+      <text x="${(x0+x1)/2}" y="${ym+8}" font-size="7.8" fill="#475569" text-anchor="middle">J · K · ○▷ CLK</text>`;
+     return jk(px(0.1),px(3.35),'FF-1 (J-K)')+jk(px(3.75),px(7.0),'FF-2 (J-K)')+
+      `<text x="${px(3.5)}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">Düşen kenar (↓) · Pin 5: VCC · Pin 13: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -300,10 +336,13 @@ const SPECS={
    ],
    truth:{h:['D C B A','Rakam','Aktif Segmentler'],r:[['0 0 0 0','0','a b c d e f'],['0 0 0 1','1','b c'],['0 0 1 0','2','a b d e g'],['0 0 1 1','3','a b c d g'],['0 1 0 0','4','b c f g'],['0 1 0 1','5','a c d f g'],['0 1 1 0','6','a c d e f g'],['0 1 1 1','7','a b c'],['1 0 0 0','8','a b c d e f g'],['1 0 0 1','9','a b c d f g']],note:'Pin sırasına dikkat: A=7, B=1, C=2, D=6. Çıkışlar a..g ortak katot (COM=GND) ekrana gider.'},
    inner(px,pb,pt){
-     const xL=px(0.3),xR=px(7.7),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#eef5fb" stroke="#1d6fa5" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-3}" font-size="10" font-weight="700" fill="#1d4e75" text-anchor="middle">BCD (A,B,C,D) → 7-SEG (a..g)</text>
-      <text x="${(xL+xR)/2}" y="${ym+11}" font-size="8.8" fill="#52606d" text-anchor="middle">Aktif HIGH çıkış · Ortak Katot (5161AS)</text>`;
+     const yT=pt+20,yB=pb-20,hh=yB-yT,ym=(yT+yB)/2;
+     const xL=px(0.2),xR=px(6.8),sx=px(5.9),sy=ym;
+     return `<rect x="${xL}" y="${yT}" width="${xR-xL-40}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
+      <text x="${(xL+xR-40)/2}" y="${ym-4}" font-size="9.5" font-weight="800" fill="#1e3a5f" text-anchor="middle">BCD (A,B,C,D) → 7-SEG</text>
+      <text x="${(xL+xR-40)/2}" y="${ym+9}" font-size="7.8" fill="#475569" text-anchor="middle">Aktif HIGH (a..g) · ~LT / ~BI</text>
+      <rect x="${sx-14}" y="${sy-18}" width="28" height="36" rx="3" fill="#0f172a" stroke="#334155"/>
+      <g fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"><path d="M${sx-6} ${sy-12}h12M${sx+7} ${sy-11}v9M${sx+7} ${sy+2}v9M${sx-6} ${sy+12}h12M${sx-7} ${sy+2}v9M${sx-7} ${sy-11}v9M${sx-6} ${sy}h12"/></g>`;
    },
    eval(x,vcc,gnd,st){
      const b=n=>rdBit(x,n,gnd);
@@ -332,10 +371,18 @@ const SPECS={
    ],
    truth:{h:['Koşul','OUT (Pin 3)','DISCH (Pin 7)'],r:[['~RESET < 0.7 V','LOW','GND\'ye iletir'],['TRIG < 1/3 Vcc','HIGH','Açık devre (Hi-Z)'],['THRES > 2/3 Vcc','LOW','GND\'ye iletir'],['Arada (1/3..2/3)','Önceki durum','Önceki durum']],note:'Astable frekans: f = 1.44 / ((R1 + 2·R2)·C).'},
    inner(px,pb,pt){
-     const xL=px(0.25),xR=px(2.75),ym=(pb+pt)/2;
-     return `<rect x="${xL}" y="${pt+14}" width="${xR-xL}" height="${pb-pt-28}" rx="4" fill="#fff6e5" stroke="#c07000" stroke-width="1.2"/>
-      <text x="${(xL+xR)/2}" y="${ym-4}" font-size="9.5" font-weight="700" fill="#7a4500" text-anchor="middle">3×5kΩ · Karşılaştırıcılar</text>
-      <text x="${(xL+xR)/2}" y="${ym+10}" font-size="8.5" fill="#7a4500" text-anchor="middle">SR FF · Çıkış · Deşarj</text>`;
+     const xL=px(0.1),xR=px(2.9),yT=pt+20,yB=pb-20,ym=(yT+yB)/2;
+     const rx=xL+28,bx=rx+42,bw=xR-bx-6;
+     return `<rect x="${xL}" y="${yT}" width="${xR-xL}" height="${yB-yT}" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+      <path d="M${rx} ${yT+6}v8l-4 2 8 3-8 3 8 3-4 2v8l-4 2 8 3-8 3 8 3-4 2v8l-4 2 8 3-8 3 8 3-4 2v6" fill="none" stroke="#92400e" stroke-width="1.2"/>
+      <text x="${rx-13}" y="${ym-10}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <text x="${rx-13}" y="${ym+3}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <text x="${rx-13}" y="${ym+16}" font-size="7" font-weight="700" fill="#92400e">5k</text>
+      <polygon points="${rx+12},${ym-22} ${rx+12},${ym-8} ${rx+28},${ym-15}" fill="#fde68a" stroke="#92400e" stroke-width="1.1"/>
+      <polygon points="${rx+12},${ym+8} ${rx+12},${ym+22} ${rx+28},${ym+15}" fill="#fde68a" stroke="#92400e" stroke-width="1.1"/>
+      <rect x="${bx}" y="${ym-18}" width="${bw}" height="36" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+      <text x="${bx+bw/2}" y="${ym-2}" font-size="8.5" font-weight="800" fill="#78350f" text-anchor="middle">SR FF</text>
+      <text x="${bx+bw/2}" y="${ym+10}" font-size="7.2" fill="#92400e" text-anchor="middle">OUT · DISCH</text>`;
    }
  },
  dip4:{
@@ -377,7 +424,7 @@ const SPECS={
 /* ---- Breadboard delikleri + canlı datasheet çizimi ---- */
 function datasheetSVG(spec,el,pinNets,simX,holes,hoverPin){
   const K=spec.np/2;
-  const W=340,H=198,xL=42,xR=W-42,step=K>1?(xR-xL)/(K-1):0;
+  const W=340,H=216,xL=42,xR=W-42,step=K>1?(xR-xL)/(K-1):0;
   const px=i=>K>1?xL+i*step:W/2;
   const pyTop=44,pyBot=H-44;
   const xBox=xL-22,wBox=xR-xL+44;
