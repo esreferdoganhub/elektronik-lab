@@ -116,10 +116,30 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
     <li>Gate kablosunun ucunu +12 V'a değdir. LED yanmalı.</li>
     <li>Kabloyu +12 V'tan çek, Gate'i <b>boşta</b> bırak. LED yanık kalabilir: kapı kapasitesi yükünü tutuyor.</li>
     <li>Gate'i toprağa değdir. LED sönmeli. Bırakınca da sönük kalır.</li>
-    <li>Multimetreyi <b>diyot</b> konumuna al. Kırmızı uç Source'ta, siyah uç Drain'de: ≈0,5 V okunmalı (gövde diyodu). Probları ters çevirince <b>OL</b> (açık devre) okunmalı. <i>Ölçümden önce kapıyı kısa süre Source'a değdirerek boşalt.</i></li>
-    <li>Multimetre ile D–S arasını her iki yönde ölç: iki yönde de ≈0 V (kısa devre) görülüyorsa MOSFET bozuktur.</li>
+    <li><b>Güç kaynağını kapat ve MOSFET'i breadboarddan sök</b>: tanı ölçümü tek başına duran parça üzerinde yapılır. <b>Kapıyı boşalt</b> (aşağıdaki «Kapıyı boşaltma» kutusuna bak). Sonra multimetreyi <b>diyot</b> konumuna al. Kırmızı uç Source'ta, siyah uç Drain'de: ≈0,5 V okunmalı (gövde diyodu). Probları ters çevirince <b>OL</b> (açık devre) okunmalı. Ters yönde OL yerine bir değer görürsen kapıyı yeniden boşaltıp tekrar ölç.</li>
+    <li>MOSFET hâlâ tek başınayken multimetre ile D–S arasını her iki yönde ölç: iki yönde de ≈0 V (kısa devre) görülüyorsa MOSFET bozuktur.</li>
   </ol>
   <div class="box warn">Kapı boşta kalınca LED'in yanık kalması <b>nem, kir ve parmak teması</b> yüzünden her zaman gözlenmeyebilir. Boşta durumda LED söndüyse MOSFET'i bozuk sayma; karar aşağıdaki diğer maddelere göre verilir.</div>
+  <div class="box info" id="bosalt"><b>Kapıyı boşaltma</b>
+    <p style="margin:6px 0">Kapı, MOSFET'in içinde küçük bir kondansatör gibi yük tutar. Yüklü kapı MOSFET'i açık tutar; bu durumda diyot ölçümünde D–S arası iki yönde de ≈0 V okunur ve sağlam parça bozuk sanılır.</p>
+    <svg class="sch" viewBox="0 0 360 250" role="img" aria-label="Gate ve Source bacaklarının kabloyla köprülenmesi" style="max-width:340px;float:right;margin:4px 0 8px 14px">
+      <rect class="o" x="110" y="12" width="100" height="38" rx="3" style="fill:#d5dbe2"/><circle class="o" cx="160" cy="31" r="8"/>
+      <rect x="100" y="50" width="120" height="82" rx="4" style="fill:#2a3140"/>
+      <text x="160" y="84" text-anchor="middle" style="fill:#fff;font-size:13px">IRFZ44N</text>
+      <text x="125" y="118" text-anchor="middle" style="fill:#fff;font-weight:700">G</text><text x="160" y="118" text-anchor="middle" style="fill:#fff;font-weight:700">D</text><text x="195" y="118" text-anchor="middle" style="fill:#fff;font-weight:700">S</text>
+      <rect x="122" y="132" width="6" height="58" style="fill:#9aa5b1"/><rect x="157" y="132" width="6" height="58" style="fill:#9aa5b1"/><rect x="192" y="132" width="6" height="58" style="fill:#9aa5b1"/>
+      <path d="M125 186Q125 226 160 226Q195 226 195 186" fill="none" stroke="#e8590c" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="125" cy="186" r="4" style="fill:#e8590c"/><circle cx="195" cy="186" r="4" style="fill:#e8590c"/>
+      <text x="160" y="246" text-anchor="middle" class="s">kablo / cımbız: yalnızca G ve S</text>
+    </svg>
+    <ol style="margin:6px 0 0;padding-left:20px">
+      <li>Güç kaynağını kapat ve MOSFET'i breadboarddan <b>sök</b>. Parçayı tek başına, bacakları serbest tut (devrede LED, direnç ve kaynak ölçümü bozar).</li>
+      <li>Bir kablo ya da metal cımbızın iki ucunu aynı anda <b>Gate</b> ve <b>Source</b> bacaklarına değdir, yaklaşık 1 saniye tut. Yazılı yüz sana bakarken soldan sağa sıra G – D – S'dir: G ve S iki <b>dış</b> bacaktır.</li>
+      <li>Kabloyu çek. Kapı ≈0 V'tadır, MOSFET kapalıdır; ölçüme başlayabilirsin.</li>
+    </ol>
+    <p style="margin:6px 0 0">Deney 1'in 4. adımında Gate'i toprağa değdirmek, devre çalışırken LED'i söndürmek içindir; ölçüm öncesi boşaltma ise yukarıdaki gibi MOSFET sökülmüşken yapılır. Metal bir aletle yaparken parmağınla bacaklara dokunma: statik elektrik kapıya zarar verebilir.</p>
+    <div style="clear:both"></div>
+  </div>
   <h3>Sonuçlarını işaretle</h3>
   <div class="chk" id="chk1">
     <label><input type="checkbox" data-k="c1a"> Gate +12 V'a değince LED yandı</label>
