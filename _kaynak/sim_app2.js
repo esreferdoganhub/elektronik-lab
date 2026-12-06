@@ -742,18 +742,22 @@ const SCHEM_LM317=SCH.svg(440,205,
   SCH.t(28,104,'V<tspan class="ss">in</tspan>','end')+SCH.t(28,120,'8–20 V','end','sv')+SCH.t(206,94,'R1 240 Ω','middle')+
   SCH.t(273,122,'R2 720 Ω')+SCH.t(273,138,'ayar','start','sv')+SCH.t(362,91,'R<tspan class="ss">L</tspan> 1 kΩ')+
   SCH.t(292,27,'V<tspan class="ss">out</tspan> ≈ 1.25 · (1 + R2/R1)','middle','sv')+SCH.t(292,195,'R2 arttıkça V<tspan class="ss">out</tspan> artar','middle','sv'));
-const SCHEM_MOS=SCH.svg(440,225,
-  SCH.src(50,120)+SCH.w(50,100,50,25,250,25)+SCH.rV(250,45)+SCH.ledV(250,85)+SCH.w(250,105,250,122)+
-  '<path d="M236 135V165M242 128V138M242 145V155M242 162V172M242 133H250V122M242 167H250V185M242 150H250V167M236 150H200" class="sw"/><path d="M243 150L250 146.5L250 153.5Z" class="sf"/>'+
-  SCH.w(250,185,250,205,50,205,50,140)+
-  SCH.w(120,25,120,62)+'<circle cx="120" cy="64" r="2.5" class="sd"/><circle cx="120" cy="88" r="2.5" class="sd"/><path d="M120 88L134 66" class="sw"/>'+
-  SCH.w(120,90,120,150,140,150)+SCH.rH(160,150)+SCH.w(180,150,200,150)+
-  SCH.w(205,150,205,166)+'<circle cx="205" cy="168" r="2.5" class="sd"/><circle cx="205" cy="186" r="2.5" class="sd"/><path d="M196 177H214M205 177V170" class="sw"/>'+SCH.w(205,188,205,205)+
-  SCH.dot(205,150)+SCH.dot(205,205)+SCH.dot(120,25)+
-  SCH.t(36,116,'12 V','end')+SCH.t(262,41,'1 kΩ')+SCH.t(272,82,'LED')+
-  SCH.t(262,132,'D','start','sv')+SCH.t(262,182,'S','start','sv')+SCH.t(226,144,'G','end','sv')+SCH.t(300,150,'IRFZ44N')+SCH.t(300,168,'V<tspan class="ss">th</tspan> ≈ 3 V','start','sv')+
-  SCH.t(108,80,'S1','end')+SCH.t(160,138,'10 kΩ','middle')+SCH.t(220,181,'buton')+
-  SCH.t(220,220,'Kapı boşta kalınca C<tspan class="ss">GS</tspan> yükünü tutar','middle','sv'));
+const SCHEM_MOS=SCH.svg(440,250,
+  SCH.src(50,130)+SCH.w(50,110,50,30,280,30)+SCH.w(50,150,50,220,280,220)+
+  SCH.rV(280,50)+SCH.ledV(280,90)+SCH.w(280,110,280,130)+SCH.w(280,190,280,220)+
+  // N kanallı MOSFET (kanal x=260, kapı y=160) + gövde diyodu
+  '<path d="M252 145V175M252 160H230M260 145V154M260 156V164M260 166V175M260 150H280V130M260 170H280V190M269 160H280V170M280 140H296V153M296 167V180H280M290 153H302" class="sw"/><path d="M261 160L269 156V164ZM290 167H302L296 153Z" class="sf"/>'+
+  SCH.dot(280,140)+SCH.dot(280,180)+
+  // kapı devresi: + rayı → 10 kΩ → S1 → kapı; buton kapıdan – rayına
+  SCH.w(150,30,150,40)+SCH.rV(150,60)+SCH.w(150,80,150,160,166,160)+
+  '<circle cx="166" cy="160" r="2.6" class="sd"/><circle cx="194" cy="160" r="2.6" class="sc"/><path d="M166 160L192 147" class="sw"/>'+SCH.w(194,160,230,160)+
+  SCH.w(212,160,212,178)+'<circle cx="212" cy="180" r="2.6" class="sd"/><circle cx="212" cy="200" r="2.6" class="sd"/><path d="M203 178V202M203 190H194" class="sw"/>'+SCH.w(212,202,212,220)+
+  SCH.dot(150,30)+SCH.dot(212,160)+SCH.dot(212,220)+
+  SCH.t(30,126,'12 V','end')+SCH.t(294,46,'1 kΩ')+SCH.t(306,94,'LED')+
+  SCH.t(272,134,'D','end','sv')+SCH.t(286,206,'S','start','sv')+SCH.t(244,152,'G','end','sv')+
+  SCH.t(312,160,'IRFZ44N')+SCH.t(312,177,'V<tspan class="ss">th</tspan> ≈ 3 V','start','sv')+
+  SCH.t(136,56,'10 kΩ','end')+SCH.t(180,140,'S1','middle')+SCH.t(220,196,'buton','start','sv')+
+  SCH.t(220,244,'Kapı boşta kalınca C<tspan class="ss">GS</tspan> yükünü tutar','middle','sv'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},

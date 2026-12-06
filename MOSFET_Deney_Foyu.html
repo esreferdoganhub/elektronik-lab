@@ -33,12 +33,17 @@ input.wide{width:100%}
 input:focus{outline:2px solid #8cc0e6}
 .calc{font-weight:600;color:var(--info);white-space:nowrap}
 .pass{color:var(--ok);font-weight:600}.fail{color:var(--bad);font-weight:600}.mid{color:var(--warn);font-weight:600}
-svg.sch{width:100%;max-width:620px;height:auto;display:block;margin:8px auto;background:#fbfcfd;border:1px solid var(--line);border-radius:10px}
-svg.sch text{font-family:"Segoe UI",Arial,sans-serif;font-size:12px;fill:#1f2933}
-svg.sch .w{fill:none;stroke:#2a3140;stroke-width:1.8;stroke-linejoin:round}
-svg.sch .b{fill:#fff;stroke:#2a3140;stroke-width:1.5}
-svg.sch .d{fill:#2a3140}
-svg.sch .s{fill:#5f6b7a;font-size:11px}
+svg.sch{width:100%;max-width:640px;height:auto;display:block;margin:8px auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+svg.sch text{font-family:"Segoe UI",Arial,sans-serif;font-size:13px;fill:#1f2933}
+svg.sch .w{fill:none;stroke:#1f2933;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+svg.sch .f{fill:#1f2933;stroke:none}
+svg.sch .o{fill:#fff;stroke:#1f2933;stroke-width:1.8}
+svg.sch .p{font-size:14px;font-weight:600}
+svg.sch .s{fill:#52606d;font-size:11.5px}
+svg.sch .ss{font-size:10px}
+svg.sch .pr{fill:none;stroke:#1d6fa5;stroke-width:1.3;stroke-dasharray:4 3}
+svg.sch .pb{fill:#eaf2f8;stroke:#1d6fa5;stroke-width:1.2}
+svg.sch .pt{fill:#1d4e75;font-size:11.5px;font-weight:600}
 ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
 details.ans{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:6px 0;background:#fcfcfd}
 details.ans summary{cursor:pointer;font-weight:600;color:var(--accent)}
@@ -104,7 +109,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <section class="card" id="d1">
   <h2>Deney 1: Bacakları tanıma ve sağlamlık testi</h2>
   <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek.</p>
-  <svg class="sch" id="sch1" viewBox="0 0 560 230" role="img" aria-label="Deney 1 devre şeması"></svg>
+  <svg class="sch" id="sch1" viewBox="0 0 470 325" role="img" aria-label="Deney 1 devre şeması"></svg>
   <h3>Adımlar</h3>
   <ol class="steps">
     <li>Devreyi kur: +12 V → 1 kΩ → LED (anot yukarı) → Drain. Source → toprak. Gate'e 10 kΩ bağla; ucu ilk başta boşta.</li>
@@ -138,7 +143,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
   <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek.</p>
 
   <h3>2a: Eşik gerilimi</h3>
-  <svg class="sch" id="sch2" viewBox="0 0 560 230" role="img" aria-label="Deney 2a devre şeması"></svg>
+  <svg class="sch" id="sch2" viewBox="0 0 470 325" role="img" aria-label="Deney 2a devre şeması"></svg>
   <ol class="steps">
     <li>Deney 1'in devresini koru. Gate'i 10 kΩ potansiyometrenin sürgüsüne bağla (pot uçları +12 V ve toprak arasında).</li>
     <li>Multimetreyle gate–source arası V<sub>GS</sub>'i, 1 kΩ direncin üzerinde de V<sub>R</sub>'yi ölç. V<sub>GS</sub>'i 0 V'tan başlayıp yaklaşık 0,3 V adımla artır; her adımda tabloya yaz.</li>
@@ -182,7 +187,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <section class="card" id="d3">
   <h2>Deney 3: Anahtar olarak MOSFET ve PWM</h2>
   <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek.</p>
-  <svg class="sch" id="sch3" viewBox="0 0 560 230" role="img" aria-label="Deney 3 devre şeması"></svg>
+  <svg class="sch" id="sch3" viewBox="0 0 470 325" role="img" aria-label="Deney 3 devre şeması"></svg>
   <ol class="steps">
     <li>Devre: +12 V → 1 kΩ → LED → Drain; Source → toprak. Jeneratör → 100 Ω → Gate; Gate ile Source arasına 10 kΩ.</li>
     <li>Jeneratör: <b>kare dalga, 0–10 V</b> (genlik 10 Vpp, offset +5 V). <i>Offset'i unutma: negatif gerilim kapıya zarar verebilir.</i></li>
@@ -209,7 +214,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <section class="card" id="d4">
   <h2>Deney 4: Anahtarlama hızı ve kapı direnci</h2>
   <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek.</p>
-  <svg class="sch" id="sch4" viewBox="0 0 560 230" role="img" aria-label="Deney 4 devre şeması"></svg>
+  <svg class="sch" id="sch4" viewBox="0 0 470 325" role="img" aria-label="Deney 4 devre şeması"></svg>
   <ol class="steps">
     <li>Deney 3'ün devresini kullan; Gate direncini ve jeneratör frekansını değiştireceksin. Frekans <b>50 kHz</b>, kare dalga 0–10 V, görev oranı %50.</li>
     <li>Osiloskop: CH1 Gate, CH2 Drain. Zaman ölçeği 2 µs/div. Gate direncini sırayla <b>100 Ω → 1 kΩ → 4,7 kΩ</b> yap.</li>
@@ -234,7 +239,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <section class="card" id="d5">
   <h2>Deney 5: Bobin yükü: kapanma sıçraması ve kenetleme</h2>
   <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek.</p>
-  <svg class="sch" id="sch5" viewBox="0 0 560 230" role="img" aria-label="Deney 5 devre şeması"></svg>
+  <svg class="sch" id="sch5" viewBox="0 0 470 325" role="img" aria-label="Deney 5 devre şeması"></svg>
   <div class="box warn">Bu deney MOSFET'i bilerek çığ bölgesine sokar. Yalnızca <b>kısa süre</b> (birkaç saniye) çalıştır; enerji küçüktür (½·L·I² ≈ 60 µJ, datasheet'teki tek darbe çığ enerjisi E<sub>AS</sub> = 150 mJ'ün çok altında), ama uzun süre ısıtma yapma.</div>
   <ol class="steps">
     <li>Devre: +12 V → 100 Ω → bobin (10 mH) → Drain; Source → toprak. Gate: jeneratör (1 kHz, 0–10 V kare dalga, %50) → 100 Ω; Gate–Source arası 10 kΩ. Güç kaynağı akım sınırı 300 mA.</li>
@@ -293,44 +298,59 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
 var KEY='mosfoy:';
-/* --- devre şemaları (kutu tabanlı) --- */
-var NS='http://www.w3.org/2000/svg';
-function ln(p){return '<path class="w" d="'+p+'"/>'}
-function box(x,y,w,h,t,s){return '<rect class="b" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4"/><text x="'+(x+w/2)+'" y="'+(y+h/2+4)+'" text-anchor="middle">'+t+'</text>'+(s?'<text class="s" x="'+(x+w/2)+'" y="'+(y+h+13)+'" text-anchor="middle">'+s+'</text>':'')}
-function dot(x,y){return '<circle class="d" cx="'+x+'" cy="'+y+'" r="3"/>'}
+/* --- devre şemaları: standart semboller, 10 px ızgara --- */
 function tx(x,y,t,a,c){return '<text'+(c?' class="'+c+'"':'')+' x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'">'+t+'</text>'}
-function mos(x,y){ /* kapı sol, drain üst, source alt; kanal x'te */
-  return ln('M'+(x-8)+' '+(y-16)+'V'+(y+16))+ln('M'+x+' '+(y-14)+'V'+(y-8)+'M'+x+' '+(y-3)+'V'+(y+3)+'M'+x+' '+(y+8)+'V'+(y+14))+
-    ln('M'+x+' '+(y-11)+'H'+(x+16)+'V'+(y-34)+'M'+x+' '+(y+11)+'H'+(x+16)+'V'+(y+34)+'M'+x+' '+y+'H'+(x+16))+
-    '<path class="d" d="M'+(x+4)+' '+y+'L'+(x+10)+' '+(y-3)+'V'+(y+3)+'Z"/>'+
-    ln('M'+(x-8)+' '+y+'H'+(x-30))+tx(x+22,y-24,'D','start','s')+tx(x+22,y+32,'S','start','s')+tx(x-34,y-5,'G','end','s')+tx(x+40,y+4,'IRFZ44N')}
-var gnd=function(x,y){return ln('M'+x+' '+y+'V'+(y+8)+'M'+(x-10)+' '+(y+8)+'H'+(x+10)+'M'+(x-6)+' '+(y+12)+'H'+(x+6)+'M'+(x-2)+' '+(y+16)+'H'+(x+2))};
-var S1=
-  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
-  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
-  ln('M246 160H168')+box(168,146,60,28,'10 kΩ')+ln('M168 160H110')+tx(106,164,'ucu','end','s')+
-  dot(110,160)+tx(110,142,'Gate’e +12 V / GND / boşta','start','s');
-var S2=
-  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
-  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
-  ln('M246 160H150')+box(70,112,80,92,'Pot 10 kΩ','sürgü → G')+ln('M110 112V80H80')+ln('M110 204V215')+gnd(110,215)+ln('M110 160H70')+
-  ln('M150 160V160')+tx(90,100,'+12 V','end','s')+ln('M110 112V96H80')+
-  tx(330,140,'V','start')+tx(338,144,'GS','start','s')+tx(330,165,'V','start')+tx(338,169,'R','start','s')+tx(360,155,'multimetre ile ölç','start','s');
-var S3=
-  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
-  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
-  ln('M246 160H210')+box(150,146,60,28,'100 Ω')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör')+ln('M180 160V182')+box(150,182,60,24,'10 kΩ')+ln('M180 206V212H292')+
-  tx(362,58,'CH2 → Drain','start','s')+ln('M340 60H262')+dot(262,135)+tx(60,140,'0–10 V kare','start','s')+tx(210,140,'CH1 → Gate','end','s');
-var S4=
-  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'1 kΩ')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'LED')+ln('M250 118V135')+
-  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
-  ln('M246 160H210')+box(150,146,60,28,'R<tspan font-size="9" dy="3">G</tspan>','100 Ω / 1 kΩ / 4,7 kΩ')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör','50 kHz')+ln('M180 174V190')+box(150,190,60,24,'10 kΩ')+ln('M180 214V220H292')+
-  tx(362,58,'CH2 → Drain','start','s')+tx(210,138,'CH1 → Gate','end','s');
-var S5=
-  tx(36,48,'+12 V')+ln('M80 44H250')+box(210,50,80,26,'100 Ω')+ln('M250 44V50M250 76V92')+box(213,92,74,26,'Bobin 10 mH')+ln('M250 118V135')+
-  mos(276,160)+ln('M292 194V210')+gnd(292,210)+
-  ln('M246 160H210')+box(150,146,60,28,'100 Ω')+ln('M150 160H100')+box(30,146,70,28,'Jeneratör','1 kHz')+ln('M180 174V190')+box(150,190,60,24,'10 kΩ')+ln('M180 214V220H292')+
-  ln('M362 116V127H250M362 76V84H250')+dot(250,84)+dot(250,127)+box(330,76,64,40,'D + Z','5b: yalnız D')+tx(300,66,'5b, 5c: kenetleme','start','s')+tx(420,140,'CH2 → Drain','start','s');
+function W(d){return '<path class="w" d="'+d+'"/>'}
+function dot(x,y){return '<circle class="f" cx="'+x+'" cy="'+y+'" r="3.2"/>'}
+/* iki uçlu eleman: gövde yerel koordinatta −20..+20 (x ekseni), uçtan uca tel */
+function two(x1,y1,x2,y2,body){var cx=(x1+x2)/2,cy=(y1+y2)/2,L=Math.hypot(x2-x1,y2-y1),a=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+  return '<g transform="translate('+cx+' '+cy+') rotate('+a+')">'+(L>40?W('M'+(-L/2)+' 0H-20M20 0H'+(L/2)):'')+body+'</g>';}
+var B={
+  res:W('M-20 0H-15L-12.5 -6L-7.5 6L-2.5 -6L2.5 6L7.5 -6L12.5 6L15 0H20'),
+  diode:W('M-20 0H-8M8 0H20M8 -9V9')+'<path class="f" d="M-8 -9L-8 9L8 0Z"/>',
+  zener:W('M-20 0H-8M8 0H20M4 -12L8 -9V9L12 12')+'<path class="f" d="M-8 -9L-8 9L8 0Z"/>',
+  led:W('M-20 0H-8M8 0H20M8 -9V9')+'<path class="f" d="M-8 -9L-8 9L8 0Z"/>'+W('M-1 -12L5 -21M5 -12L11 -21')+'<path class="f" d="M5 -21l-4.5 1.5l3 2.5zM11 -21l-4.5 1.5l3 2.5z"/>',
+  ind:W('M-20 0H-16a4 4 0 0 1 8 0a4 4 0 0 1 8 0a4 4 0 0 1 8 0a4 4 0 0 1 8 0H20'),
+  pot:W('M-20 0H-15L-12.5 -6L-7.5 6L-2.5 -6L2.5 6L7.5 -6L12.5 6L15 0H20M0 -24V-13')+'<path class="f" d="M0 -8L-4.5 -15H4.5Z"/>',
+  sw:W('M-20 0H-12M12 0H20M-12 0L10 -12')+'<circle class="f" cx="-12" cy="0" r="2.6"/><circle class="o" cx="12" cy="0" r="2.6"/>'
+};
+/* dikey kaynaklar ve ölçü aleti (yazı dönmesin diye ayrı) */
+function srcV(x,y1,y2,lab){var c=(y1+y2)/2;return W('M'+x+' '+y1+'V'+(c-16)+'M'+x+' '+(c+16)+'V'+y2)+'<circle class="o" cx="'+x+'" cy="'+c+'" r="16"/>'+tx(x,c-3,'+','middle','p')+tx(x,c+11,'−','middle','p')+tx(x-24,c+4,lab,'end')}
+function genV(x,y1,y2){var c=(y1+y2)/2;return W('M'+x+' '+y1+'V'+(c-16)+'M'+x+' '+(c+16)+'V'+y2)+'<circle class="o" cx="'+x+'" cy="'+c+'" r="16"/>'+W('M'+(x-9)+' '+(c+5)+'V'+(c-5)+'H'+(x-3)+'V'+(c+5)+'H'+(x+3)+'V'+(c-5)+'H'+(x+9))}
+function vmV(x,y1,y2,lab){var c=(y1+y2)/2;return W('M'+x+' '+y1+'V'+(c-12)+'M'+x+' '+(c+12)+'V'+y2)+'<circle class="o" cx="'+x+'" cy="'+c+'" r="12"/>'+tx(x,c+4.5,'V','middle','p')+tx(x+18,c+4,lab)}
+function gnd(x,y){return W('M'+x+' '+y+'V'+(y+8)+'M'+(x-11)+' '+(y+8)+'H'+(x+11)+'M'+(x-7)+' '+(y+12)+'H'+(x+7)+'M'+(x-3)+' '+(y+16)+'H'+(x+3))}
+function probe(x,y,lx,ly,lab){return dot(x,y)+'<path class="pr" d="M'+x+' '+y+'L'+lx+' '+ly+'"/><rect class="pb" x="'+(lx-19)+'" y="'+(ly-10)+'" width="38" height="20" rx="10"/>'+tx(lx,ly+4,lab,'middle','pt')}
+/* N kanallı MOSFET: kanal x'te; G (x−30,y), D (x+20,y−30), S (x+20,y+30); gövde diyodu sağda */
+function mos(x,y){return W('M'+(x-8)+' '+(y-15)+'V'+(y+15)+'M'+(x-8)+' '+y+'H'+(x-30))+
+  W('M'+x+' '+(y-15)+'V'+(y-6)+'M'+x+' '+(y-4)+'V'+(y+4)+'M'+x+' '+(y+6)+'V'+(y+15))+
+  W('M'+x+' '+(y-10)+'H'+(x+20)+'V'+(y-30)+'M'+x+' '+(y+10)+'H'+(x+20)+'V'+(y+30)+'M'+(x+9)+' '+y+'H'+(x+20)+'V'+(y+10))+
+  '<path class="f" d="M'+(x+1)+' '+y+'L'+(x+9)+' '+(y-4)+'V'+(y+4)+'Z"/>'+
+  W('M'+(x+20)+' '+(y-20)+'H'+(x+36)+'V'+(y-7)+'M'+(x+36)+' '+(y+7)+'V'+(y+20)+'H'+(x+20)+'M'+(x+30)+' '+(y-7)+'H'+(x+42))+
+  '<path class="f" d="M'+(x+30)+' '+(y+7)+'H'+(x+42)+'L'+(x+36)+' '+(y-7)+'Z"/>'+dot(x+20,y-20)+dot(x+20,y+20)+
+  tx(x-14,y-8,'G','end','s')+tx(x+15,y-17,'D','end','s')+tx(x+26,y+42,'S','start','s')+tx(x+50,y+4,'IRFZ44N')}
+var sub=function(a,b){return a+'<tspan class="ss" dy="3">'+b+'</tspan>'};
+/* ortak kısım: 12 V kaynak, raylar, MOSFET (kanal 280,200 → D 300,170 · S 300,230), toprak */
+function base(load1,load2,l1,l2,topTo){return srcV(60,130,190,'12 V')+W('M60 130V30H'+(topTo||300)+'M60 190V290H300M300 150V170M300 230V290')+gnd(270,290)+dot(270,290)+
+  two(300,30,300,90,load1)+two(300,90,300,150,load2)+tx(284,64,l1,'end')+tx(284,124,l2,'end')+mos(280,200);}
+var S1=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+
+  W('M250 200H220M160 200H152')+two(220,200,160,200,B.res)+tx(190,184,sub('R','2')+' 10 kΩ','middle')+
+  '<circle class="o" cx="148" cy="200" r="4"/>'+tx(148,226,'kapı ucu','middle','s')+tx(148,241,'+12 V / toprak / boşta','middle','s');
+var S2=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED',370)+
+  W('M150 30V130M150 190V290M174 160H200V200H250')+two(150,130,150,190,B.pot)+dot(150,30)+dot(150,290)+
+  tx(134,154,'Pot','end')+tx(134,170,'10 kΩ','end','s')+
+  vmV(225,200,290,sub('V','GS'))+dot(225,200)+dot(225,290)+
+  W('M300 90H370')+dot(300,90)+vmV(370,30,90,sub('V','R'));
+function gate(rgLab,genLab){return genV(130,200,290)+dot(130,290)+tx(130,314,genLab,'middle','s')+
+  W('M130 200H150M210 200H250')+two(150,200,210,200,B.res)+tx(180,184,rgLab,'middle')+
+  two(230,200,230,290,B.res)+dot(230,200)+dot(230,290)+tx(214,250,'10 kΩ','end','s');}
+var S3=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+gate('100 Ω','jeneratör · 0–10 V kare')+
+  probe(244,200,244,160,'CH1')+probe(300,160,360,160,'CH2');
+var S4=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+gate(sub('R','G'),'jeneratör · 50 kHz')+
+  tx(165,166,'100 Ω / 1 k / 4,7 kΩ','middle','s')+probe(244,200,244,160,'CH1')+probe(300,160,360,160,'CH2');
+var S5=base(B.res,B.ind,sub('R','1')+' 100 Ω','L 10 mH')+gate('100 Ω','jeneratör · 1 kHz')+
+  W('M300 90H380M360 160H380')+dot(300,90)+dot(300,160)+two(300,160,360,160,B.diode)+two(380,90,380,160,B.zener)+
+  tx(330,148,'D','middle')+tx(398,120,'Z 24 V')+tx(398,136,'(5b: tel)','start','s')+
+  probe(300,160,250,140,'CH2')+probe(230,200,190,160,'CH1');
 [['sch1',S1],['sch2',S2],['sch3',S3],['sch4',S4],['sch5',S5]].forEach(function(p){var e=document.getElementById(p[0]);if(e)e.innerHTML=p[1];});
 
 /* --- kayıt ve hesap --- */
