@@ -351,7 +351,7 @@ const P={
   d1n5819:{Is:3e-5,n:1.04},
   zener:(vz)=>({Is:2.5e-9,n:1.75,Vz:vz,Ib:5e-3,nz:1}),
   led:(col)=>({Is:0.01/Math.exp(LEDV[col]/(2*VT)),n:2}),
-  irfz44n:{Vth:3.0,K:20,lam:0.01,Cgs:1.38e-9,Cgd:88e-12,Cds:272e-12,Rgs:1e11,body:{Is:1e-12,n:1.0,Vz:60,Ib:1e-3,nz:1}},
+  irfz44n:{Vth:3.0,K:8.163,lam:0.01,Cgs:1.38e-9,Cgd:88e-12,Cds:272e-12,Rgs:1e11,body:{Is:1e-12,n:1.0,Vz:60,Ib:1e-3,nz:1}},
   body:{Is:1e-12,n:1.0},
   bc238:{pol:1,Is:1.8e-14,bf:250,br:5,vaf:80},
   bd139:{pol:1,Is:2e-13,bf:120,br:4,vaf:100},

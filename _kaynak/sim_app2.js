@@ -681,11 +681,15 @@ function loop(now){
 
 /* ---------- Deney yardımcıları ---------- */
 const mval=()=>lastMeter&&lastMeter.val!=null&&lastMeter.num!=='OL'?lastMeter.val:null;
+const mnum=()=>lastMeter&&lastMeter.num!=='OL'&&lastMeter.num!==undefined?parseFloat(lastMeter.num):null;
 const inR=(v,a,b)=>v!==null&&v!==undefined&&v>=a&&v<=b;
 function cfgGen(i,o){Object.assign(GEN.CH[i],o);GEN.mark();}
 function freshAll(){closePop(true);clearBoard();GEN.reset();Scope.reset();MM.S.dial=2;MM.S.sel=0;MM.S.jack='vo';MM.S.hold=false;MM.S.fuseMA=true;MM.S.fuseA=true;PLACE=null;TOOL=null;WIRE0=null;ICSEL=null;DS_HOVER_PIN=null;Y16.on=true;Y16.sw.fill(0);Y16.freq=1;Y16.pulse=0;ghost('');resetSim();renderTools();renderICCard();}
 const sM=(ch,k)=>{const M=Scope.measure(ch);return M?M[k]:null;};
-function sAuto(){if(RING.n<4000||sim.t<0.06)setTimeout(sAuto,250);else Scope.press('auto');}
+function sAuto(t0){ /* AUTO: yeni devre kurulduktan sonra jeneratör sinyalinden en az 12 periyot biriksin, sonra bas */
+  if(t0===undefined)t0=sim.t;
+  const f=GEN.CH[0].on?Math.max(GEN.CH[0].freq,1):1000,need=Math.max(0.01,12/f);
+  if(RING.n<4000||sim.t<0.06||sim.t-t0<need)setTimeout(()=>sAuto(t0),250);else Scope.press('auto');}
 const X={};
 /* ---------- Devre şeması çizimi (deney teorisinde gösterilir) ---------- */
 const SCH={
@@ -888,19 +892,26 @@ const EXPS=[
    {t:'Yük değişimi: girişi yeniden 12 V yap, yükü 220 Ω seç. Çıkış ≈7.5 V\'ta kalır; yük akımı ≈34 mA\'dir. LM317\'nin gerilim kaybı 12−7.5 = 4.5 V olduğundan, yüksek akımda yine ısınma hesabı gerekir.' ,act(){X.dc.props.V=12;X.rl.props.R=220;needBuild=true;VER++;},check:()=>X.rl.props.R<=230&&inR(mval(),7.2,7.8)}
   ]},
  {tab:'13 MOSFET',title:'MOSFET: kapı, eşik gerilimi ve bobin yükü (IRFZ44N)',schem:SCHEM_MOS,
-  intro:'MOSFET gerilimle sürülen bir anahtardır: kapı (G) ile kaynak (S) arasındaki gerilim eşiği (V<sub>th</sub>, IRFZ44N\'de 2–4 V) aşınca savak (D) ile kaynak arası iletir. Kapı, ince bir oksitle kanaldan yalıtılmıştır; bu yüzden kapı akım çekmez, bir kondansatör gibi yük tutar (C<sub>iss</sub> ≈ 1470 pF). SMPS\'teki MOSFET (TNY266\'nın içinde) aynı şekilde çalışır. Bobinli yükte MOSFET kapanınca bobin akımını sürdürmek ister ve savakta yüksek bir gerilim sıçraması oluşur; IRFZ44N bunu ≈60 V\'ta çığ kırılmasıyla sınırlar (V<sub>(BR)DSS</sub> ≥ 55 V). Bu sıçramayı diyot ya da diyot+zener ile kenetlemek, SMPS\'teki D3+D1 devresinin küçük ölçekli halidir.',
-  setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');part('mos','g15');wire('j17','BN17','#111');setMosVar('A');},
+  intro:'MOSFET gerilimle sürülen bir anahtardır: kapı (G) ile kaynak (S) arasındaki gerilim eşiği (V<sub>th</sub>, IRFZ44N\'de 2–4 V) aşınca savak (D) ile kaynak arası iletir. Kapı, ince bir oksitle kanaldan yalıtılmıştır; bu yüzden kapı akım çekmez, bir kondansatör gibi yük tutar (C<sub>iss</sub> ≈ 1470 pF). SMPS\'teki MOSFET (TNY266\'nın içinde) aynı şekilde çalışır. Bobinli yükte MOSFET kapanınca bobin akımını sürdürmek ister ve savakta yüksek bir gerilim sıçraması oluşur; IRFZ44N bunu ≈60 V\'ta çığ kırılmasıyla sınırlar (V<sub>(BR)DSS</sub> ≥ 55 V). Bu sıçramayı diyot ya da diyot+zener ile kenetlemek, SMPS\'teki D3+D1 devresinin küçük ölçekli halidir. Bu deney <b>MOSFET_Deney_Foyu.html</b> föyünün Deney 1–5 bölümleriyle birebir eşleşir: adımların başındaki “Föy Deney N” etiketi föydeki aynı numaralı deneyi gösterir.',
+  setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:3}});wire('TN40','BN40','#111');part('mos','g15');setMosVar('A');},
   steps:[
-   {t:'Devre: +12 V → 1 kΩ (8–12) → LED (12–13) → savak (D, 16. sütun alt). Kaynak (S, 17) – rayında. Kapı (G, 15) devresi: + rayı → 10 kΩ (9–13) → S1 anahtarı (13–15) → kapı. Buton (22–24) kapıyı – rayına bağlar. S1 kapalıyken LED sönük.',act(){setMosVar('A');}},
-   {t:'S1 anahtarına tıkla (aç): kapıya 10 kΩ üzerinden 12 V gelir, V<sub>GS</sub> ≫ V<sub>th</sub> → MOSFET iletir, LED yanar.',act(){if(X.sw){X.sw.props.on=true;needBuild=true;VER++;}},check:()=>X.led&&(X.led.st.ia||0)>0.005},
-   {t:'S1\'i tekrar kapat: kapı artık hiçbir yere bağlı değil (boşta). LED <b>yanık kalır</b>! Kapı–kaynak kapasitesi (≈1.4 nF) yükünü tutuyor; kapı sızıntısı çok küçük (I<sub>GSS</sub> ≤ 100 nA). Gerçek MOSFET\'te bu durum dakikalarca sürebilir. Dikkat: kapıya multimetre bağlarsan 10 MΩ giriş direnci kapıyı birkaç on milisaniyede boşaltır.',act(){if(X.sw){X.sw.props.on=false;needBuild=true;VER++;}},check:()=>X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)>0.005},
-   {t:'Butona bas: kapı – rayına bağlanır, kapasite boşalır, LED söner. Bırakınca da sönük kalır. Bu yüzden gerçek devrelerde kapıdan – rayına bir “aşağı çekme” direnci (ör. 10 kΩ) konur: kapı boşta kalıp MOSFET istemeden iletmesin. Sağlamlık testi de bu davranışa dayanır.',act(){if(X.btn){X.btn.pressed=true;needBuild=true;VER++;setTimeout(()=>{X.btn.pressed=false;needBuild=true;VER++;},400);}},check:()=>X.btn&&!X.btn.pressed&&X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)<0.0005},
-   {t:'Eşik gerilimi: kapı devresi 10 kΩ potansiyometreyle değiştirildi (9–11, sürgü 10 → kapı). Multimetre V⎓ kapıyı ölçüyor. Potu yavaşça çevir: V<sub>GS</sub> ≈ 3 V\'u geçince LED yanar. Bulduğun değer V<sub>th</sub>\'dir (datasheet: 2–4 V; her MOSFET\'te biraz farklıdır).',act(){setMosVar('B');},check:()=>X.led&&(X.led.st.ia||0)>0.005&&MM.mtype()==='VDC'&&inR(mval(),2.8,3.8)},
-   {t:'İletim direnci: potu en üste al (V<sub>GS</sub> ≈ 12 V). Multimetrenin kırmızı probunu savağa (16) taşı: V<sub>DS</sub> yalnızca ≈0.1 mV. R<sub>DS(on)</sub> = V<sub>DS</sub> / I<sub>D</sub> (I<sub>D</sub> ≈ 10 mA) → birkaç mΩ (datasheet: en çok 17.5 mΩ, V<sub>GS</sub> = 10 V). Açık MOSFET neredeyse kısa devre gibidir; bu yüzden üzerinde çok az güç harcanır. Gerçek devrede bu kadar küçük gerilimi LED yüküyle ölçmek zordur: R<sub>DS(on)</sub> için 1–2 A çeken bir yük (ampul, güç direnci) kullanılır; deney föyünde anlatılıyor.',act(){if(X.pot){X.pot.props.pos=0;}clip('mmR','j16');needBuild=true;VER++;},check:()=>MM.mtype()==='VDC'&&inR(mval(),0,0.05)},
-   {t:'Bobin yükü: yük 100 Ω + 10 mH bobinle değiştirildi (8–16). Jeneratör kapıyı 1 kHz, 0–10 V kare dalgayla sürüyor. Osiloskopta AUTO: CH1 kapı, CH2 savak. MOSFET kapandığı an savakta ≈60 V\'luk dar bir tepe görülür: bobin akımını sürdürmek isteyip gerilimi yükseltir, MOSFET çığ kırılmasıyla bunu sınırlar. Gerçekte bu sürekli tekrarlanırsa MOSFET ısınır ve bozulabilir.',act(){setMosVar('C');sAuto();},check:()=>(sM(1,'vmax')||0)>50},
-   {t:'Serbest geçiş diyodu: bobinin uçlarına ters yönde 1N5819 (anot savakta, 16 → 12) eklendi. Bobin akımı artık diyot üzerinden döner; savak gerilimi en fazla ≈12.4 V olur. Ama bobin akımı yavaş söner (enerji bobinin direncinde harcanır).',act(){setMosVar('D');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>11&&v<15;}},
-   {t:'Diyot + zener kenetlemesi: 1N5819 (16 → 20) ile seri 24 V zener (katot 20, anot 24 → 12). Savak, 12 + 0.4 + 24 ≈ 36 V\'ta tutulur ve bobin akımı hızla söner. SMPS\'te aynı iş D3 (FR106) + D1 (P6KE200A, 200 V) ile yapılır: drain 700 V sınırının altında tutulur.',act(){setMosVar('E');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>32&&v<40;}},
-   {t:'Kapı direncinin etkisi: yük yine 1 kΩ + LED, jeneratör 50 kHz. Kapı 4.7 kΩ seri dirençle sürülüyor: kapı kapasitesi yavaş dolup boşaldığı için CH1\'de kapı gerilimi eğik, CH2\'de savak geçişleri yavaştır. Bu geçişler sırasında MOSFET hem akım taşır hem üzerinde gerilim vardır: anahtarlama kaybı. Direnci seçip 100 Ω yap: kenarlar dikleşir. SMPS\'te 132 kHz\'te çalışmak bu yüzden hızlı kapı sürücüsü ister.',act(){setMosVar('F');sAuto();},check:()=>X.rg&&X.rg.props.R<=220}
+   {t:`<b>Föy Deney 1 · Sağlamlık testi.</b> Devre: +12 V → 1 kΩ (8–12) → LED (12–13) → savak (D, 16. sütun alt). Kaynak (S, 17) – rayında. Kapı (G, 15) devresi: + rayı → 10 kΩ (9–13) → S1 anahtarı (13–15) → kapı. Buton (22–24) kapıyı – rayına bağlar. S1 kapalıyken LED sönük.`,act(){setMosVar('A');}},
+   {t:`<b>Föy Deney 1.</b> S1 anahtarına tıkla (aç): kapıya 10 kΩ üzerinden 12 V gelir, V<sub>GS</sub> ≫ V<sub>th</sub> → MOSFET iletir, LED yanar.`,act(){if(X.sw){X.sw.props.on=true;needBuild=true;VER++;}},check:()=>X.led&&(X.led.st.ia||0)>0.005},
+   {t:`<b>Föy Deney 1.</b> S1'i tekrar kapat: kapı artık hiçbir yere bağlı değil (boşta). LED <b>yanık kalır</b>! Kapı–kaynak kapasitesi (≈1.4 nF) yükünü tutuyor; kapı sızıntısı çok küçük (I<sub>GSS</sub> ≤ 100 nA). Gerçek MOSFET'te bu durum dakikalarca sürebilir. Dikkat: kapıya multimetre bağlarsan 10 MΩ giriş direnci kapıyı birkaç on milisaniyede boşaltır.`,act(){if(X.sw){X.sw.props.on=false;needBuild=true;VER++;}},check:()=>X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)>0.005},
+   {t:`<b>Föy Deney 1.</b> Butona bas: kapı – rayına bağlanır, kapasite boşalır, LED söner. Bırakınca da sönük kalır. Bu yüzden gerçek devrelerde kapıdan – rayına bir “aşağı çekme” direnci (ör. 10 kΩ) konur: kapı boşta kalıp MOSFET istemeden iletmesin.`,act(){if(X.btn){X.btn.pressed=true;needBuild=true;VER++;setTimeout(()=>{X.btn.pressed=false;needBuild=true;VER++;},400);}},check:()=>X.btn&&!X.btn.pressed&&X.sw&&!X.sw.props.on&&X.led&&(X.led.st.ia||0)<0.0005},
+   {t:`<b>Föy Deney 1 · Gövde diyodu.</b> MOSFET devreden çıkarıldı (tüm bağlantılar söküldü) ve kapı, G ile S köprülenerek boşaltıldı (föyde «Kapıyı boşaltma» kutusu). Multimetre <b>diyot</b> konumunda: kırmızı prob Source'ta (17), siyah prob Drain'de (16). Gövde diyodu ileri yönde iletir: ≈0.5 V okunur.`,act(){setMosVar('G');},check:()=>MM.mtype()==='DIODE'&&inR(mnum(),0.4,0.7)},
+   {t:`<b>Föy Deney 1.</b> Probları ters çevir (kırmızı Drain'de, siyah Source'ta): gövde diyodu ters yönde, kanal da kapalı → multimetre <b>OL</b> gösterir. İki yönde de ≈0 V okunsaydı D–S kısa devre, MOSFET bozuk demekti.`,act(){clip('mmR','i16');clip('mmB','i17');needBuild=true;VER++;},check:()=>MM.mtype()==='DIODE'&&lastMeter&&lastMeter.num==='OL'},
+   {t:`<b>Föy Deney 2a · Eşik gerilimi.</b> Kapı devresi 10 kΩ potansiyometreyle değiştirildi (9–11, sürgü 10 → kapı). Multimetre V⎓ kapıyı ölçüyor. Potu yavaşça çevir: V<sub>GS</sub> ≈ 3 V'u geçince LED yanar. Bulduğun değer V<sub>th</sub>'dir (datasheet: 2–4 V; her MOSFET'te biraz farklıdır). Föydeki tabloyu bu değerlerle doldurabilirsin.`,act(){setMosVar('B');},check:()=>X.led&&(X.led.st.ia||0)>0.005&&MM.mtype()==='VDC'&&inR(mval(),2.8,3.8)},
+   {t:`<b>Föy Deney 2b · İletim direnci.</b> Yük, föydeki gibi 6 Ω'luk güç direncine (≈2 A) değiştirildi; kapı 12 V'a bağlı (S1 açık), kaynak akım sınırı 3 A. Multimetre <b>mV</b> kademesinde, savak (16) ile kaynak (17) arasında: V<sub>DS</sub> ≈ 27 mV. R<sub>DS(on)</sub> = V<sub>DS</sub> / I<sub>D</sub> ≈ 27 mV / 2 A ≈ 13.6 mΩ (datasheet: en çok 17.5 mΩ, V<sub>GS</sub> = 10 V). Gerçek ölçümde probları doğrudan MOSFET bacaklarına değdir.`,act(){setMosVar('H');},check:()=>MM.mtype()==='MV'&&inR(mnum(),15,45)},
+   {t:`<b>Föy Deney 3 · PWM.</b> Yük yine 1 kΩ + LED; ona paralel bir 1 kΩ direnç (TP16–h16) kapalıyken savakı tam 12 V'a çeker. Jeneratör kapıyı 100 Ω üzerinden 1 kHz, 0–10 V kare dalga (%50) ile sürüyor; kapı–kaynak arası 10 kΩ. Osiloskopta AUTO: CH1 kapı, CH2 savak. Savak gerilimi kapı yüksekken ≈0 V, düşükken ≈12 V (sinyal ters çevrilir). CH2'nin ortalaması (V<sub>ort</sub>) ≈ (1 − D)·12 = 6 V.`,act(){setMosVar('I');sAuto();},check:()=>{const v=sM(1,'vavg');return v!==null&&v>5.2&&v<7.3;}},
+   {t:`<b>Föy Deney 3.</b> Jeneratörde görev oranını %10 yap (Wave → Square → Duty → 1 0): savak çoğu zaman 12 V'ta, V<sub>ort</sub> ≈ 10.8 V; LED sönükleşir.`,act(){cfgGen(0,{duty:10});sAuto();},check:()=>{const v=sM(1,'vavg');return v!==null&&v>10&&v<11.8;}},
+   {t:`<b>Föy Deney 3.</b> Görev oranı %90: savak çoğu zaman ≈0 V'ta, V<sub>ort</sub> ≈ 1.2 V; LED parlar. Bu, kıyıcının gücü direnç koymadan ayarlamasıdır.`,act(){cfgGen(0,{duty:90});sAuto();},check:()=>{const v=sM(1,'vavg');return v!==null&&v>0.5&&v<2.4;}},
+   {t:`<b>Föy Deney 4 · Kapı direnci.</b> Aynı devre; jeneratör 50 kHz, kapı direnci R<sub>G</sub> = 100 Ω. Osiloskopta AUTO: CH1 kapı gerilimi (R<sub>G</sub>'den sonra, MOSFET tarafında). CH1'in 10 %→90 % yükselme süresini oku (Rise ölçümü ya da imleç): gerçek değer ≈ 0.5 µs; osiloskop çözünürlüğü sınırlı olduğu için ≈ 0.5–1.2 µs görebilirsin. Hesap: 2.2·(R<sub>G</sub> + 50 Ω)·C<sub>iss</sub> (50 Ω jeneratörün iç direnci; C<sub>iss</sub> ≈ 1.47 nF).`,act(){setMosVar('F');if(X.rg)X.rg.props.R=100;cfgGen(0,{freq:50000});needBuild=true;VER++;sAuto();},check:()=>X.rg&&X.rg.props.R===100&&GEN.CH[0].freq===50000},
+   {t:`<b>Föy Deney 4.</b> R<sub>G</sub>'yi 1 kΩ yap: kapı kapasitesi daha yavaş dolup boşalır; CH1'in yükselme süresi ≈ 3.2 µs, yani R<sub>G</sub> ile orantılı büyür. CH2'de savak geçişlerinde artık bir gecikme ve eğrilik (Miller etkisi) görülür.`,act(){if(!X.rg)setMosVar('F');X.rg.props.R=1000;cfgGen(0,{freq:50000});needBuild=true;VER++;sAuto();},check:()=>X.rg&&X.rg.props.R===1000&&inR(sM(0,'rise'),2.4e-6,4.4e-6)},
+   {t:`<b>Föy Deney 4.</b> R<sub>G</sub> = 4.7 kΩ: 50 kHz'te yarım periyot (10 µs) kapıyı tam doldurmaya yetmez; bu yüzden jeneratör frekansı 20 kHz'e indirildi. CH1'in yükselme süresi ≈ 11 µs ve kapı gerilimi eğik (bu eğri için Rise ölçümü sayı vermeyebilir; imleçle ölç); MOSFET geçişlerinde hem akım taşır hem üzerinde gerilim vardır: anahtarlama kaybı. SMPS'te 132 kHz'te çalışmak bu yüzden hızlı bir kapı sürücüsü ister.`,act(){if(!X.rg)setMosVar('F');X.rg.props.R=4700;cfgGen(0,{freq:20000});needBuild=true;VER++;sAuto();},check:()=>X.rg&&X.rg.props.R===4700&&GEN.CH[0].freq===20000},
+   {t:`<b>Föy Deney 5a · Bobin yükü, korumasız.</b> Yük 100 Ω + 10 mH bobinle değiştirildi (8–16); jeneratör kapıyı 100 Ω üzerinden 1 kHz, 0–10 V kare dalgayla sürüyor. Osiloskopta AUTO: CH1 kapı, CH2 savak. MOSFET kapandığı an savakta ≈60 V'luk dar bir tepe görülür: bobin akımını sürdürmek isteyip gerilimi yükseltir, MOSFET çığ kırılmasıyla bunu sınırlar. Gerçekte bu sürekli tekrarlanırsa MOSFET ısınır ve bozulabilir.`,act(){setMosVar('C');sAuto();},check:()=>(sM(1,'vmax')||0)>50},
+   {t:`<b>Föy Deney 5b · Serbest geçiş diyodu.</b> Bobinin uçlarına ters yönde 1N5819 (anot savakta, 16 → 12) eklendi. Bobin akımı artık diyot üzerinden döner; savak gerilimi en fazla ≈12.4 V olur. Ama bobin akımı yavaş söner (enerji bobinin direncinde harcanır).`,act(){setMosVar('D');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>11&&v<15;}},
+   {t:`<b>Föy Deney 5c · Diyot + zener kenetlemesi.</b> 1N5819 (16 → 20) ile seri 24 V zener (katot 20, anot 24 → 12). Savak, 12 + 0.4 + 24 ≈ 36 V'ta tutulur ve bobin akımı hızla söner. SMPS'te aynı iş D3 (FR106) + D1 (P6KE200A, 200 V) ile yapılır: drain 700 V sınırının altında tutulur.`,act(){setMosVar('E');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>32&&v<40;}}
   ]},
  {tab:'14 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
   intro:'14 bacaklı (DIP-14) TTL entegreler breadboardun orta kanalının üzerine oturtulur: alt sıra 1–7, üst sıra sağdan sola 8–14 nolu bacaklardır. Standart besleme: Pin 14 = +5 V, Pin 7 = GND. Alt şeritteki Y-0016 Mini panelinden +5 V, GND, A–H giriş anahtarları ve L0–L7 lojik LEDleri kabloyla bağlanır.',
@@ -1014,20 +1025,30 @@ function setMosVar(v){
   ELS.filter(e=>e.tag==='mv').forEach(e=>delEl(e));
   const T=el=>{el.tag='mv';return el;};
   ['g1R','g1B','s1T','s1G','s2T','s2G','mmR','mmB'].forEach(k=>clip(k));
-  cfgGen(0,{on:false});X.sw=X.btn=X.pot=X.rg=X.led=null;
+  cfgGen(0,{on:false,duty:50});X.sw=X.btn=X.pot=X.rg=X.led=null;
+  /* kaynak kablosu (S → – rayı): 'G' varyantında MOSFET devreden çıkarılır */
+  if(v==='G'){if(X.ws){delEl(X.ws);X.ws=null;}}
+  else if(!X.ws||!ELS.includes(X.ws))X.ws=wire('j17','BN17','#111');
   const ledLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:1000}}));X.led=T(part('led','c12'));T(wire('e13','f16','#1d4ed8'));};
   const coilLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:100}}));T(part('ind','c12',{props:{L:10e-3}}));T(wire('e16','f16','#1d4ed8'));};
-  const genGate=(hole,f)=>{T(part('res','j15',{props:{R:10000}}));T(wire('h19','BN19','#111'));
-    cfgGen(0,{on:true,wave:'square',freq:f,amp:10,off:5,duty:50});clip('g1R',hole);clip('g1B','BN12');
+  const bigLoad=()=>{T(wire('TP8','a8'));T(part('res','b8',{props:{R:6,W:50}}));T(wire('e12','f16','#1d4ed8'));};
+  const gateSw=()=>{T(wire('TP9','f9'));T(part('res','j9',{props:{R:10000}}));X.sw=T(part('sw','h13'));};
+  const genGate=(f,rg)=>{T(part('res','j15',{props:{R:10000}}));T(wire('h19','BN19','#111'));
+    X.rg=T(part('res','h11',{props:{R:rg}}));
+    cfgGen(0,{on:true,wave:'square',freq:f,amp:10,off:5,duty:50});clip('g1R','i11');clip('g1B','BN12');
     clip('s1T','h15');clip('s1G','BN10');clip('s2T','i16');clip('s2G','BN14');Scope.S.ch[1].on=true;};
-  if(v==='A'){ledLoad();T(wire('TP9','f9'));T(part('res','j9',{props:{R:10000}}));X.sw=T(part('sw','h13'));
-    T(wire('i15','f22','#1d4ed8'));X.btn=T(part('btn','g22'));T(wire('h24','BN24','#111'));}
+  if(v==='A'){ledLoad();gateSw();T(wire('i15','f22','#1d4ed8'));X.btn=T(part('btn','g22'));T(wire('h24','BN24','#111'));}
   if(v==='B'){ledLoad();T(wire('TP9','f9'));X.pot=T(part('pot','g9',{props:{R:10000,pos:0.85}}));T(wire('h11','BN11','#111'));T(wire('i10','i15','#1d4ed8'));
     MM.setDial(2);MM.S.jack='vo';clip('mmR','j15');clip('mmB','BN13');}
-  if(v==='C'||v==='D'||v==='E'){coilLoad();genGate('i15',1000);
+  if(v==='G'){ /* MOSFET tek başına: kapı boşaltıldı, multimetre diyot konumunda (kırmızı S, siyah D) */
+    const M=ELS.find(e=>e.type==='mos');if(M){['cgs','cgd','cds','body'].forEach(k=>{if(M.st[k]){M.st[k].v=0;M.st[k].v2=0;M.st[k].i=0;if(M.st[k].vd!==undefined)M.st[k].vd=0;}});M.st.vgs=0;}
+    MM.setDial(4);MM.S.sel=2;MM.S.jack='vo';clip('mmR','i17');clip('mmB','i16');}
+  if(v==='H'){bigLoad();gateSw();X.sw.props.on=true;MM.setDial(3);MM.S.jack='vo';clip('mmR','i16');clip('mmB','i17');}
+  if(v==='C'||v==='D'||v==='E'){coilLoad();genGate(1000,100);
     if(v==='D')T(part('schottky','d16',{rot:2}));
     if(v==='E'){T(part('schottky','d16'));T(part('zener','a24',{rot:2,props:{Vz:24}}));T(wire('e24','a12','#1d4ed8'));}}
-  if(v==='F'){ledLoad();genGate('i11',50000);X.rg=T(part('res','h11',{props:{R:4700}}));}
+  if(v==='I'){ledLoad();T(part('res','TP16',{rot:1,props:{R:1000}}));T(wire('e16','h16','#1d4ed8'));genGate(1000,100);}
+  if(v==='F'){ledLoad();genGate(50000,100);}
   needBuild=true;VER++;
 }
 function setVariant(v){

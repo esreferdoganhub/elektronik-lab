@@ -121,6 +121,19 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
   </div>
 </section>
 
+<section class="card" id="sim-fark">
+  <h2>Simülatör ve föy: ne eşleşir, ne farklıdır?</h2>
+  <p>Simülatördeki <b>Deney 13 (MOSFET)</b> bu föyün Deney 1–5'i ile aynı sırayı, aynı devreleri ve aynı değerleri kullanır; adımların başında “Föy Deney N” yazar. Birkaç fark vardır:</p>
+  <ul>
+    <li><b>Eşik geçişi keskindir:</b> Simülatörde MOSFET 3 V'un altında kapalı, hemen üstünde açık gibi davranır. Gerçek parçada geçiş daha yumuşaktır ve V<sub>th</sub> 2–4 V arasında parçadan parçaya değişir.</li>
+    <li><b>R<sub>DS(on)</sub>:</b> Simülatör, datasheet'in <b>en çok</b> değerini (V<sub>GS</sub> = 10 V'ta 17,5 mΩ) kullanır; 12 V'ta ≈13,6 mΩ. Gerçek parça genelde daha düşüktür.</li>
+    <li><b>6 Ω yük:</b> Föyde 12 V / 21 W ampul önerilir. Simülatörde aynı akımı (≈2 A) veren 50 W'lık bir güç direnci kullanılır.</li>
+    <li><b>Çığ kırılması:</b> Simülatörde korumasız bobin sıçraması ≈60 V'ta sınırlanır (V<sub>(BR)DSS</sub> ≥ 55 V); ısınma modellenmemiştir.</li>
+    <li><b>Gövde diyodu ölçümü:</b> Simülatörde MOSFET breadboard'da tek başına bırakılır (tüm bağlantılar sökülür); gerçekte parçayı devreden sökmek gerekir.</li>
+    <li><b>Kapı direnci ölçümü (Deney 4):</b> İkisinde de kapı gerilimi (CH1) ölçülür; 4,7 kΩ adımında frekans 20 kHz'e indirilir.</li>
+  </ul>
+</section>
+
 <section class="card" id="teori">
   <h2>MOSFET teorisi</h2>
   <p class="sub">Deneylere başlamadan önce okunur. Açıklamalar IRFZ44N datasheet'ine ve üretici uygulama notlarına dayanır; her başlığın altında kaynağı yazılıdır. Başlıklara tıklayarak aç ya da kapat.</p>
@@ -187,7 +200,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
       <li><b>Geçiş ve Miller etkisi:</b> Akım artar, drain gerilimi düşmeye başlar. Drain gerilimi düşerken C<sub>GD</sub> boşalmak zorundadır; kapıya verilen akım C<sub>GS</sub>'yi doldurmak yerine C<sub>GD</sub>'yi boşaltmaya gider ve kapı gerilimi bir süre <b>sabit kalır</b>. Bu düzlüğe <b>Miller platosu</b> denir.</li>
       <li><b>Tam iletim:</b> Drain gerilimi oturduktan sonra kapı gerilimi sürücünün gerilimine çıkar ve R<sub>DS(on)</sub> en küçük değerine iner.</li>
     </ol>
-    <p>Kapanma bunun ters sırasıdır. Kapı direnci ne kadar büyükse bu geçişler o kadar yavaş olur. Kaba bir tahmin: yükselme süresi ≈ 2,2 · R<sub>G</sub> · C<sub>iss</sub> (Deney 4'te bunu ölçeceksin).</p>
+    <p>Kapanma bunun ters sırasıdır. Kapı direnci ne kadar büyükse bu geçişler o kadar yavaş olur. Kaba bir tahmin: kapı geriliminin yükselme süresi ≈ 2,2 · (R<sub>G</sub> + sürücünün iç direnci) · C<sub>iss</sub> (Deney 4'te bunu ölçeceksin).</p>
     <p><b>Anahtarlama kaybı:</b> Geçiş sırasında MOSFET hem akım taşır hem üzerinde gerilim vardır; P = V · I bu kısa anlarda büyüktür. Frekans arttıkça saniyedeki geçiş sayısı ve dolayısıyla bu kayıp artar; yaklaşık 200 kHz üzerinde toplam kaybın önemli bir kısmı anahtarlama kaybıdır.</p>
     <p class="srcl">Kaynak: IRFZ44N datasheet (C<sub>iss</sub>, C<sub>oss</sub>, C<sub>rss</sub>, Q<sub>g</sub>); AN-558, “Switching Behavior” ve “On-Resistance”; Vishay AN850 (Miller platosu ve kapıyı sürme).</p></details>
 
@@ -217,7 +230,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 1 ===================== -->
 <section class="card" id="d1">
   <h2>Deney 1: Bacakları tanıma ve sağlamlık testi</h2>
-  <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek. &nbsp;<a href="#teori">Önce teori: 1. Nasıl çalışır; 5. Gövde diyodu</a></p>
+  <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek. &nbsp;<a href="#teori">Önce teori: 1. Nasıl çalışır; 5. Gövde diyodu</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 1–6</a></p>
   <svg class="sch" id="sch1" viewBox="0 0 470 325" role="img" aria-label="Deney 1 devre şeması"></svg>
   <h3>Adımlar</h3>
   <ol class="steps">
@@ -269,7 +282,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 2 ===================== -->
 <section class="card" id="d2">
   <h2>Deney 2: Eşik gerilimi ve iletim direnci</h2>
-  <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 3. Eşik ve R<sub>DS(on)</sub></a></p>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 3. Eşik ve R<sub>DS(on)</sub></a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 7–8</a></p>
 
   <h3>2a: Eşik gerilimi</h3>
   <svg class="sch" id="sch2" viewBox="0 0 470 325" role="img" aria-label="Deney 2a devre şeması"></svg>
@@ -315,10 +328,10 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 3 ===================== -->
 <section class="card" id="d3">
   <h2>Deney 3: Anahtar olarak MOSFET ve PWM</h2>
-  <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 4. Anahtarlama</a></p>
+  <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 4. Anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 9–11</a></p>
   <svg class="sch" id="sch3" viewBox="0 0 470 325" role="img" aria-label="Deney 3 devre şeması"></svg>
   <ol class="steps">
-    <li>Devre: +12 V → 1 kΩ → LED → Drain; Source → toprak. Jeneratör → 100 Ω → Gate; Gate ile Source arasına 10 kΩ.</li>
+    <li>Devre: +12 V → 1 kΩ → LED → Drain; Source → toprak. <b>LED koluna paralel</b> olarak +12 V ile Drain arasına ayrıca bir <b>1 kΩ direnç</b> bağla (aşağıdaki not). Jeneratör → 100 Ω → Gate; Gate ile Source arasına 10 kΩ.</li>
     <li>Jeneratör: <b>kare dalga, 0–10 V</b> (genlik 10 Vpp, offset +5 V). <i>Offset'i unutma: negatif gerilim kapıya zarar verebilir.</i></li>
     <li><b>1 Hz</b> ile başla: LED yanıp söner. Frekansı 1 kHz'e çıkar: LED sürekli yanıyor gibi görünür.</li>
     <li>Osiloskop: CH1 Gate, CH2 Drain. Zaman ölçeği 200 µs/div. Gate yüksekken Drain ≈0 V, gate düşükken Drain yükselir (sinyal ters çevrilir).</li>
@@ -330,7 +343,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
     <tr><td class="c">50</td><td><input type="number" step="0.01" data-k="p50"></td><td class="calc">6,00</td><td class="calc" data-diff="p50" data-exp="6"></td><td><input type="text" data-k="l50"></td></tr>
     <tr><td class="c">90</td><td><input type="number" step="0.01" data-k="p90"></td><td class="calc">1,20</td><td class="calc" data-diff="p90" data-exp="1.2"></td><td><input type="text" data-k="l90"></td></tr>
   </table>
-  <div class="box info">Drain'in ortalaması, LED ve direnç üzerindeki düşümler yüzünden yaklaşık değerdir: MOSFET kapalıyken drain +12 V'a, açıkken ≈0 V'a gider; ortalaması (1−D)·12 V'a yakın çıkar. Yükteki (LED) ortalama akım ise D ile orantılıdır.</div>
+  <div class="box info"><b>Paralel 1 kΩ neden var?</b> MOSFET kapalıyken drain, yalnızca LED'in ve osiloskop probunun çok küçük akımıyla beslenen “yüzen” bir düğümdür; gerilimi belirsiz kalır (≈10–11 V civarında ve değişken). Paralel direnç drain'i kapalıyken tam +12 V'a çeker; açıkken ≈0 V'tır. Böylece ortalama gerçekten (1−D)·12 V olur. Yükteki (LED) ortalama akım ise D ile orantılıdır.</div>
   <div class="box ok"><b>Bonus (jeneratörde burst varsa):</b> Burst modunda 1 kHz'lik darbeleri 10 darbede bir ya da 5 darbede bir gönder. Bu, TNY266'nın yaptığı ON/OFF kontrolün (çevrim atlama) aynısıdır: darbe genişliği sabit, darbe <i>sayısı</i> değişir.</div>
   <h3>Sorular</h3>
   <details class="ans"><summary>1. Kıyıcıda gücü ayarlamak neden direnç koymaktan daha verimlidir?</summary>
@@ -342,21 +355,22 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 4 ===================== -->
 <section class="card" id="d4">
   <h2>Deney 4: Anahtarlama hızı ve kapı direnci</h2>
-  <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek. &nbsp;<a href="#teori">Önce teori: 4. Kapı kapasitesi ve anahtarlama</a></p>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek. &nbsp;<a href="#teori">Önce teori: 4. Kapı kapasitesi ve anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 12–14</a></p>
   <svg class="sch" id="sch4" viewBox="0 0 470 325" role="img" aria-label="Deney 4 devre şeması"></svg>
   <ol class="steps">
-    <li>Deney 3'ün devresini kullan; Gate direncini ve jeneratör frekansını değiştireceksin. Frekans <b>50 kHz</b>, kare dalga 0–10 V, görev oranı %50.</li>
-    <li>Osiloskop: CH1 Gate, CH2 Drain. Zaman ölçeği 2 µs/div. Gate direncini sırayla <b>100 Ω → 1 kΩ → 4,7 kΩ</b> yap.</li>
-    <li>Her direnç için <b>Drain gerilimin yükselme süresini</b> (10 %→90 %) oku (Rise ölçümü) ya da imleçle ölç.</li>
-    <li>CH1'de Gate geriliminin yükselişi sırasında kısa bir düzlük (basamak) ara: bu, <b>Miller platosudur</b>.</li>
+    <li>Deney 3'ün devresini kullan; Gate direncini değiştireceksin. Jeneratör: kare dalga 0–10 V, görev oranı %50, frekans <b>50 kHz</b> (4,7 kΩ adımında 20 kHz, aşağıya bak).</li>
+    <li>Osiloskop: CH1 <b>Gate</b> (R<sub>G</sub>'den sonra, MOSFET tarafında), CH2 Drain. Zaman ölçeği 1–2 µs/div. Gate direncini sırayla <b>100 Ω → 1 kΩ → 4,7 kΩ</b> yap.</li>
+    <li>Her direnç için <b>CH1'deki kapı geriliminin yükselme süresini</b> (10 %→90 %) oku (Rise ölçümü) ya da imleçle ölç.</li>
+    <li><b>4,7 kΩ</b> adımında frekansı <b>20 kHz</b>'e indir: 50 kHz'te yarım periyot (10 µs) kapıyı tam doldurmaya yetmez, kapı gerilimi 10 V'a ulaşmaz ve ölçüm anlamsızlaşır.</li>
+    <li>CH1'de kapı geriliminin yükselişi sırasında kısa bir düzlük (basamak) ara: bu, <b>Miller platosudur</b>. CH2'de de savak geçişlerinin R<sub>G</sub> büyüdükçe gecikip eğrildiğini gözle.</li>
   </ol>
   <table>
-    <tr><th>R<sub>G</sub></th><th>Ölçülen yükselme (µs)</th><th>Hesap: 2,2·R<sub>G</sub>·C<sub>iss</sub> (µs)</th><th>Ölçüm / hesap</th></tr>
+    <tr><th>R<sub>G</sub></th><th>Ölçülen kapı yükselmesi, CH1 (µs)</th><th>Hesap: 2,2·(R<sub>G</sub> + 50 Ω)·C<sub>iss</sub> (µs)</th><th>Ölçüm / hesap</th></tr>
     <tr><td>100 Ω</td><td><input type="number" step="0.01" data-k="r100"></td><td class="calc" data-th="100"></td><td class="calc" data-ratio="r100" data-rg="100"></td></tr>
     <tr><td>1 kΩ</td><td><input type="number" step="0.01" data-k="r1k"></td><td class="calc" data-th="1000"></td><td class="calc" data-ratio="r1k" data-rg="1000"></td></tr>
-    <tr><td>4,7 kΩ</td><td><input type="number" step="0.01" data-k="r47k"></td><td class="calc" data-th="4700"></td><td class="calc" data-ratio="r47k" data-rg="4700"></td></tr>
+    <tr><td>4,7 kΩ (20 kHz)</td><td><input type="number" step="0.01" data-k="r47k"></td><td class="calc" data-th="4700"></td><td class="calc" data-ratio="r47k" data-rg="4700"></td></tr>
   </table>
-  <div class="box info">Hesaptaki C<sub>iss</sub> = 1470 pF alınmıştır. Gerçekte kapı kapasitesi, Miller etkisi (C<sub>rss</sub> = 88 pF'ın drain'in hareketiyle çarpılması) ve jeneratörün 50 Ω iç direnci yüzünden etkin değer daha büyüktür; ölçülen süre genelde hesaptan 1,5–3 kat uzun çıkar. Önemli olan, süre ile R<sub>G</sub>'nin <b>doğru orantılı</b> olmasıdır.</div>
+  <div class="box info">Hesapta C<sub>iss</sub> = 1470 pF ve jeneratörün 50 Ω iç direnci (R<sub>G</sub>'ye seri) alınmıştır. Gerçek devrede Miller etkisi (C<sub>rss</sub> = 88 pF'ın drain'in hareketiyle çarpılması) kapıyı biraz daha yavaşlatır; ölçülen süre genelde hesapla aynı ya da birkaç kat uzun çıkar (simülatörde ≈0,7–1,0 kat). Önemli olan süre ile R<sub>G</sub>'nin <b>doğru orantılı</b> olmasıdır. <b>Neden kapıyı ölçüyoruz?</b> Savak geriliminin yükselme süresi büyük ölçüde yüke (1 kΩ ve MOSFET çıkış kapasitesi) bağlıdır; R<sub>G</sub>'nin etkisi doğrudan kapı gerilimindedir.</div>
   <h3>Sorular</h3>
   <details class="ans"><summary>1. Yavaş yükselen drain gerilimi neden MOSFET'i ısıtır?</summary>
     <p>Geçiş sırasında MOSFET hem akım taşır hem de üzerinde gerilim vardır. Güç = V·I, bu kısa sürede (açık değil, kapalı da değil) çok büyüktür. Geçiş ne kadar yavaşsa bu anda harcanan enerji o kadar fazladır. Frekans arttıkça saniyede daha çok geçiş olduğu için anahtarlama kaybı da artar.</p></details>
@@ -367,7 +381,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 5 ===================== -->
 <section class="card" id="d5">
   <h2>Deney 5: Bobin yükü: kapanma sıçraması ve kenetleme</h2>
-  <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek. &nbsp;<a href="#teori">Önce teori: 5. Gövde diyodu ve çığ; 7. SMPS'te</a></p>
+  <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek. &nbsp;<a href="#teori">Önce teori: 5. Gövde diyodu ve çığ; 7. SMPS'te</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 15–17</a></p>
   <svg class="sch" id="sch5" viewBox="0 0 470 325" role="img" aria-label="Deney 5 devre şeması"></svg>
   <div class="box warn">Bu deney MOSFET'i bilerek çığ bölgesine sokar. Yalnızca <b>kısa süre</b> (birkaç saniye) çalıştır; enerji küçüktür (½·L·I² ≈ 60 µJ, datasheet'teki tek darbe çığ enerjisi E<sub>AS</sub> = 150 mJ'ün çok altında), ama uzun süre ısıtma yapma.</div>
   <ol class="steps">
@@ -473,8 +487,9 @@ function gate(rgLab,genLab){return genV(130,200,290)+dot(130,290)+tx(130,314,gen
   W('M130 200H150M210 200H250')+two(150,200,210,200,B.res)+tx(180,184,rgLab,'middle')+
   two(230,200,230,290,B.res)+dot(230,200)+dot(230,290)+tx(214,250,'10 kΩ','end','s');}
 var S3=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+gate('100 Ω','jeneratör · 0–10 V kare')+
-  probe(244,200,244,160,'CH1')+probe(300,160,360,160,'CH2');
-var S4=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+gate(sub('R','G'),'jeneratör · 50 kHz')+
+  probe(244,200,244,160,'CH1')+probe(300,160,350,160,'CH2')+
+  W('M300 30H400M400 30V50M400 130V150H300')+two(400,50,400,130,B.res)+dot(300,150)+tx(414,94,sub('R','p')+' 1 kΩ','start')+tx(414,110,'paralel','start','s');
+var S4=base(B.res,B.led,sub('R','1')+' 1 kΩ','LED')+gate(sub('R','G'),'jeneratör · 50 kHz (4,7 kΩ: 20 kHz)')+
   tx(165,166,'100 Ω / 1 k / 4,7 kΩ','middle','s')+probe(244,200,244,160,'CH1')+probe(300,160,360,160,'CH2');
 var S5=base(B.res,B.ind,sub('R','1')+' 100 Ω','L 10 mH')+gate('100 Ω','jeneratör · 1 kHz')+
   W('M300 90H380M360 160H380')+dot(300,90)+dot(300,160)+two(300,160,360,160,B.diode)+two(380,90,380,160,B.zener)+
@@ -520,9 +535,9 @@ function calc(){
   $$('[data-diff]').forEach(function(c){var m=val(c.dataset.diff),ex=parseFloat(c.dataset.exp);
     if(m===null){setc(c,'');return;}var df=m-ex;setc(c,(df>=0?'+':'')+fmt(df,2)+' V',Math.abs(df)<=0.8?'pass':'mid')});
   /* Deney 4 */
-  $$('[data-th]').forEach(function(c){var rg=parseFloat(c.dataset.th);setc(c,fmt(2.2*rg*1470e-12*1e6,2)+' µs')});
+  $$('[data-th]').forEach(function(c){var rg=parseFloat(c.dataset.th);setc(c,fmt(2.2*(rg+50)*1470e-12*1e6,2)+' µs')});
   $$('[data-ratio]').forEach(function(c){var m=val(c.dataset.ratio),rg=parseFloat(c.dataset.rg);if(m===null){setc(c,'');return;}
-    var th=2.2*rg*1470e-12*1e6,r=m/th;setc(c,fmt(r,1)+'×',r>=0.8&&r<=4?'pass':'mid')});
+    var th=2.2*(rg+50)*1470e-12*1e6,r=m/th;setc(c,fmt(r,1)+'×',r>=0.6&&r<=3?'pass':'mid')});
   /* Deney 5 */
   $$('[data-rng]').forEach(function(c){var m=val(c.dataset.rng),lo=parseFloat(c.dataset.lo),hi=parseFloat(c.dataset.hi);
     if(m===null){setc(c,'');return;}

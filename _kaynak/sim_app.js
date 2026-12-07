@@ -517,7 +517,7 @@ function record(){
   for(const L of MODEL.leds){const i=L.d.i||0,st=L.el.st;st.ia=(st.ia||0)+(Math.max(0,i)-(st.ia||0))*Math.min(1,dt/4e-3);if(st.ia>0.06&&!L.el._f){L.el._f=1;ev.burn.push(L.el);}}
   for(const SG of MODEL.segs){const i=SG.d.i||0,st=SG.st;st.ia=(st.ia||0)+(Math.max(0,i)-(st.ia||0))*Math.min(1,dt/4e-3);}
   for(const IC of MODEL.ics){if((IC.st.fault==='over'||IC.st.fault==='rev')&&!IC.el._f){IC.el._f=1;IC.el._fault=IC.st.fault;IC.st.fault='burnt';ev.burn.push(IC.el);}}
-  for(const R of MODEL.res){const v=x[R.a]-x[R.b],st=R.el.st;st.p=(st.p||0)+(v*v/R.el.props.R-(st.p||0))*Math.min(1,dt/0.03);if(st.p>1.0&&!R.el._f){R.el._f=1;ev.burn.push(R.el);}}
+  for(const R of MODEL.res){const v=x[R.a]-x[R.b],st=R.el.st;st.p=(st.p||0)+(v*v/R.el.props.R-(st.p||0))*Math.min(1,dt/0.03);if(st.p>(R.el.props.W||1.0)&&!R.el._f){R.el._f=1;ev.burn.push(R.el);}}
   for(const C of MODEL.caps){const v=x[C.a]-x[C.b];if((v<-1.5||v>C.el.props.Vmax*1.15)&&!C.el._f){C.el._f=1;ev.burn.push(C.el);}}
   for(const D of MODEL.diodes){const st=D.el.st;st.ia=(st.ia||0)+(Math.abs(D.d.i||0)-(st.ia||0))*Math.min(1,dt/0.01);if(st.ia>D.max&&!D.el._f){D.el._f=1;ev.burn.push(D.el);}}
   for(const Sx of MODEL.srcs){const i=Math.abs(Sx.v.cur(x));Sx.ia=(Sx.ia||0)+(i-(Sx.ia||0))*Math.min(1,dt/0.01);if(Sx.ia>Sx.max)ev.short=Sx.name;}
