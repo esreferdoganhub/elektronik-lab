@@ -1240,9 +1240,11 @@ function probeHint(k){
 /* ---------- Ölçüm izleme paneli ---------- */
 const MMNAME={OFF:'Kapalı (OFF)',VAC:'AC gerilim (V~)',VDC:'DC gerilim (V⎓)',MV:'DC milivolt',R:'Direnç (Ω)',CONT:'Süreklilik',DIODE:'Diyot testi',CAP:'Kapasite',HZ:'Frekans (Hz)',HFE:'hFE',I_UA:'Akım μA',I_MA:'Akım mA',I_A:'Akım A',NCV:'NCV'};
 const where=k=>CLIPS[k].h?holeName(CLIPS[k].h):'<span class="off">takılı değil</span>';
+const scopeConn=i=>!!CLIPS['s'+(i+1)+'T'].h;
 function miniTrace(){
-  const S=Scope.S,fr=S.frame,on=[0,1].filter(i=>S.ch[i].on);
-  if(!fr||!on.length)return '<div class="mempty">Görüntü yok</div>';
+  const S=Scope.S,fr=S.frame,on=[0,1].filter(i=>S.ch[i].on&&scopeConn(i));
+  if(!on.length)return '<div class="mempty">Prob takılı değil</div>';
+  if(!fr)return '<div class="mempty">Görüntü yok</div>';
   let mn=1e18,mx=-1e18;on.forEach(i=>{const b=fr.buf[i];for(let k=0;k<b.length;k+=3){if(b[k]<mn)mn=b[k];if(b[k]>mx)mx=b[k];}});
   if(mn>0)mn=Math.min(0,mn);if(mx<0)mx=Math.max(0,mx);if(mx-mn<1e-6){mx+=0.5;mn-=0.5;}
   const pad=(mx-mn)*0.08;mx+=pad;mn-=pad;
@@ -1256,12 +1258,12 @@ function miniTrace(){
 }
 function renderMonitor(){
   const c=$('#monCard');if(!c||c.dataset.closed==='1')return;
-  const S=Scope.S,m=MM.mtype(),R=lastMeter;
+  const S=Scope.S,m=MM.mtype(),R=lastMeter,anySc=scopeConn(0)||scopeConn(1);
   const mmVal=!R||R.off?'—':`${R.num} ${R.unit}`;
-  let h=`<div class="mhead"><span class="stepno">Ölçüm izleme</span><span class="mstat">${S.status}</span></div>`;
+  let h=`<div class="mhead"><span class="stepno">Ölçüm izleme</span><span class="mstat">${anySc?S.status:'—'}</span></div>`;
   h+=`<div class="mblk"><div class="mt">Multimetre · ${MMNAME[m]||m}</div><div class="mbig">${mmVal}</div><div class="msub">Kırmızı (${MM.S.jack==='10A'?'10A':'VΩmA'}): ${where('mmR')} · Siyah: ${where('mmB')}${!MM.S.fuseMA||!MM.S.fuseA?' · <b class="off">sigorta atık</b>':''}</div></div>`;
-  h+=`<div class="mblk"><div class="mt">Osiloskop · ${Scope.siFmt(Scope.TD[S.ti],'s')}/div · tetik CH${S.trig.src+1}</div>${miniTrace()}`;
-  [0,1].forEach(i=>{const ch=S.ch[i],M=ch.on?Scope.measure(i):null,col=Scope.COL[i];
+  h+=`<div class="mblk"><div class="mt">Osiloskop${anySc?` · ${Scope.siFmt(Scope.TD[S.ti],'s')}/div · tetik CH${S.trig.src+1}`:' · beklemede'}</div>${miniTrace()}`;
+  [0,1].forEach(i=>{const ch=S.ch[i],conn=scopeConn(i),M=(ch.on&&conn)?Scope.measure(i):null,col=Scope.COL[i];
     h+=`<div class="mch"><span class="dotc" style="background:${col}"></span><b>CH${i+1}</b> ${ch.on?'':'<span class="off">kapalı</span>'} <span class="msub">uç: ${where('s'+(i+1)+'T')} · toprak: ${where('s'+(i+1)+'G')}</span>`;
     if(M)h+=`<div class="mgrid"><span>Vmax <b>${Scope.mfmt(M,'vmax')}</b></span><span>Vmin <b>${Scope.mfmt(M,'vmin')}</b></span><span>Vpp <b>${Scope.mfmt(M,'vpp')}</b></span><span>Vort <b>${Scope.mfmt(M,'vavg')}</b></span><span>Frekans <b>${Scope.mfmt(M,'freq')}</b></span><span>+Duty <b>${Scope.mfmt(M,'pduty')}</b></span></div>`;
     h+='</div>';});
