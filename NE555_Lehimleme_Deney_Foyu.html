@@ -738,7 +738,7 @@ function tryLogin(){
 }
 $('#btnDoLogin').addEventListener('click',tryLogin);
 pinInp.addEventListener('keydown',function(e){if(e.key==='Enter')tryLogin();if(e.key==='Escape')closeModal();});
-document.addEventListener('keydown',function(e){if(e.altKey&&(e.key==='e'||e.key==='E')){e.preventDefault();if(!teacherPin)openModal();}});
+document.addEventListener('keydown',function(e){if(e.altKey&&(e.code==='KeyE'||e.key==='e'||e.key==='E')){e.preventDefault();if(!teacherPin)openModal();}});
 
 /* Öğretmen Paneli İşlemleri */
 $$('input[data-tg]').forEach(function(cb){cb.addEventListener('change',applyTeacherView);});
