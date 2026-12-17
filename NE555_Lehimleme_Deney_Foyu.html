@@ -109,6 +109,10 @@ body.is-teacher .t-panel{display:block}
 .t-grid label{display:inline-flex;align-items:center;gap:5px;font-size:.86rem;color:#3b0764;cursor:pointer}
 .t-share-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #c4b5fd}
 .t-share-row input{flex:1;min-width:220px;font-family:Menlo,Consolas,monospace;font-size:.8rem;background:#fff}
+.t-guide{margin-top:8px;padding-top:7px;border-top:1px dashed #c4b5fd;font-size:.83rem;color:#3b0764}
+.t-guide summary{cursor:pointer;font-weight:700;color:#4c1d95}
+.t-guide ol{margin:6px 0 0;padding-left:18px}
+.t-guide li{margin:3px 0}
 .share-banner{display:none;background:var(--okbg);border:1px solid #86efac;color:var(--ok);border-radius:10px;padding:8px 13px;margin-bottom:12px;font-size:.88rem;font-weight:600}
 .share-banner.on{display:block}
 .t-foot{margin-top:18px;text-align:right;font-size:.8rem;color:var(--sub)}
@@ -243,6 +247,16 @@ svg.wave{width:100%;max-width:720px;height:auto;display:block;margin:8px auto;ba
     <input type="text" id="shareUrl" readonly placeholder="Paylaşım linki burada oluşur...">
     <button id="btnCopyShare">Kopyala</button>
   </div>
+  <details class="t-guide">
+    <summary>ℹ️ Hoca Kullanım Talimatı (Kısa Özet)</summary>
+    <ol>
+      <li><b>Öğrenci görünümü:</b> Öğrenciler normal linkte yalnızca boş föyü görür; bu panel ve cevaplar gizlidir.</li>
+      <li><b>Bölüm paylaşma:</b> Yukarıdan açmak istediğiniz bölümleri işaretleyip <b>Link Oluştur</b> → <b>Kopyala</b> ile sınıfa gönderin; öğrenciler yalnızca seçtiğiniz bölümleri görür (şifre paylaşılmaz).</li>
+      <li><b>A4 PDF çıktısı:</b> Sınıfta dağıtmak için üstteki <b>Boş Öğrenci Föyü</b> düğmesini; kendiniz için bu paneldeki <b>Cevap Anahtarlı Öğretmen PDF’i</b> düğmesini kullanın.</li>
+      <li><b>Ders akışı:</b> Önce <b>Simülatör Deney 20</b> → artık plakette 2 deneme lehimi → Sayfa 4 çek-listeleriyle montaj → Sayfa 5 enerji öncesi multimetre kontrolü (kısa devre yok + Pin 2–6 OK) → 5 V çalıştırma ve <code>22 µF</code> testi.</li>
+      <li><b>Giriş kısayolu:</b> Sayfa en altındaki <i>Öğretmen girişi</i> bağlantısı veya <code>Alt + E</code> (Mac: <code>Option + E</code>).</li>
+    </ol>
+  </details>
 </div>
 
 <section class="card" id="malzeme">
