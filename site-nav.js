@@ -27,6 +27,7 @@ var SEQ=[
   {k:'lab',href:'Lab_Jenerator_Osiloskop.html',t:'Jeneratör + osiloskop laboratuvarı'},
   {k:'sim',href:'Deney_Simulatoru.html',t:'Deney simülatörü'},
   {k:'mos',href:'MOSFET_Deney_Foyu.html',t:'MOSFET deney föyü'},
+  {k:'f555',href:'NE555_Lehimleme_Deney_Foyu.html',t:'NE555 lehimleme ve arıza föyü'},
   {k:'dig',href:DIG,t:'Y-0016 deney seti laboratuvarı'},
   {k:'st',href:STD,t:'Sayısal Tasarım dersi'},
   {k:'mcu',href:MCU,t:'Mikrodenetleyiciler'}

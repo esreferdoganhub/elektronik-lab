@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NE555 İlk Lehimleme ve Arıza Bulma Deney Föyü</title>
+<script src="site-nav.js"></script>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1f2933;--sub:#52606d;--accent:#1d6fa5;--line:#d9e2ec;--ok:#1f7a45;--okbg:#eaf7ec;--warn:#8a5a00;--warnbg:#fff6e5;--bad:#9b1c1c;--badbg:#fdeaea;--info:#1d4e75;--infobg:#eaf2f8;--purp:#6b21a8;--purpbg:#f5f0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.6}
+.app{max-width:1020px;margin:0 auto;padding:22px 18px 70px}
+header.cover{background:linear-gradient(135deg,#1d6fa5,#0d3b57);color:#fff;border-radius:14px;padding:22px 28px;margin-bottom:16px}
+header.cover h1{margin:0 0 6px;font-size:1.55rem}
+header.cover p{margin:0;opacity:.93;font-size:.97rem}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+nav.toc a{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 13px;border-radius:20px;font-size:.88rem;text-decoration:none}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:16px}
+section.card h2{margin:0 0 6px;font-size:1.22rem;color:#13293d}
+h3{font-size:1.02rem;margin:16px 0 6px;color:#17324d}
+.sub{color:var(--sub);font-size:.92rem}
+.box{border-radius:10px;padding:11px 15px;margin:10px 0;font-size:.93rem}
+.warn{background:var(--warnbg);border-left:4px solid #f59f00;color:#5c3b00}
+.bad{background:var(--badbg);border-left:4px solid #d9534f;color:var(--bad)}
+.info{background:var(--infobg);border-left:4px solid var(--accent);color:var(--info)}
+.ok{background:var(--okbg);border-left:4px solid #2e9b59;color:var(--ok)}
+.purp{background:var(--purpbg);border-left:4px solid #7e22ce;color:#4c1d95}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}
+th{background:#f0f4f8;font-weight:600}
+td.c{text-align:center}
+input[type=text],input[type=number],select{padding:5px 8px;border:1px solid #b9c6d3;border-radius:6px;font:inherit;background:#fffef7}
+input[type=text],input[type=number]{width:98px}
+input.wide{width:100%}
+input:focus,select:focus{outline:2px solid #8cc0e6}
+.calc{font-weight:600;color:var(--info);white-space:nowrap}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--bad);font-weight:600}.mid{color:var(--warn);font-weight:600}
+ol.steps{padding-left:22px}ol.steps li{margin:7px 0}
+details.ans,details.th{border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin:10px 0;background:#fff}
+details.ans{background:#fcfcfd}
+details.ans summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0}
+details.th>summary{cursor:pointer;font-weight:600;font-size:1.02rem;padding:8px 0;color:var(--info)}
+details.th[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px;align-items:center}
+.verdict{font-size:1.02rem;font-weight:700;padding:10px 14px;border-radius:10px;margin:10px 0}
+.verdict:empty{display:none}
+.tag{display:inline-block;background:#eef3f8;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:.82rem;font-weight:600;margin-right:6px}
+.srcl{font-size:.82rem;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px;margin-top:12px}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0}
+.tg div{background:#f4f7fa;border:1px solid #e3eaf2;border-radius:9px;padding:8px 11px}
+.tg b{display:block;font-size:1.08rem;color:#13293d}.tg span{font-size:.8rem;color:var(--sub)}
+.ctl{display:flex;align-items:center;gap:10px;margin:7px 0;flex-wrap:wrap}
+.ctl label{min-width:140px;font-size:.9rem;color:var(--sub);font-weight:600}
+.ctl input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+.img-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:12px 0}
+.img-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fcfdff}
+.img-card img{width:100%;max-width:780px;height:auto;display:block;margin:6px auto;border-radius:8px;border:1px solid #e5ecf2}
+.img-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.img-bar a{font-size:.85rem;color:var(--accent);text-decoration:none;font-weight:600}
+.img-bar a:hover{text-decoration:underline}
+.net-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.net-btns button{font-size:.84rem;padding:5px 11px;border-radius:18px}
+.solder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:12px 0}
+.solder-item{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fcfdff}
+.solder-item h4{margin:4px 0;font-size:.95rem}
+.solder-item p{margin:4px 0 0;font-size:.86rem;color:var(--sub)}
+.solder-item svg{width:100%;height:120px;display:block;background:#f8fafc;border-radius:8px;border:1px solid #e6edf5}
+.rband{display:inline-flex;gap:3px;vertical-align:middle;padding:2px 6px;background:#e8d3a2;border-radius:5px;border:1px solid #b89d64}
+.rband i{display:inline-block;width:6px;height:14px;border-radius:1px}
+.case-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:12px 0}
+.fcase{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcfe}
+.fcase h4{margin:0 0 6px;font-size:1rem;color:#13293d}
+.fmeas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fmeas span{background:#eef3f8;border:1px solid #d5e0eb;border-radius:6px;padding:2px 8px;font-family:Menlo,Consolas,monospace;font-size:.82rem}
+.fopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin-top:8px}
+.fopts button{text-align:left;font-size:.86rem;padding:7px 10px}
+.fopts button.right{background:var(--okbg);border-color:#2e9b59;color:var(--ok);font-weight:600}
+.fopts button.wrong{background:var(--badbg);border-color:#d9534f;color:var(--bad)}
+svg.wave{width:100%;max-width:760px;height:auto;display:block;margin:10px auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+@media (min-width:860px){.perf-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.perf-pair .img-card img{max-width:100%}}
+@media print{
+  nav.toc,.tools,.sn,.sn-foot,.net-btns{display:none!important}
+  body{background:#fff}
+  section.card{break-inside:avoid;box-shadow:none}
+  details.th,details.ans{display:block}
+  details.th>*{display:block}
+  input,select{border:none;border-bottom:1px solid #999;background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="cover">
+  <h1>Delikli Plakette İlk Lehimleme ve Arıza Bulma Deney Föyü: NE555 (≈1 Hz LED)</h1>
+  <p>Bağımsız pedli delikli plakette NE555 ile saniyede bir yanıp sönen LED devresi kurulumu, soketsiz/soketli profesyonel lehimleme teknikleri, multimetreyle kalite kontrol ve uygulamalı arıza tespiti.</p>
+</header>
+
+<nav class="toc">
+  <a href="#hazir">1. Malzeme &amp; Pinler</a>
+  <a href="#teori">2. Teori &amp; Hesaplayıcı</a>
+  <a href="#gercek">3. Gerçek Dünya Doğrulaması</a>
+  <a href="#cizimler">4. Şema &amp; Plaket Çizimleri</a>
+  <a href="#lehim">5. Lehimleme Rehberi</a>
+  <a href="#kontrol">6. Multimetre Kontrol &amp; Ölçüm</a>
+  <a href="#ariza">7. Arıza Bulma Tatbikatı</a>
+</nav>
+
+<div class="tools">
+  <button id="btnPrint">Yazdır / PDF</button>
+  <button id="btnClear">Girdiğim değerleri sil</button>
+  <a href="Deney_Simulatoru.html?deney=20" style="color:var(--accent);font-weight:600;text-decoration:none">Simülatörde kur, ölç ve arıza bul: Deney 20 (NE555) →</a>
+</div>
+
+<!-- 1. HAZIRLIK VE MALZEMELER -->
+<section class="card" id="hazir">
+  <h2>1. Devre ve Malzemeler</h2>
+  <p>Bu devre bir laboratuvar dersinde sıfırdan lehimlenip çalıştırılabilecek kadar sade, aynı zamanda <b>direnç, kondansatör, LED polaritesi, entegre pin takibi, kare dalga ve multimetreyle arıza bulma</b> konularını tek plaket üzerinde öğretecek kadar zengindir. Her deliğin ayrı bir bakır pedi olduğu delikli plaket, noktalar arasındaki elektriksel bağlantıları tel ve lehimle kurma becerisi kazandırır.</p>
+
+  <h3>Öğrenci Grubu Başına Malzeme Listesi</h3>
+  <table>
+    <tr><th>Parça</th><th>Adet / Değer</th><th>Üzerindeki İşaret / Renk Kodu</th><th>Devredeki Görevi ve Plaket Konumu</th></tr>
+    <tr><td><b>NE555</b> (DIP-8)</td><td>1 adet</td><td>Çentik veya yuvarlak nokta = Pin 1 tarafı</td><td>Zamanlayıcı osilatör entegresi (<code>H5–H8</code>, <code>K8–K5</code>)</td></tr>
+    <tr><td>8 pin DIP soket</td><td>1 adet <i>(opsiyonel)</i></td><td>Çentikli kılıf</td><td>Varsa önce soket lehimlenir; <b>yoksa NE555 doğrudan lehimlenir</b> (§5)</td></tr>
+    <tr><td><b>R1</b> direnç</td><td>10 kΩ (1/4 W)</td><td><span class="rband"><i style="background:#7b3f00"></i><i style="background:#111"></i><i style="background:#f77f00"></i><i style="background:#c9a227"></i></span> Kahve–Siyah–Turuncu–Altın</td><td>+5 V ile Pin 7 (DISCH) arası şarj direnci (<code>P2–P6</code>)</td></tr>
+    <tr><td><b>R2</b> direnç</td><td>68 kΩ (1/4 W)</td><td><span class="rband"><i style="background:#1d4ed8"></i><i style="background:#8d8d8d"></i><i style="background:#f77f00"></i><i style="background:#c9a227"></i></span> Mavi–Gri–Turuncu–Altın</td><td>Pin 7 ile Pin 2/6 arası şarj ve deşarj direnci (<code>N6–N10</code>)</td></tr>
+    <tr><td><b>R3</b> direnç</td><td>470 Ω (1/4 W)</td><td><span class="rband"><i style="background:#f2d51b"></i><i style="background:#7b2cbf"></i><i style="background:#7b3f00"></i><i style="background:#c9a227"></i></span> Sarı–Mor–Kahve–Altın</td><td>LED akım sınırlama direnci (<code>G11–G13</code>)</td></tr>
+    <tr><td><b>C1</b> kondansatör</td><td>10 µF elektrolitik</td><td>Gövdede beyaz/gri şerit = <b>−</b> (kısa bacak)</td><td>Zamanlama kondansatörü; <b>+</b> ucu <code>F6</code>, <b>−</b> ucu <code>F9</code></td></tr>
+    <tr><td><i>Ek kondansatör</i></td><td>22 µF elektrolitik</td><td>22 µF / 16 V+ (ders sonu deneyi için)</td><td>C1 yerine takılıp yeni yanıp sönme süresini tahmin/test etmek için</td></tr>
+    <tr><td><b>C2</b> kondansatör</td><td>10 nF seramik</td><td>Üzerinde <b>103</b> yazar (10 × 10³ pF)</td><td>Pin 5 (CTRL) gürültü filtresi, kutupsuz (<code>J9–J12</code>)</td></tr>
+    <tr><td><b>C3</b> kondansatör</td><td>100 nF seramik</td><td>Üzerinde <b>104</b> yazar (10 × 10⁴ pF)</td><td>Besleme filtre (dekuplaj) kondansatörü, entegreye yakın (<code>O2–O4</code>)</td></tr>
+    <tr><td><b>LED1</b></td><td>Kırmızı LED (5 mm)</td><td>Uzun bacak = <b>Anot (+)</b>, düz kenar = <b>Katot (−)</b></td><td>Çıkış göstergesi; Anot <code>H13</code>, Katot <code>I13</code></td></tr>
+    <tr><td>Delikli plaket &amp; tel</td><td>En az 17×14 delik</td><td>Her deliğin bakır pedi birbirinden bağımsız</td><td>Tek damarlı kalaylı/yalıtımlı bağlantı teli + <b>5 V DC</b> güç kaynağı</td></tr>
+  </table>
+
+  <h3>NE555 Uçları ve Bağlantı Özeti</h3>
+  <table>
+    <tr><th>NE555 Ucu</th><th>Plaket Deliği</th><th>Devredeki Bağlantısı</th></tr>
+    <tr><td><b>1 – GND</b></td><td><code>H5</code></td><td>Toprak (<code>GND</code> hattı → <code>B14</code>)</td></tr>
+    <tr><td><b>2 – TRIG</b> ve <b>6 – THRESH</b></td><td><code>H6</code> ve <code>K7</code></td><td>Birbirine bağlanır. <b>10 µF (C1)</b> kondansatörün <b>+</b> ucu (<code>F6</code>) bu noktaya, <b>−</b> ucu (<code>F9</code>) toprağa bağlanır.</td></tr>
+    <tr><td><b>3 – OUT</b></td><td><code>H7</code></td><td><b>470 Ω (R3)</b> direnç üzerinden LED’in anoduna (<code>H13</code>). LED’in katodu (<code>I13</code>) toprağa bağlanır.</td></tr>
+    <tr><td><b>4 – RESET</b> ve <b>8 – VCC</b></td><td><code>H8</code> ve <code>K5</code></td><td><b>+5 V</b> besleme hattına (<code>D2</code>). Pin 4 üst yüzden geçen mor yalıtımlı köprüyle (<code>I2–H9</code>) +5 V alır.</td></tr>
+    <tr><td><b>5 – CTRL</b></td><td><code>K8</code></td><td><b>10 nF (C2)</b> kondansatör üzerinden toprağa (<code>J9–J12</code>)</td></tr>
+    <tr><td><b>7 – DISCH</b></td><td><code>K6</code></td><td><b>10 kΩ (R1)</b> üzerinden +5 V’a, <b>68 kΩ (R2)</b> üzerinden Pin 2 ve Pin 6’nın birleştiği noktaya</td></tr>
+    <tr><td><i>Besleme filtresi (C3)</i></td><td><code>O2–O4</code></td><td><b>100 nF</b> kondansatör, beslemeyi filtrelemek için Pin 8 ve Pin 1’e yakın olarak +5 V ile GND arasına yerleştirilir.</td></tr>
+  </table>
+
+  <div class="box warn"><b>Atölye ve Lehimleme Güvenliği</b>
+    <ul style="margin:5px 0 0;padding-left:20px">
+      <li>Havya ucu <b>330–350 °C</b> sıcaklıktadır; kullanmadığın her an havya sehpasında durmalıdır. Lehim dumanını doğrudan soluma, ortamı havalandır.</li>
+      <li><b>Enerji varken asla lehim yapma!</b> Devreye 5 V DC vermeden önce güç kaynağının akım sınırını (varsa) <b>100–200 mA</b> seviyesine ayarla.</li>
+      <li><b>C1 (10 µF)</b> kutupludur ve <b>NE555</b> yönlüdür: ters besleme entegreyi saniyeler içinde yakar, ters elektrolitik kondansatörü bozar.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2. TEORİ VE ETKİLEŞİMLİ HESAPLAYICI -->
+<section class="card" id="teori">
+  <h2>2. Devre Nasıl Çalışır? (Teori ve Canlı Hesaplayıcı)</h2>
+  <p><b>Başlangıç sorusu:</b> <i>“LED’in yanıp sönme hızını hangi parça belirliyor?”</i></p>
+  <p>Yanıt tek bir parça değil, <b>R1 (10 kΩ), R2 (68 kΩ) ve C1 (10 µF)</b> üçlüsünün oluşturduğu RC şarj–boşalma devresidir (<code>R3 = 470 Ω</code> yalnızca LED’den geçen akımı sınırlar, hıza etki etmez):</p>
+  <ul>
+    <li><b>İç Gerilim Bölücü (1/3 ve 2/3 Eikleri):</b> NE555’in içinde +5 V ile GND arasında seri bağlı üç adet <b>5 kΩ</b> direnç vardır (entegrenin adı buradan gelir). Besleme 5 V iken alt eşik <b>1/3 V<sub>CC</sub> ≈ 1,67 V</b>, üst eşik <b>2/3 V<sub>CC</sub> ≈ 3,33 V</b> olur.</li>
+    <li><b>Şarj Aşaması (LED Yanık · Pin 3 HIGH):</b> C1 kondansatörü <b>R1 + R2 = 78 kΩ</b> üzerinden +5 V’a doğru şarj olur. Bu sırada Pin 7 (<code>DISCH</code>) açık devredir. C1 gerilimi <b>3,33 V</b>’a ulaştığı an Pin 6 (<code>THRESH</code>) üst eşiği algılar ve çıkışı sıfırlar.</li>
+    <li><b>Boşalma Aşaması (LED Sönük · Pin 3 LOW):</b> İç deşarj transistörü Pin 7’yi toprağa çeker. C1 bu kez <b>yalnızca R2 = 68 kΩ</b> üzerinden Pin 7’ye boşalır. Gerilim <b>1,67 V</b>’un altına indiği an Pin 2 (<code>TRIG</code>) yeniden çıkışı HIGH yapar ve döngü sonsuza dek sürer.</li>
+  </ul>
+
+  <div class="box info">
+    <b>Zamanlama Formülleri:</b><br>
+    • Yanık kalma süresi (şarj): <code>t<sub>HIGH</sub> = 0,693 × (R1 + R2) × C1</code> &nbsp;→&nbsp; <code>0,693 × 78 kΩ × 10 µF ≈ <b>0,541 s</b></code><br>
+    • Sönük kalma süresi (boşalma): <code>t<sub>LOW</sub> = 0,693 × R2 × C1</code> &nbsp;→&nbsp; <code>0,693 × 68 kΩ × 10 µF ≈ <b>0,471 s</b></code><br>
+    • Toplam çevrim (periyot): <code>T = t<sub>HIGH</sub> + t<sub>LOW</sub> = 0,693 × (R1 + 2·R2) × C1 ≈ <b>1,012 s</b></code> &nbsp;(Frekans <code>f = 1/T ≈ <b>0,99 Hz</b></code>, Görev oranı <code>D ≈ <b>%53,5</b></code>)
+  </div>
+
+  <h3>Etkileşimli Zamanlama ve Osiloskop Dalga Şekli</h3>
+  <p class="sub">Ders sonunda <b>10 µF yerine 22 µF</b> taktığında sürenin nasıl değişeceğini buradan deneyebilirsin. Kesikli dikey çizgi, enerji ilk verildiğinde C1’in 0 V’tan başlaması nedeniyle biraz daha uzun süren <i>ilk açılış darbesini</i> gösterir.</p>
+
+  <div class="ctl">
+    <label for="c1Sel">C1 Kondansatörü:</label>
+    <select id="c1Sel">
+      <option value="10" selected>10 µF (deneyin ana değeri → T ≈ 1,01 s)</option>
+      <option value="22">22 µF (ders sonu tahmin deneyi → T ≈ 2,23 s)</option>
+      <option value="47">47 µF (yavaş yanıp sönme → T ≈ 4,76 s)</option>
+      <option value="4.7">4,7 µF (hızlı yanıp sönme → T ≈ 0,48 s)</option>
+      <option value="1">1 µF (≈ 10 Hz titreme → T ≈ 0,10 s)</option>
+    </select>
+    <label for="r2Sel" style="min-width:105px">R2 Direnci:</label>
+    <select id="r2Sel">
+      <option value="68" selected>68 kΩ (standart)</option>
+      <option value="47">47 kΩ</option>
+      <option value="100">100 kΩ</option>
+      <option value="0.68">680 Ω (yanlış direnç hatası!)</option>
+    </select>
+  </div>
+
+  <div class="tg">
+    <div><b id="oPer">1,01 s</b><span>Toplam çevrim (Periyot T)</span></div>
+    <div><b id="oFreq">0,99 Hz</b><span>Frekans (f = 1/T)</span></div>
+    <div><b id="oTh">0,54 s</b><span>LED yanık (t<sub>HIGH</sub>)</span></div>
+    <div><b id="oTl">0,47 s</b><span>LED sönük (t<sub>LOW</sub>)</span></div>
+    <div><b id="oDuty">%53,5</b><span>Görev oranı (Duty)</span></div>
+    <div><b id="oFirst">1,33 s</b><span>İlk açılış çevrimi (0 V→3,33 V)</span></div>
+  </div>
+
+  <svg id="waveSvg" class="wave" viewBox="0 0 760 280" role="img" aria-label="Pin 3 kare dalgası ve C1 kondansatör şarj-boşalma eğrisi"></svg>
+</section>
+
+<!-- 3. GERÇEK DÜNYA VE WEB DOĞRULAMASI -->
+<section class="card" id="gercek">
+  <h2>3. Gerçek Dünya Doğrulaması: Web’de ve Laboratuvarda Aynı Sonuç Alınıyor mu?</h2>
+  <p><b>Evet — birebir aynı sonuç alınıyor.</b> <code>R1 = 10 kΩ</code>, <code>R2 = 68 kΩ</code> ve <code>C1 = 10 µF</code> kombinasyonu, standart E12 direnç/kondansatör serisinde <b>1 Hz (saniyede 1 pals)</b> elde etmek için dünya çapında en çok kurulan referans NE555 devresidir:</p>
+  <ul>
+    <li><b>Yayınlanmış Gerçek Uygulamalar:</b> Texas Instruments <i>NE555 Precision Timers</i> datasheet’indeki (<code>SLFS022</code>) Astable referans şeması ve zamanlama grafikleri, <i>EngineersGarage</i> “LED Based 1-Second Stopwatch” kronometre saat üreteci, <i>Cornerstone Robotics</i> 555 Astable laboratuvar föyü ve <i>PerfWire</i> delikli plaket uygulamaları tam olarak <code>10 kΩ + 68 kΩ + 10 µF</code> değerleriyle <b>T = 1,01 s (f = 0,988 Hz, Duty = %53,5)</b> sonucunu verir.</li>
+  </ul>
+
+  <h3>Gerçek Plaketi Ölçtüğünde Bilmen Gereken 4 Laboratuvar Gerçeği</h3>
+  <table>
+    <tr><th>Ölçülen Nokta / Durum</th><th>Kağıt Üstü İdeal Beklenti</th><th>Gerçek Devrede &amp; Simülatörde Ölçülen</th><th>Uzman Açıklaması</th></tr>
+    <tr><td><b>Pin 3 (OUT) HIGH gerilimi</b> (5 V beslemede)</td><td>5,0 V sanılır</td><td><b>3,4 V – 3,7 V</b></td><td>Klasik bipolar NE555 çıkışında Darlington transistör çifti vardır (TI datasheet V<sub>OH</sub> ≈ 3,3–3,6 V @ 5 V). Bu yüzden LED akımı <code>(3,6 − 1,9) / 470 ≈ 3,6 mA</code> olur; kırmızı LED net biçimde parlar. (CMOS TLC555/LMC555 kullanılırsa ≈4,8 V çıkar.)</td></tr>
+    <tr><td><b>1 çevrim süresi (10 µF ile)</b></td><td>1,012 saniye</td><td><b>0,85 s – 1,20 s</b></td><td>Standart elektrolitik kondansatörlerin üretim toleransı <b>±%20</b>’dir (10 µF’lık parça gerçekte 8–12 µF olabilir). Kronometrede 0,9 s veya 1,15 s ölçmek lehim hatası değil, parça toleransıdır.</td></tr>
+    <tr><td><b>Enerji verildiğindeki ilk yanma</b></td><td>0,54 saniye</td><td><b>≈ 0,86 saniye</b> (ilk çevrim ≈ 1,33 s)</td><td>İlk anda C1 tamamen boştur (0 V → 3,33 V). İkinci pals ve sonrasında C1 artık 1,67 V’tan 3,33 V’a şarj olduğu için yanma süresi 0,54 s’ye oturur.</td></tr>
+    <tr><td><b>100 nF (C3) sökülürse ne olur?</b></td><td>Çalışır görünür</td><td>Besleme hattında anlık sıçrama</td><td>Bipolar NE555 konum değiştirirken iç transistörler birkaç yüz nanosaniye boyunca 100+ mA anlık akım çeker. Pin 8–1 yakınına lehimlenen <code>C3 (100 nF)</code> bu darbeyi emerek kararsız tetiklemeyi önler.</td></tr>
+  </table>
+  <p class="srcl">Doğrulama kaynakları: Texas Instruments NE555 Datasheet (SLFS022I, §8.2.2 Astable Operation &amp; §6.5 Electrical Characteristics V<sub>OH</sub> @ V<sub>CC</sub>=5 V); EngineersGarage 555 1 Hz Clock Reference (10 kΩ / 68 kΩ / 10 µF); Cornerstone Robotics Lab 555 Timer Astable Measurements.</p>
+</section>
+
+<!-- 4. ŞEMA, DELİKLİ PLAKET VE LEHİM YÜZÜ ÇİZİMLERİ -->
+<section class="card" id="cizimler">
+  <h2>4. Devre Şeması, Delikli Plaket Yerleşimi ve Lehim Yüzü</h2>
+  <p>Aşağıdaki üç çizim soketsiz (veya 8 pin soketli) delikli plaket montajı için birebir koordinatlı hazırlanmıştır. Beslemenin <b>+5 V ucunu <code>D2</code></b> deliğine, <b>GND ucunu <code>B14</code></b> deliğine bağlayın.</p>
+
+  <table>
+    <tr><th>Çizim Dosyası</th><th>Amacı ve Kullanım Yeri</th><th>İndir</th></tr>
+    <tr><td><code>NE555-devre-semasi.png</code></td><td>Devrenin çalışma prensibini anlatmak ve multimetreyle şema üzerinden hat takibi yapmak için</td><td><a href="NE555-devre-semasi.png" download>PNG indir</a></td></tr>
+    <tr><td><code>NE555-delikli-plaket.png</code></td><td>Üstten görünüş (<code>A → Q</code>): parçaları doğru deliklere yerleştirmek ve <code>I2–H9</code> üst köprüsünü takmak için</td><td><a href="NE555-delikli-plaket.png" download>PNG indir</a></td></tr>
+    <tr><td><code>NE555-lehim-yuzu.png</code></td><td>Plaketi <b>sağdan sola çevirdikten sonra</b> (<code>Q → A</code> ayna görüntüsü) alt yüzdeki tel bağlantılarını lehimlemek için</td><td><a href="NE555-lehim-yuzu.png" download>PNG indir</a></td></tr>
+  </table>
+
+  <div class="img-grid">
+    <div class="img-card">
+      <div class="img-bar"><b>1) Elektrik Devre Şeması</b><a href="NE555-devre-semasi.png" target="_blank">Tam boy aç ↗</a></div>
+      <img src="NE555-devre-semasi.png" alt="NE555 ile yanıp sönen LED devre şeması">
+    </div>
+  </div>
+
+  <h3>Adım Adım Hat Takip Rehberi (Kontrol Etmek İstediğin Hattı Seç)</h3>
+  <div class="net-btns" id="netBtns">
+    <button class="on" data-net="all">Tüm Hatlar Özeti</button>
+    <button data-net="vcc">Kırmızı: +5 V Hattı</button>
+    <button data-net="gnd">Yeşil: GND Hattı</button>
+    <button data-net="jmp">Mor: I2–H9 Üst Köprü (RESET)</button>
+    <button data-net="dis">Mavi: Pin 7 (DISCH) Düğümü</button>
+    <button data-net="tim">Mavi: Pin 2–6 &amp; C1+ Düğümü</button>
+    <button data-net="out">Mavi: Pin 3 → R3 → LED Çıkışı</button>
+  </div>
+  <div id="netInfo" class="box info"></div>
+
+  <div class="perf-pair">
+    <div class="img-card">
+      <div class="img-bar"><b>2) Üstten Görünüş (Parça Yüzü · A → Q)</b><a href="NE555-delikli-plaket.png" target="_blank">Tam boy aç ↗</a></div>
+      <img src="NE555-delikli-plaket.png" alt="NE555 delikli plaket üstten görünüş">
+    </div>
+    <div class="img-card">
+      <div class="img-bar"><b>3) Alttan Görünüş (Lehim Yüzü · Q → A)</b><a href="NE555-lehim-yuzu.png" target="_blank">Tam boy aç ↗</a></div>
+      <img src="NE555-lehim-yuzu.png" alt="NE555 delikli plaket lehim yüzü">
+    </div>
+  </div>
+</section>
+
+<!-- 5. PROFESYONEL LEHİMLEME REHBERİ -->
+<section class="card" id="lehim">
+  <h2>5. Profesyonel Lehimleme Rehberi ve Soketsiz Montaj İpuçları</h2>
+  <p>Bağımsız bakır pedli delikli plakette <b>her bacak önce kendi bakır halkasına lehimlenir</b>; birleşmesi gereken uçlar lehim yüzünde kesilmiş direnç bacakları veya ince kalaylı tellerle birleştirilir. İki komşu pedi koca bir lehim topuyla zorla birleştirmeye çalışmak hem soğuk lehim hem de istenmeyen kısa devre üretir.</p>
+
+  <h3>İyi Lehim ve 5 Klasik Lehim Hatası (Gözle Kontrol Rehberi)</h3>
+  <div class="solder-grid">
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="İdeal lehim kesiti">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <rect x="64" y="67" width="30" height="5" fill="#d97706"/><rect x="126" y="67" width="30" height="5" fill="#d97706"/>
+        <rect x="106" y="14" width="8" height="86" fill="#64748b"/>
+        <path d="M65 67 Q98 63 106 32 L114 32 Q122 63 155 67 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+        <path d="M84 58 Q101 52 105 38" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h4 class="pass">✔ 1. İdeal Lehim (Parlak Volkan)</h4>
+      <p>Yüzey parlak ve pürüzsüz, yanlar içbükey koni (volkan) biçiminde. Lehim hem bakır pedi hem bacağı tamamen ıslatmış.</p>
+    </div>
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="Soğuk lehim kesiti">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <rect x="64" y="67" width="92" height="5" fill="#d97706"/>
+        <rect x="106" y="14" width="8" height="86" fill="#64748b"/>
+        <path d="M74 66 Q68 44 88 38 Q104 30 105 52 L115 48 Q128 32 142 44 Q150 58 140 66 Z" fill="#94a3b8" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 1"/>
+      </svg>
+      <h4 class="fail">✖ 2. Soğuk Lehim (Mat &amp; Çatlak)</h4>
+      <p>Bacak veya ped yeterince ısınmadan lehim sürülmüş ya da soğurken bacak oynatılmış. Görünürde temas var gibi durur ama akım geçirmez!</p>
+    </div>
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="Aşırı lehim topu">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <rect x="64" y="67" width="92" height="5" fill="#d97706"/>
+        <rect x="106" y="14" width="8" height="86" fill="#64748b"/>
+        <ellipse cx="110" cy="46" rx="34" ry="24" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+      </svg>
+      <h4 class="mid">✖ 3. Aşırı Lehim (Küre / Top)</h4>
+      <p>Çok fazla lehim verilmiş; lehim pedin altına ıslanmamış olabilir ve yan delikteki komşu pede taşma (köprü) riski çok yüksektir.</p>
+    </div>
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="Lehim köprüsü kısa devre">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <rect x="46" y="67" width="46" height="5" fill="#d97706"/><rect x="128" y="67" width="46" height="5" fill="#d97706"/>
+        <rect x="65" y="16" width="8" height="84" fill="#64748b"/><rect x="147" y="16" width="8" height="84" fill="#64748b"/>
+        <path d="M46 67 Q62 35 73 42 Q110 52 147 42 Q158 35 174 67 Z" fill="#cbd5e1" stroke="#b91c1c" stroke-width="2"/>
+      </svg>
+      <h4 class="fail">✖ 4. Lehim Köprüsü (Kısa Devre!)</h4>
+      <p>NE555’in 2,54 mm aralıklı komşu bacakları (ör. Pin 7–8 veya Pin 1–2) birleşmiş. Havya ucunu temizleyip aradan çekerek veya lehim emiciyle açın.</p>
+    </div>
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="Yetersiz lehim">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <rect x="64" y="67" width="32" height="5" fill="#d97706"/><rect x="124" y="67" width="32" height="5" fill="#d97706"/>
+        <rect x="106" y="14" width="8" height="86" fill="#64748b"/>
+        <path d="M78 67 Q98 64 106 54 L106 67 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+      </svg>
+      <h4 class="mid">✖ 5. Yetersiz Lehim / Açık Delik</h4>
+      <p>Pedin yalnızca bir yarısı lehimlenmiş; mekanik sarsıntıda kopar. Pedi ve bacağı tekrar 2 sn ısıtıp az miktar taze lehim ekleyin.</p>
+    </div>
+    <div class="solder-item">
+      <svg viewBox="0 0 220 110" aria-label="Kalkık bakır ped">
+        <rect x="20" y="72" width="180" height="16" fill="#d8c39e" stroke="#8c734b"/>
+        <path d="M62 56 L96 67" stroke="#d97706" stroke-width="5"/><rect x="124" y="67" width="34" height="5" fill="#d97706"/>
+        <rect x="106" y="14" width="8" height="86" fill="#64748b"/>
+        <text x="110" y="103" text-anchor="middle" font-size="11" fill="#9b1c1c" font-weight="700">Aşırı ısı (&gt;5 sn) pedi koparır!</text>
+      </svg>
+      <h4 class="fail">✖ 6. Kalkık Bakır Ped</h4>
+      <p>Havyayı çok bastırmak veya 5+ saniye tutmak bakır halkayı plaketten söker. Ped kalkarsa parça bacağını doğrudan gideceği hatta kıvırıp lehimleyin.</p>
+    </div>
+  </div>
+
+  <h3>Adım Adım Lehim Uygulama Sırası</h3>
+  <ol class="steps">
+    <li><b>Artık plakette 2 deneme lehimi yapın:</b> Gerçek devreye geçmeden önce boş/artık bir delikli plakette havya ucunu nemli sünger veya pirinç telde temizleyin, uca çok az taze lehim değdirin (ısı iletimi için), <b>bakır pedi ve parça bacağını aynı anda 2 saniye ısıtın</b>, lehim telini havyaya değil <b>birleşim noktasına</b> verin; önce lehim telini, ardından havyayı çekin.</li>
+    <li><b>Düşük profilli parçalardan yükseğe doğru kurun:</b> Plaketi ters çevirdiğinizde parçaların düşmemesi için sırayla:
+      <br><span class="tag">1. Sıra</span> Üst yüzdeki mor yalıtımlı köprü (<code>I2–H9</code>) ve dirençler (<code>R1</code>, <code>R2</code>, <code>R3</code> — dik yerleşim).
+      <br><span class="tag">2. Sıra</span> Varsa 8 pinli entegre soketi (yoksa bu adımı atlayıp NE555’i en son takın!) ve seramik kondansatörler (<code>C2 = 103</code>, <code>C3 = 104</code>).
+      <br><span class="tag">3. Sıra</span> Kırmızı LED (<b>Anot uzun bacak = <code>H13</code></b>, <b>Katot düz kenar = <code>I13</code></b>) ve elektrolitik kondansatör <code>C1</code> (<b>+ uzun bacak = <code>F6</code></b>, <b>− şeritli bacak = <code>F9</code></b>).
+      <br><span class="tag">4. Sıra</span> Lehim yüzündeki tel bağlantıları (kesilen direnç bacaklarını atmayın; kısa düz hatlar için mükemmel iletkendir!).</li>
+    <li><b>Fazla bacakları lehim konisinin üstünden kesin:</b> Yan keskiyle lehim topağının içinden değil, koninin hemen tepesinden kesin ki lehim çatlamasın.</li>
+  </ol>
+
+  <div class="box purp">
+    <b>“NE555 soketi bulamayabilirim, doğrudan mı lehimleyeceğim?” — Soketsiz Montajın 3 Altın Kuralı</b>
+    <ol style="margin:6px 0 0;padding-left:20px">
+      <li><b>1 numaralı deliği (<code>H5</code>) önceden işaretleyin (Sağ–Sol Ayna Tuzağı!):</b> Üstten bakarken çentik yukarıdaysa sol üst bacak <b>Pin 1 (<code>H5</code>)</b>’dir. Ancak lehim yapmak için plaketi sağdan sola çevirdiğinizde <b>sağ ve sol yer değiştirir</b>: Pin 1 artık sağ iç taraftadır! Şaşırmamak için çevirmeden önce lehim yüzünde <code>H5</code> pedinin yanına kalemle bir nokta koyun.</li>
+      <li><b>Önce karşılıklı iki köşe bacağını puntolayın:</b> Entegreyi taktıktan sonra yalnızca <b>Pin 1 (<code>H5</code>)</b> ve çaprazındaki <b>Pin 5 (<code>K8</code>)</b> bacaklarını lehimleyin. Plaketi çevirip entegrenin eğri veya havada kalmadığını doğrulayın, sonra kalan 6 bacağı lehimleyin.</li>
+      <li><b>Entegreyi aşırı ısıdan koruyun (2–3 saniye kuralı):</b> NE555’i en son aşamada lehimleyin. Her bacağı <b>2–3 saniyede</b> tamamlayın; ısıyı dağıtmak için yan yana gitmek yerine çapraz bacak sırası izleyin. Bir lehimi düzeltmeniz gerekirse yeniden ısıtmadan önce entegrenin <b>tamamen soğumasını</b> bekleyin.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 6. ENERJİ ÖNCESİ KONTROL VE ÖLÇÜM TABLOLARI -->
+<section class="card" id="kontrol">
+  <h2>6. Besleme Vermeden Önce Multimetre Kontrolü ve Deney Ölçümleri</h2>
+  <p>Profesyonel elektronikçiler yeni lehimlenmiş bir karta <b>asla doğrudan enerji vermez</b>. Önce güç kaynağı kapalıyken (ve soket kullandıysan NE555 henüz takılmamışken; soketsiz montajda ise NE555 takılıyken) multimetrenin <b>Süreklilik (🔊 bip)</b> ve <b>Direnç (Ω)</b> kademesiyle aşağıdaki 6 kontrolü yapıp kutucukları işaretleyin:</p>
+
+  <h3>A. Enerji Öncesi Zorunlu Lehim Kalite Kontrol Listesi</h3>
+  <table>
+    <tr><th>Kontrol</th><th>Multimetre Probları</th><th>Beklenen Sonuç</th><th>Doğruladım</th></tr>
+    <tr><td><b>1. Besleme kısa devre kontrolü</b></td><td><code>D2 (+5 V)</code> ile <code>B14 (GND)</code> (Ω / 🔊)</td><td><b>Bip ÖTMEMELİ!</b> (Direnç &gt; 10 kΩ veya OL; 0–50 Ω ise +5 V ile GND kısa devredir!)</td><td class="c"><input type="checkbox" data-k="qc1"></td></tr>
+    <tr><td><b>2. Pin 2 – Pin 6 – C1+ birleşimi</b></td><td><code>H6 (Pin 2)</code> ↔ <code>K7 (Pin 6)</code> ↔ <code>F6 (C1+)</code></td><td><b>Bip ötmeli</b> (≈ 0–1 Ω, mavi sinyal köprüsü tam)</td><td class="c"><input type="checkbox" data-k="qc2"></td></tr>
+    <tr><td><b>3. +5 V ve Mor üst köprü (RESET)</b></td><td><code>D2 (+5 V)</code> ↔ <code>K5 (Pin 8)</code> ↔ <code>H8 (Pin 4)</code></td><td><b>Bip ötmeli</b> (≈ 0–1 Ω; Pin 4 ötmüyorsa <code>I2–H9</code> köprüsünü kontrol et)</td><td class="c"><input type="checkbox" data-k="qc3"></td></tr>
+    <tr><td><b>4. Toprak (GND) bütünlüğü</b></td><td><code>B14 (GND)</code> ↔ <code>H5 (Pin 1)</code> ↔ <code>F9 (C1−)</code> ↔ <code>I13 (LED K)</code></td><td><b>Bip ötmeli</b> (≈ 0–1 Ω; tüm toprak uçları birleşik)</td><td class="c"><input type="checkbox" data-k="qc4"></td></tr>
+    <tr><td><b>5. Komşu bacaklarda köprü taraması</b></td><td><code>1–2</code>, <code>2–3</code>, <code>3–4</code> ve <code>8–7</code>, <code>7–6</code>, <code>6–5</code> çiftleri</td><td><b>Hiçbir komşu çiftte bip ÖTMEMELİ!</b> (İstenmeyen lehim köprüsü yok)</td><td class="c"><input type="checkbox" data-k="qc5"></td></tr>
+    <tr><td><b>6. R1 ve R2 değer doğrulaması</b></td><td>Ω kademesi: <code>K5–K6</code> (R1) ve <code>K6–K7</code> (R2)</td><td><code>K5–K6 ≈ 10 kΩ</code> ve <code>K6–K7 ≈ 68 kΩ</code> okunmalı</td><td class="c"><input type="checkbox" data-k="qc6"></td></tr>
+  </table>
+  <div id="qcVerdict" class="verdict"></div>
+
+  <h3>B. Çalıştırma, 10 µF → 22 µF Tahmini ve Osiloskop Ölçümleri</h3>
+  <p>Tüm kontroller geçtiyse (soket varsa NE555’i çentiği yukarı bakacak şekilde takıp) <code>D2</code>’ye <b>+5 V</b>, <code>B14</code>’e <b>GND</b> verin. LED yaklaşık saniyede bir yanıp sönmelidir. Kronometreyle <b>10 tam yanıp-sönme süresini</b> ölçüp 10’a bölerek tek çevrim periyodunu kaydedin:</p>
+
+  <table>
+    <tr><th>Deney Adımı</th><th>Teorik Değer</th><th>Öğrenci Tahmini / Ölçümü</th><th>Değerlendirme</th></tr>
+    <tr><td><b>1. C1 = 10 µF</b> ile 1 çevrim periyodu <code>T<sub>10</sub></code> (s)</td><td>1,01 s</td><td>Ölçülen: <input type="number" step="0.01" placeholder="ör. 1.04" data-k="m_t10"> s</td><td><span class="calc" id="r_t10"></span></td></tr>
+    <tr><td><b>2. C1 = 22 µF takmadan önce tahminin</b> (s)</td><td><i>Önce tahmin et!</i></td><td>Tahmin: <input type="number" step="0.01" placeholder="ör. 2.2" data-k="m_est22"> s</td><td><span class="calc" id="r_est22"></span></td></tr>
+    <tr><td><b>3. C1 = 22 µF</b> takıldıktan sonra ölçülen <code>T<sub>22</sub></code> (s)</td><td>2,23 s</td><td>Ölçülen: <input type="number" step="0.01" placeholder="ör. 2.18" data-k="m_t22"> s</td><td><span class="calc" id="r_t22"></span></td></tr>
+    <tr><td><b>4. Multimetre / Osiloskop: Pin 3 HIGH gerilimi</b> (V)</td><td>3,4 – 3,8 V</td><td>Ölçülen: <input type="number" step="0.05" placeholder="ör. 3.6" data-k="m_v3"> V</td><td><span class="calc" id="r_v3"></span></td></tr>
+    <tr><td><b>5. Osiloskop CH2 (Pin 2/6):</b> C1 alt / üst eşikleri (V)</td><td>1,67 V / 3,33 V</td><td>Alt: <input type="number" step="0.05" style="width:74px" placeholder="1.67" data-k="m_vcmin"> Üst: <input type="number" step="0.05" style="width:74px" placeholder="3.33" data-k="m_vcmax"></td><td><span class="calc" id="r_vc"></span></td></tr>
+  </table>
+</section>
+
+<!-- 7. ARIZA BULMA TEKNİKLERİ VE TATBİKAT -->
+<section class="card" id="ariza">
+  <h2>7. Elektronik Arıza Bulma Uzmanı Rehberi ve Uygulamalı Tatbikat</h2>
+  <p>Enerji verdiğinde devre çalışmazsa rastgele lehim sökmek yerine profesyonel arıza bulma sırasını uygula. Lehimli bir NE555 devresinde arızayı <b>2 dakika içinde</b> nokta atışı bulduran 4 adımlı yöntem:</p>
+
+  <ol class="steps">
+    <li><b>Gücü Kes &amp; Büyüteçle Yön/Köprü Kontrolü Yap:</b> Arızaların %70’i burada bulunur. (a) NE555’in çentiği yukarı (satır 5) bakıyor mu? (b) C1’in eksi şeridi <code>F9</code> tarafında mı? (c) LED’in düz kenarı (katot) <code>I13</code> tarafında mı? (d) Lehim yüzünde komşu iki ped birleşmiş mi?</li>
+    <li><b>Beslemeyi Pedden Değil, Doğrudan Entegrenin Üst Bacağından Ölç!</b> Multimetreyi <code>V⎓</code> konumuna al. Siyah probu kablo ucuna değil <b>NE555 Pin 1’in üstteki metal omzuna</b>, kırmızı probu <b>Pin 8’in metal omzuna</b> değdir. Burada <b>5,0 V</b> okuyorsan hem kaynak hem de Pin 1 ve Pin 8 lehimleri kesin sağlamdır! Sonra kırmızı probu <b>Pin 4 (RESET)</b> bacağına değdir: burada da <b>5,0 V</b> görmelisin (0 V ise <code>I2–H9</code> mor köprüsü kopuktur ve entegre kilitli kalır).</li>
+    <li><b>Devreyi İkiye Böl — Pin 2/6 (<code>C1+</code>) Düğümünü Ölç:</b> Kırmızı probu Pin 2 veya C1+ ucuna değdir:
+      <ul>
+        <li>Gerilim <b>1,67 V ile 3,33 V arasında inip çıkıyorsa:</b> Osilatör kısmı (%100) çalışıyordur! Arıza yalnızca çıkış kolundadır (<code>Pin 3 → R3 → LED</code> ters veya kopuk).</li>
+        <li>Gerilim <b>0 V’ta çakılıysa:</b> C1 kısa devre, C1+ üstten besleme almıyor (R1 veya R2 soğuk lehim / kopuk) ya da Pin 7 sürekli toprağa çekili.</li>
+        <li>Gerilim <b>5,0 V’ta çakılıysa:</b> C1’in toprak ucu kopuk, Pin 2–6 bağlantısı kopuk ya da Pin 7 (<code>DISCH</code>) deşarj yapamıyor.</li>
+      </ul>
+    </li>
+    <li><b>Çıkış Yolunu Takip Et:</b> <code>Pin 3</code>’te 0 V ↔ 3,6 V değişimi var ama LED yanmıyorsa, sırayla <code>G11</code> (R3 girişi) → <code>G13</code> (R3 çıkışı) → <code>H13</code> (LED anodu) noktalarını ölç. Gerilimin kaybolduğu nokta soğuk lehimdir; <code>H13</code>’te 3,6 V var ama LED sönükse LED ters takılmıştır veya <code>I13–I14</code> toprak lehimi kopuktur!</li>
+  </ol>
+
+  <h3>Hızlı Belirti → Kök Neden Tablosu</h3>
+  <table>
+    <tr><th>Gözlenen Belirti</th><th>En Olası Kök Nedenler</th><th>Multimetreyle Kesin Kanıt</th></tr>
+    <tr><td><b>LED hiç yanmıyor</b>, entegre soğuk</td><td>1) LED ters lehimli<br>2) Pin 4 (RESET) boşta/0 V (<code>I2–H9</code> unutulmuş)<br>3) Pin 1 veya Pin 8 beslemesi kopuk</td><td>Pin 3’te pals varsa LED ters/R3 kopuk; Pin 4 &lt; 0,7 V ise RESET kopuk; Pin 8–1 arası 0 V ise besleme kopuk.</td></tr>
+    <tr><td><b>LED sürekli yanık</b>, hiç sönmüyor</td><td>1) Pin 2–6 birleşimi veya C1+ bağlantısı kopuk<br>2) R2 / Pin 7 deşarj yolu açık devre<br>3) C1 kısa devre (0 V &lt; 1,67 V olduğu için TRIG sürekli HIGH tutar!)</td><td>Pin 2 gerilimi sürekli &lt; 1,67 V ise C1 kısa devre veya R1/R2 kopuk; Pin 6 gerilimi 5 V olduğu halde düşmüyorsa Pin 6 lehimi soğuk.</td></tr>
+    <tr><td><b>LED sürekli yarı parlak / titrek</b> görünüyor</td><td>1) R2 yerine yanlış direnç (ör. 68 kΩ yerine 680 Ω)<br>2) C1 (10 µF) yerine C2/C3 (10 nF / 100 nF) takılmış!</td><td>Frekans 1 Hz yerine 100+ Hz olmuştur; göz yanıp sönmeyi seçemez. Multimetre Hz veya osiloskopla yüksek frekans görülür.</td></tr>
+    <tr><td><b>NE555 çok ısınıyor</b>, güç kaynağı akım sınırına giriyor</td><td>1) NE555 ters (çentik aşağı, 180°) lehimlenmiş!<br>2) +5 V ile GND arasında lehim köprüsü<br>3) Pin 3 çıkışı doğrudan GND/VCC’ye köprülenmiş</td><td><b>Hemen enerjiyi kes!</b> Çentik yönünü ve <code>D2–B14</code> arası direnci kontrol et.</td></tr>
+  </table>
+
+  <h3>Uygulamalı Arıza Teşhis Tatbikatı (5 Gerçek Atölye Vakası)</h3>
+  <p class="sub">Aşağıdaki 5 öğrenci plaketinde ölçülen multimetre değerlerine bakarak arızalı lehim/parçayı teşhis et. Aynı arızaları <a href="Deney_Simulatoru.html?deney=20" style="color:var(--accent);font-weight:600">Deney Simülatörü (Deney 20)</a> içinde bizzat multimetreyle ölçüp onarabilirsin!</p>
+
+  <div class="case-grid" id="caseGrid"></div>
+  <div id="caseScore" class="box info">Henüz vaka çözülmedi. Yukarıdaki 5 arıza vakasında ölçümleri inceleyip teşhisini seç.</div>
+</section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var KEY='ne555_foy_v1';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+/* ---- 1. Canlı Zamanlama & Osiloskop Çizimi ---- */
+function drawWave(){
+  var R1=10000;
+  var R2=parseFloat($('#r2Sel').value)*1000;
+  var C1=parseFloat($('#c1Sel').value)*1e-6;
+  var VCC=5.0, VTH=VCC*2/3, VTL=VCC/3, VOH=3.6, VOL=0.15;
+  var ln2=Math.LN2, ln3=Math.log(3);
+  var tFirstH=ln3*(R1+R2)*C1;
+  var tH=ln2*(R1+R2)*C1;
+  var tL=ln2*R2*C1;
+  var T=tH+tL, f=1/T, duty=(tH/T)*100, Tfirst=tFirstH+tL;
+
+  var fmtS=function(s){
+    if(s>=0.1)return s.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' s';
+    return (s*1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' ms';
+  };
+  var fmtF=function(hz){
+    if(hz>=100)return hz.toLocaleString('tr-TR',{maximumFractionDigits:0})+' Hz';
+    return hz.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' Hz';
+  };
+  $('#oPer').textContent=fmtS(T);
+  $('#oFreq').textContent=fmtF(f);
+  $('#oTh').textContent=fmtS(tH);
+  $('#oTl').textContent=fmtS(tL);
+  $('#oDuty').textContent='%'+duty.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  $('#oFirst').textContent=fmtS(Tfirst);
+
+  /* SVG çizimi: ilk çevrim (0V->3.33V->1.67V) + 2 kararlı çevrim */
+  var tMax=Tfirst+2*T;
+  var L=58,R=738,Top=22,Bot=246,W=R-L,H=Bot-Top;
+  var X=function(t){return L+W*(t/tMax)};
+  var Y=function(v){return Bot-H*(v/5.5)};
+
+  var s='<rect x="'+L+'" y="'+Top+'" width="'+W+'" height="'+H+'" fill="#071018" rx="6"/>';
+  for(var gv=0;gv<=5;gv++){
+    var gy=Y(gv);
+    s+='<line x1="'+L+'" y1="'+gy.toFixed(1)+'" x2="'+R+'" y2="'+gy.toFixed(1)+'" stroke="#1b2b3a" stroke-width="1"/>';
+    s+='<text x="'+(L-8)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#52606d">'+gv+' V</text>';
+  }
+  /* 1/3 ve 2/3 Vcc referans çizgileri */
+  s+='<line x1="'+L+'" y1="'+Y(VTH).toFixed(1)+'" x2="'+R+'" y2="'+Y(VTH).toFixed(1)+'" stroke="#f59f00" stroke-dasharray="4 4" opacity=".65"/>';
+  s+='<text x="'+(R-6)+'" y="'+(Y(VTH)-5).toFixed(1)+'" text-anchor="end" font-size="10.5" fill="#ffd43b">2/3 Vcc ≈ 3,33 V (THRESH)</text>';
+  s+='<line x1="'+L+'" y1="'+Y(VTL).toFixed(1)+'" x2="'+R+'" y2="'+Y(VTL).toFixed(1)+'" stroke="#51cf66" stroke-dasharray="4 4" opacity=".65"/>';
+  s+='<text x="'+(R-6)+'" y="'+(Y(VTL)+13).toFixed(1)+'" text-anchor="end" font-size="10.5" fill="#69db7c">1/3 Vcc ≈ 1,67 V (TRIG)</text>';
+
+  /* Dalga noktaları üretimi */
+  var N=360, dOut='', dCap='';
+  var tauC=(R1+R2)*C1, tauD=R2*C1;
+  for(var i=0;i<=N;i++){
+    var t=tMax*i/N, vc=0, vo=VOL;
+    if(t<=tFirstH){
+      vc=VCC*(1-Math.exp(-t/tauC)); vo=VOH;
+    }else if(t<=Tfirst){
+      vc=VTH*Math.exp(-(t-tFirstH)/tauD); vo=VOL;
+    }else{
+      var tr=(t-Tfirst)%T;
+      if(tr<=tH){vc=VCC-(VCC-VTL)*Math.exp(-tr/tauC); vo=VOH;}
+      else{vc=VTH*Math.exp(-(tr-tH)/tauD); vo=VOL;}
+    }
+    var xp=X(t).toFixed(1);
+    dCap+=(i?'L':'M')+xp+' '+Y(vc).toFixed(1);
+    dOut+=(i?'L':'M')+xp+' '+Y(vo).toFixed(1);
+  }
+  /* İlk çevrim sınırı */
+  s+='<line x1="'+X(Tfirst).toFixed(1)+'" y1="'+Top+'" x2="'+X(Tfirst).toFixed(1)+'" y2="'+Bot+'" stroke="#94a3b8" stroke-dasharray="3 3" opacity=".6"/>';
+  s+='<text x="'+((L+X(Tfirst))/2).toFixed(1)+'" y="'+(Top+15)+'" text-anchor="middle" font-size="10.5" fill="#cbd5e1">İlk çevrim ('+fmtS(Tfirst)+')</text>';
+  s+='<text x="'+((X(Tfirst)+R)/2).toFixed(1)+'" y="'+(Top+15)+'" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Kararlı çevrimler (T = '+fmtS(T)+')</text>';
+
+  s+='<path d="'+dOut+'" fill="none" stroke="#ffe14a" stroke-width="2.3"/>';
+  s+='<path d="'+dCap+'" fill="none" stroke="#35d6ff" stroke-width="2.4"/>';
+
+  /* Zaman ekseni etiketleri */
+  for(var k=0;k<=4;k++){
+    var tk=tMax*k/4, xk=X(tk);
+    s+='<text x="'+xk.toFixed(1)+'" y="'+(Bot+17)+'" text-anchor="middle" font-size="11" fill="#52606d">'+fmtS(tk)+'</text>';
+  }
+  s+='<rect x="'+(L+8)+'" y="'+(Bot-22)+'" width="12" height="3" fill="#ffe14a"/><text x="'+(L+25)+'" y="'+(Bot-17)+'" font-size="11" fill="#ffe14a" font-weight="600">CH1: Pin 3 Çıkış (≈3,6 V kare dalga)</text>';
+  s+='<rect x="'+(L+260)+'" y="'+(Bot-22)+'" width="12" height="3" fill="#35d6ff"/><text x="'+(L+277)+'" y="'+(Bot-17)+'" font-size="11" fill="#35d6ff" font-weight="600">CH2: Pin 2/6 Kondansatör (C1 şarj–boşalma)</text>';
+  $('#waveSvg').innerHTML=s;
+}
+$('#c1Sel').addEventListener('change',drawWave);
+$('#r2Sel').addEventListener('change',drawWave);
+drawWave();
+
+/* ---- 2. Plaket Hat Takip Rehberi ---- */
+var NETS={
+  all:'<b>Tüm Hatlar Özeti:</b> Üst görünüşte sütunlar soldan sağa <code>A → Q</code> iken, plaketi lehim için sağdan sola çevirdiğinde <code>Q → A</code> olur. Besleme <b>+5 V → D2</b>, <b>GND → B14</b> deliklerine verilir. Her delik bağımsız olduğu için parçalar yalnızca gösterilen renkli yollarla birleştirilir.',
+  vcc:'<b>Kırmızı (+5 V Hattı):</b> <code>D2 (+5 V girişi)</code> — <code>I2 (mor köprü üst ucu)</code> — <code>M2</code> — <code>O2 (C3 üst ucu)</code> — <code>P2 (R1 üst ucu)</code> yatay hattı; <code>M2 → M5 → K5 (NE555 Pin 8 VCC)</code> kolu; ve mor köprünün alt ucundan <code>H9 → H8 (NE555 Pin 4 RESET)</code> bağlantısı.',
+  gnd:'<b>Yeşil (GND Toprak Hattı):</b> <code>B14 (GND girişi)</code> — <code>F14 (← F9 C1−)</code> — <code>I14 (← I13 LED Katot)</code> — <code>J14 (← J12 C2)</code> — <code>Q14 → Q4 → O4 (C3 alt ucu)</code> alt ana hattı; ve <code>B14 → B3 → G3 → G5 → H5 (NE555 Pin 1 GND)</code> üst kolu.',
+  jmp:'<b>Mor (I2–H9 Üst Yüz Yalıtımlı Köprü):</b> Lehim yüzünde sinyal hatlarını kesmemek için <b>plaketin üst (parça) yüzünden</b> yalıtımlı bir telle <code>I2</code>’den (+5 V hattı) <code>H9</code>’a atlanır; lehim yüzünde <code>H9</code> ile <code>H8 (Pin 4 RESET)</code> birleştirilir. Bu köprü unutulursa Pin 4 boşta kalır!',
+  dis:'<b>Mavi — Pin 7 (DISCH) Düğümü:</b> <code>P6 (R1 10 kΩ alt ucu)</code> — <code>N6 (R2 68 kΩ üst ucu)</code> — <code>K6 (NE555 Pin 7)</code> düz yatay hattı. Multimetreyle <code>K5–K6</code> arası ≈10 kΩ, <code>K6–K7</code> arası ≈68 kΩ ölçülmelidir.',
+  tim:'<b>Mavi — Pin 2 &amp; Pin 6 Zamanlama Düğümü:</b> <code>N10 (R2 alt ucu)</code> → <code>L10</code> (buradan yukarı <code>L7 → K7 = Pin 6 THRESH</code>) → <code>I10 → I6 → H6 (Pin 2 TRIG) → F6 (C1 10 µF + ucu)</code>. Lehim dersinde en sık unutulan köprü <code>Pin 2 – Pin 6</code> birleşimidir!',
+  out:'<b>Mavi — Pin 3 LED Çıkış Hattı:</b> <code>H7 (Pin 3 OUT) → G7 → G11 (R3 470 Ω üst ucu)</code> ve R3’ün alt ucundan <code>G13 → H13 (LED Anot +)</code>. LED’in katodu <code>I13 → I14</code> üzerinden yeşil GND hattına iner.'
+};
+$('#netBtns').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-net]');if(!b)return;
+  $$('#netBtns button').forEach(function(x){x.classList.toggle('on',x===b)});
+  $('#netInfo').innerHTML=NETS[b.dataset.net];
+});
+$('#netInfo').innerHTML=NETS.all;
+
+/* ---- 3. Kayıt, Kalite Kontrol ve Ölçüm Hesapları ---- */
+var store={};
+try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){store={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function val(k){var v=parseFloat(store[k]);return isNaN(v)?null:v}
+function setc(id,txt,cls){var el=$(id);if(!el)return;el.textContent=txt;el.className='calc'+(cls?' '+cls:'')}
+
+function calcAll(){
+  var qks=['qc1','qc2','qc3','qc4','qc5','qc6'];
+  var qn=qks.filter(function(k){return !!store[k]}).length;
+  var qv=$('#qcVerdict');
+  if(qn===0){qv.textContent='';qv.className='verdict';}
+  else if(!store.qc1||!store.qc5){
+    qv.textContent='⚠ DUR! +5 V–GND kısa devre kontrolü (1) ve komşu bacak köprü taraması (5) doğrulanmadan enerji verme!';
+    qv.className='verdict bad';
+  }else if(qn<6){
+    qv.textContent='Kontrol sürüyor ('+qn+'/6 tamamlandı). Eksik bağlantıları multimetreyle doğrula.';
+    qv.className='verdict warn';
+  }else{
+    qv.textContent='✔ TÜM ÖN KONTROLLER TAMAM (6/6): Plakete güvenle 5 V DC enerji verebilirsin!';
+    qv.className='verdict ok';
+  }
+
+  var t10=val('m_t10');
+  if(t10===null)setc('#r_t10','');
+  else{
+    var err=((t10-1.012)/1.012)*100;
+    if(t10>=0.80&&t10<=1.25)setc('#r_t10','✔ Uygun (fark '+(err>=0?'+':'')+err.toFixed(0)+'%, ±%20 C1 toleransı içinde)','pass');
+    else setc('#r_t10','Beklenen 0,80–1,25 s dışında: R1, R2 ve C1 değerini kontrol et','fail');
+  }
+
+  var est22=val('m_est22');
+  if(est22===null)setc('#r_est22','');
+  else if(est22>=1.9&&est22<=2.5)setc('#r_est22','✔ Harika tahmin! Kapasite 2,2 kat artınca süre de ≈2,2 kat artar (≈2,23 s)','pass');
+  else setc('#r_est22','İpucu: T, C1 ile doğru orantılıdır (22 / 10 = 2,2 kat → ≈2,2 s)','mid');
+
+  var t22=val('m_t22');
+  if(t22===null)setc('#r_t22','');
+  else if(t22>=1.75&&t22<=2.70)setc('#r_t22','✔ Doğrulandı (teorik 2,23 s, ±%20 tolerans içinde)','pass');
+  else setc('#r_t22','Beklenen 1,75–2,70 s dışında','fail');
+
+  var v3=val('m_v3');
+  if(v3===null)setc('#r_v3','');
+  else if(v3>=3.2&&v3<=4.9)setc('#r_v3',v3<=4.0?'✔ Klasik bipolar NE555 Darlington çıkışı (≈3,5–3,7 V)':'✔ CMOS 555 çıkışı (≈4,8 V)','pass');
+  else setc('#r_v3','Beklenen 3,3–4,8 V aralığı dışında','mid');
+
+  var vmin=val('m_vcmin'),vmax=val('m_vcmax');
+  if(vmin===null||vmax===null)setc('#r_vc','');
+  else if(vmin>=1.45&&vmin<=1.9&&vmax>=3.1&&vmax<=3.6)setc('#r_vc','✔ 1/3 Vcc (1,67 V) ve 2/3 Vcc (3,33 V) eşikleri doğrulandı!','pass');
+  else setc('#r_vc','5 V beslemede 1,67 V ile 3,33 V arası beklenir','mid');
+}
+
+$$('input[data-k]').forEach(function(inp){
+  var k=inp.dataset.k;
+  if(inp.type==='checkbox'){
+    inp.checked=!!store[k];
+    inp.addEventListener('change',function(){store[k]=inp.checked;save();calcAll()});
+  }else{
+    if(store[k]!==undefined)inp.value=store[k];
+    inp.addEventListener('input',function(){store[k]=inp.value;save();calcAll()});
+  }
+});
+calcAll();
+
+/* ---- 4. Etkileşimli 5 Arıza Bulma Tatbikatı ---- */
+var CASES=[
+  {
+    title:'Vaka 1: Enerji verildi, LED hiç yanmıyor (entegre ısınmıyor)',
+    sym:'Güç kaynağı 5,0 V veriyor, çekilen akım yalnızca ≈3 mA. LED tamamen sönük.',
+    meas:['Pin 8 = 5,00 V','Pin 1 = 0,00 V','Pin 4 (H8) = 0,12 V','Pin 2/6 = 4,98 V (sabit)','Pin 3 = 0,15 V (sabit)'],
+    opts:[
+      'LED ters lehimlenmiş (Anot ve Katot yer değiştirmiş)',
+      'Üst yüzdeki mor I2–H9 köprüsü (veya H8–H9 lehimi) kopuk; Pin 4 RESET boşta/düşük kalmış',
+      'R3 (470 Ω) direnci yanmış veya açık devre',
+      'C1 (10 µF) kondansatörü yerine 22 µF takılmış'
+    ],
+    ans:1,
+    exp:'Pin 4 (~RESET) aktif-düşük sıfırlama ucudur ve 0,12 V (< 0,7 V) ölçülmüş! I2–H9 üst köprüsü unutulduğu veya soğuk lehim olduğu için NE555 sürekli RESET durumunda kilitli kalmış, Pin 3 çıkışı 0,15 V’ta tutuluyor.'
+  },
+  {
+    title:'Vaka 2: Osilatör çalışıyor görünüyor ama LED yine hiç yanmıyor',
+    sym:'Plakette her şey temiz görünüyor ama LED karanlık.',
+    meas:['Pin 8 = 5,00 V','Pin 4 = 5,00 V','Pin 2/6 = 1,67 V ↔ 3,33 V oynuyor!','Pin 3 = 0,15 V ↔ 3,62 V oynuyor!','H13 (LED A) = 0,15 V ↔ 3,62 V','I13 (LED K) = 0,00 V'],
+    opts:[
+      'Pin 2 ile Pin 6 arasındaki tel köprü unutulmuş',
+      'R2 (68 kΩ) direnci soğuk lehim olmuş',
+      'LED ters lehimlenmiş (katot H13’e, anot I13’e takılmış) veya LED arızalı',
+      'C3 (100 nF) dekuplaj kondansatörü eksik'
+    ],
+    ans:2,
+    exp:'Pin 2/6’da 1,67–3,33 V salınımı ve Pin 3’te 3,62 V kare dalga var: yani NE555 ve R1–R2–C1 zamanlama devresi %100 sağlam! Üstelik H13 (LED A) pedinde 3,62 V ve I13’te 0 V olmasına rağmen akım geçmiyorsa (R3 üzerinde gerilim düşümü yoksa) LED ters lehimlenmiştir!'
+  },
+  {
+    title:'Vaka 3: LED sürekli yanık kalıyor, hiç sönmüyor',
+    sym:'5 V verildiği anda LED parlak biçimde yanıyor ve dakikalar geçse de hiç sönmüyor.',
+    meas:['Pin 8 = 5,00 V','Pin 4 = 5,00 V','F6 (C1+) = 3,85 V → 4,95 V’a çıktı','H6 (Pin 2) = 4,95 V','K7 (Pin 6 THRESH) = 0,00 V (boşta)','Pin 3 = 3,60 V (sabit HIGH)'],
+    opts:[
+      'L10–L7–K7 lehim yolu kopuk: Pin 6 (THRESH) C1+ düğümüne bağlanmamış!',
+      'R3 direnci 470 Ω yerine 10 kΩ takılmış',
+      'Pin 1 (GND) bağlantısı kopuk',
+      'Güç kaynağı 5 V yerine 9 V veriyor'
+    ],
+    ans:0,
+    exp:'C1 kondansatörü 3,33 V eşiğini çoktan geçip 4,95 V’a dolmuş ama Pin 6 (K7) üzerinde 0 V okunuyor! Pin 2–Pin 6 birleşimindeki K7 kolu lehimlenmediği için NE555 kondansatörün 3,33 V’u aştığını hiç öğrenemiyor ve çıkışı sonsuza dek HIGH (yanık) bırakıyor.'
+  },
+  {
+    title:'Vaka 4: LED yanıp sönmüyor, sürekli orta parlaklıkta sabit yanıyor gibi görünüyor',
+    sym:'Gözle bakınca LED hiç sönmüyor, hafif kısık ama kesintisiz yanıyor.',
+    meas:['Pin 8 = 5,00 V','Multimetre V⎓ (Pin 3) = 1,92 V ortalama','Multimetre Hz (Pin 3) = 86,5 Hz!','Osiloskop: 11,5 ms periyotlu temiz kare dalga'],
+    opts:[
+      'NE555 ters takılmış',
+      'R2 için 68 kΩ (Mavi–Gri–Turuncu) yerine 680 Ω (Mavi–Gri–Kahve) takılmış veya C1 yanlışlıkla 100 nF takılmış',
+      'LED’in katodu toprağa değmiyor',
+      'Pin 5 (CTRL) kısa devre olmuş'
+    ],
+    ans:1,
+    exp:'Devre aslında yanıp sönüyor ama saniyede 1 kez değil, saniyede ~87 kez (86,5 Hz)! İnsan gözü ~25–30 Hz üzerindeki yanıp sönmeyi sabit ışık olarak algılar. Öğrenci renk halkalarını karıştırıp 68 kΩ yerine 680 Ω (ya da 10 µF yerine 100 nF) takmıştır.'
+  },
+  {
+    title:'Vaka 5: Enerji verilir verilmez güç kaynağı CC (akım sınırı) uyarısı verdi!',
+    sym:'5 V kaynağın gerilimi 1,1 V’a çöktü, akım sınırı lambası yandı, entegre hızla ısınıyor.',
+    meas:['Enerji hemen kesildi!','D2 (+5 V) – B14 (GND) direnç ölçümü = 1,4 Ω (süreklilik bip ötüyor!)','K5 (Pin 8) – K6 (Pin 7) = 10 kΩ','Üstten bakış: NE555 çentiği aşağı (satır 8’e) bakıyor veya M5–G5 arası lehim taşmış'],
+    opts:[
+      'C2 (10 nF) unutulmuş',
+      'C1 kondansatörü 22 µF seçilmiş',
+      '+5 V ile GND arasında lehim köprüsü var ve/veya NE555 180° ters (çentik aşağı) lehimlenmiş!',
+      'R1 direnci 10 kΩ yerine 22 kΩ takılmış'
+    ],
+    ans:2,
+    exp:'D2 ile B14 arasında 1,4 Ω okunması doğrudan besleme kısa devresidir; ayrıca NE555 180° ters takıldığında iç diyotlar üzerinden aşırı akım çekip entegreyi yakar. İşte bu yüzden Bölüm 6A’daki enerji öncesi süreklilik testi hayat kurtarır!'
+  }
+];
+
+function renderCases(){
+  var cg=$('#caseGrid');
+  cg.innerHTML=CASES.map(function(c,idx){
+    var chosen=store['case_'+idx];
+    return '<div class="fcase" data-ci="'+idx+'">'+
+      '<h4>'+c.title+'</h4>'+
+      '<p style="margin:4px 0;font-size:.9rem">'+c.sym+'</p>'+
+      '<div class="fmeas">'+c.meas.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+      '<div class="fopts">'+c.opts.map(function(o,oi){
+        var cls='';
+        if(chosen!==undefined){
+          if(oi===c.ans)cls='right';
+          else if(oi===chosen)cls='wrong';
+        }
+        return '<button type="button" class="'+cls+'" data-oi="'+oi+'">'+o+'</button>';
+      }).join('')+'</div>'+
+      (chosen!==undefined?'<div class="box '+(chosen===c.ans?'ok':'warn')+'" style="margin-top:8px"><b>'+(chosen===c.ans?'✔ Doğru Teşhis! ':'✖ Tekrar İncele: ')+'</b>'+c.exp+'</div>':'')+
+    '</div>';
+  }).join('');
+
+  var solved=0,correct=0;
+  CASES.forEach(function(c,idx){if(store['case_'+idx]!==undefined){solved++;if(store['case_'+idx]===c.ans)correct++;}});
+  var sc=$('#caseScore');
+  if(solved===0){sc.className='box info';sc.textContent='Henüz vaka çözülmedi. Yukarıdaki 5 arıza vakasında ölçümleri inceleyip teşhisini seç.';}
+  else if(correct===CASES.length){sc.className='box ok';sc.innerHTML='<b>🏆 Uzman Seviye ('+correct+'/'+CASES.length+'):</b> Tüm lehim ve montaj arızalarını multimetre verilerinden doğru teşhis ettin! Şimdi simülatörde canlı arıza onarımını deneyebilirsin.';}
+  else{sc.className='box info';sc.innerHTML='<b>İlerleme:</b> '+solved+'/'+CASES.length+' vaka incelendi · <b>'+correct+' doğru teşhis</b>.';}
+}
+
+$('#caseGrid').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-oi]');if(!b)return;
+  var ci=+b.closest('[data-ci]').dataset.ci, oi=+b.dataset.oi;
+  store['case_'+ci]=oi;save();renderCases();
+});
+renderCases();
+
+$('#btnPrint').addEventListener('click',function(){window.print()});
+$('#btnClear').addEventListener('click',function(){
+  if(!confirm('Girdiğin tüm ölçüm, kontrol işareti ve teşhis yanıtları silinsin mi?'))return;
+  store={};save();
+  $$('input[data-k]').forEach(function(i){if(i.type==='checkbox')i.checked=false;else i.value='';});
+  calcAll();renderCases();
+});
+})();
+</script>
+</body>
+</html>

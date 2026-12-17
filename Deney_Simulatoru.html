@@ -2485,9 +2485,9 @@ const fmtSI=(x,u,d=3)=>{const a=Math.abs(x);let sc=1,p='';if(a>=1e6){sc=1e6;p='M
 
 /* ---------- Eleman tipleri ---------- */
 const BAND=['#111','#7b3f00','#d62828','#f77f00','#f2d51b','#2a9d3a','#1d4ed8','#7b2cbf','#8d8d8d','#f5f5f5'];
-const RVALS=[10,22,47,100,220,330,470,680,1000,2200,4700,10000,22000,47000,100000,220000,470000,1000000];
+const RVALS=[10,22,47,100,220,330,470,680,1000,2200,4700,10000,22000,47000,68000,100000,220000,470000,1000000];
 const CVALS_C=[1e-9,10e-9,47e-9,100e-9,470e-9,1e-6];
-const CVALS_E=[1e-6,10e-6,47e-6,100e-6,470e-6,1000e-6];
+const CVALS_E=[1e-6,10e-6,22e-6,47e-6,100e-6,470e-6,1000e-6];
 const LVALS=[100e-6,470e-6,1e-3,4.7e-3,10e-3];
 const LEDCOL={red:['#ff2a2a','Kırmızı'],yellow:['#ffd400','Sarı'],green:['#2bdc4a','Yeşil'],blue:['#3a7bff','Mavi'],white:['#f4f8ff','Beyaz']};
 function bands(R){let e=Math.floor(Math.log10(R))-1,v=Math.round(R/Math.pow(10,e));if(v>=100){v=10;e++;}const d1=Math.floor(v/10)%10,d2=v%10;const mul=e>=0?BAND[e]:(e===-1?'#c9a227':'#b8b8b8');return [BAND[d1],BAND[d2],mul,'#c9a227'];}
@@ -2896,7 +2896,7 @@ function build(){
     else if(m!=='OFF'&&m!=='HFE'&&m!=='NCV'){els.push(Solver.R(r,b,10e6));M.kind='volt';}
     MODEL.meter=M;
   }
-  if(has555)fmax=Math.max(fmax,500);
+  if(has555)fmax=Math.max(fmax,160);
   const dt=fmax>0?Math.min(1e-4,Math.max(1e-7,1/(fmax*200))):1e-4;
   sim.setup(N,els,dt);
   NETNODE.forEach((idx,net)=>{if(prevV.has(net))sim.x[idx]=prevV.get(net);});
@@ -2906,7 +2906,7 @@ function build(){
 /* ---------- Kayıt halkaları ---------- */
 const RCAP=1<<18,RM=RCAP-1;
 const RING={t:new Float64Array(RCAP),a:new Float32Array(RCAP),b:new Float32Array(RCAP),head:0,n:0,ver:0};
-const MCAP=1<<16,MMSK=MCAP-1;
+const MCAP=1<<18,MMSK=MCAP-1;
 const MRING={t:new Float64Array(MCAP),v:new Float32Array(MCAP),i:new Float32Array(MCAP),head:0,n:0};
 function record(){
   const x=sim.x,t=sim.t,noise=()=>(Math.random()-.5)*0.002;
@@ -2958,12 +2958,17 @@ const scopeHost={
   mean(ch){if(meanCache[ch].ver===RING.ver)return meanCache[ch].v;let s=0,c=0;const tEnd=scopeHost.now(),k0=rFind(tEnd-0.1);for(let k=k0;k<RING.n;k++){s+=rVal(ch,k);c++;}meanCache[ch]={ver:RING.ver,v:c?s/c:0};return meanCache[ch].v;},
   findCross(ch,L,rise,tMin,tMax){let k=rFind(tMax);const k0=rFind(tMin);for(;k>k0;k--){const a=rVal(ch,k-1),b=rVal(ch,k);if(rise?(a<L&&b>=L):(a>L&&b<=L)){const t0=rTime(k-1),t1=rTime(k);return t0+(t1-t0)*(L-a)/(b-a);}}return null;},
   stats(ch){
-    if(RING.n<10)return null;const tEnd=scopeHost.now(),k0=rFind(tEnd-0.1);let mx=-1e9,mn=1e9,s=0,c=0;
-    for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(v>mx)mx=v;if(v<mn)mn=v;s+=v;c++;}
-    const mid=(mx+mn)/2,hys=(mx-mn)*0.1;let st=0,first=null,last=null,cnt=0;
-    if(mx-mn>0.004)for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(st<=0&&v>mid+hys){if(st<0){const t=rTime(k);if(first===null)first=t;last=t;cnt++;}st=1;}else if(st>=0&&v<mid-hys){st=-1;}}
-    const freq=cnt>=2&&last>first?(cnt-1)/(last-first):null;
-    return {vmax:mx,vmin:mn,mean:s/c,freq,wave:null,duty:50};
+    if(RING.n<10)return null;const tEnd=scopeHost.now();
+    const scan=win=>{
+      const k0=rFind(tEnd-win);let mx=-1e9,mn=1e9,s=0,c=0;
+      for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(v>mx)mx=v;if(v<mn)mn=v;s+=v;c++;}
+      const mid=(mx+mn)/2,hys=(mx-mn)*0.1;let st=0,first=null,last=null,cnt=0;
+      if(mx-mn>0.004)for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(st<=0&&v>mid+hys){if(st<0){const t=rTime(k);if(first===null)first=t;last=t;cnt++;}st=1;}else if(st>=0&&v<mid-hys){st=-1;}}
+      const freq=cnt>=2&&last>first?(cnt-1)/(last-first):null;
+      return {vmax:mx,vmin:mn,mean:c?s/c:0,freq,wave:null,duty:50};
+    };
+    const r=scan(0.1);
+    return (r.freq!==null||tEnd-scopeHost.tStart()<=0.12)?r:scan(8.0);
   }
 };
 const meanCache=[{ver:-1,v:0},{ver:-1,v:0}];
@@ -2971,8 +2976,9 @@ const meanCache=[{ver:-1,v:0},{ver:-1,v:0}];
 /* ---------- Multimetre okuması ---------- */
 function rng(v,ranges){const a=Math.abs(v);for(const [max,dec,sc,u] of ranges){if(a<max)return {num:(v/sc).toFixed(dec),unit:u};}const r=ranges[ranges.length-1];return {num:'OL',unit:r[3]};}
 function meterStats(){
-  if(MRING.n<4)return null;const tEnd=MRING.t[(MRING.head-1)&MMSK];let sv=0,si=0,c=0,sv2=0,si2=0;const vs=[],ts=[];
-  for(let k=1;k<=MRING.n;k++){const j=(MRING.head-k)&MMSK;const t=MRING.t[j];if(tEnd-t>0.2)break;const v=MRING.v[j],i=MRING.i[j];sv+=v;si+=i;sv2+=v*v;si2+=i*i;c++;if(c%2===0){vs.push(v);ts.push(t);}}
+  if(MRING.n<4)return null;const tEnd=MRING.t[(MRING.head-1)&MMSK],win=MM.mtype()==='HZ'?5.0:0.2,step=win>1?8:2;
+  let sv=0,si=0,c=0,sv2=0,si2=0;const vs=[],ts=[];
+  for(let k=1;k<=MRING.n;k++){const j=(MRING.head-k)&MMSK;const t=MRING.t[j];if(tEnd-t>win)break;const v=MRING.v[j],i=MRING.i[j];sv+=v;si+=i;sv2+=v*v;si2+=i*i;c++;if(c%step===0){vs.push(v);ts.push(t);}}
   const vm=sv/c,im=si/c;const vac=Math.sqrt(Math.max(0,sv2/c-vm*vm)),iac=Math.sqrt(Math.max(0,si2/c-im*im));
   let mx=-1e9,mn=1e9;vs.forEach(v=>{if(v>mx)mx=v;if(v<mn)mn=v;});
   let freq=null;if(mx-mn>0.05){const mid=(mx+mn)/2,h=(mx-mn)*0.1;let st=0,cnt=0,f=null,l=null;for(let k=vs.length-1;k>=0;k--){const v=vs[k];if(st<=0&&v>mid+h){if(st<0){if(f===null)f=ts[k];l=ts[k];cnt++;}st=1;}else if(st>=0&&v<mid-h)st=-1;}if(cnt>=2&&l>f)freq=(cnt-1)/(l-f);}
@@ -3012,7 +3018,7 @@ function meterReading(){
     case 'I_MA':{if(!MM.S.fuseMA){R.num='0.00';R.unit='mA';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[0.04,2,1e-3,'mA'],[0.4,1,1e-3,'mA']]));break;}
     case 'I_A':{if(MM.S.jack!=='10A'||!MM.S.fuseA){R.num='0.00';R.unit='A';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[10,2,1,'A'],[20,1,1,'A']]));break;}
   }
-  R.val=m==='VDC'?st.vm:m==='VAC'?st.vac:(m==='I_MA'||m==='I_UA'||m==='I_A')?(acSel?st.iac:st.im):null;
+  R.val=m==='VDC'?st.vm:m==='VAC'?st.vac:m==='HZ'?(st.freq||null):(m==='I_MA'||m==='I_UA'||m==='I_A')?(acSel?st.iac:st.im):null;
   return R;
 }
 let lastMeter=null;
@@ -3850,6 +3856,27 @@ const SCHEM_BRIDGE=SCH.svg(440,250,
   SCH.t(392,141,'R<tspan class="ss">L</tspan>')+SCH.t(392,157,'1 kΩ','start','sv')+
   SCH.t(312,222,'– rayı = osiloskop toprağı','start','sv')+
   SCH.t(220,244,'A artı: D1 ve D4 iletir · CT artı: D2 ve D3 iletir','middle','sv'));
+const SCHEM_555=SCH.svg(450,255,
+  SCH.w(36,26,416,26)+SCH.w(36,216,416,216)+SCH.gnd(220,216)+
+  '<rect x="162" y="76" width="116" height="106" rx="6" class="sc" style="fill:#eef6fc"/>'+
+  SCH.t(220,134,'NE555','middle','sp')+
+  SCH.w(192,26,192,76)+SCH.w(248,26,248,76)+SCH.w(220,182,220,216)+
+  SCH.dot(192,26)+SCH.dot(248,26)+SCH.dot(220,216)+
+  SCH.t(192,90,'4 RST','middle','sv')+SCH.t(248,90,'8 VCC','middle','sv')+SCH.t(220,176,'1 GND','middle','sv')+
+  SCH.w(88,26,88,42)+SCH.rV(88,62)+SCH.w(88,82,88,104)+SCH.rV(88,124)+SCH.w(88,144,88,176)+
+  '<path d="M77 176H99M77 183H99" class="sw"/>'+SCH.w(88,183,88,216)+
+  SCH.w(88,93,162,93)+SCH.w(88,154,142,154)+SCH.w(162,140,142,140,142,166,162,166)+
+  SCH.dot(88,26)+SCH.dot(88,93)+SCH.dot(88,154)+SCH.dot(142,154)+SCH.dot(88,216)+
+  SCH.t(99,60,'R1 10k')+SCH.t(99,122,'R2 68k')+SCH.t(73,173,'+','end')+SCH.t(103,184,'C1 10µF')+
+  SCH.t(168,97,'7 DIS','start','sv')+SCH.t(168,144,'2 TRG','start','sv')+SCH.t(168,170,'6 THR','start','sv')+
+  SCH.w(278,166,302,166,302,188)+'<path d="M292 188H312M292 194H312" class="sw"/>'+SCH.w(302,194,302,216)+SCH.dot(302,216)+
+  SCH.t(272,170,'5','end','sv')+SCH.t(306,208,'10nF','start','sv')+
+  SCH.w(278,108,354,108,354,114)+SCH.rV(354,134)+SCH.w(354,154,354,160)+SCH.ledV(354,180)+SCH.w(354,200,354,216)+SCH.dot(354,216)+
+  SCH.t(272,112,'3 OUT','end','sv')+SCH.t(342,136,'470Ω','end')+SCH.t(376,184,'LED')+
+  SCH.w(406,26,406,112)+'<path d="M396 112H416M396 118H416" class="sw"/>'+SCH.w(406,118,406,216)+SCH.dot(406,26)+SCH.dot(406,216)+
+  SCH.t(393,118,'100nF','end','sv')+
+  SCH.t(36,18,'+5 V','start','sp')+SCH.t(36,232,'GND','start','sp')+
+  SCH.t(225,248,'T ≈ 0.693 · (R1 + 2·R2) · C1 ≈ 1.01 s (≈ 0.99 Hz)','middle','sv'));
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -4105,8 +4132,85 @@ const EXPS=[
    {t:'Sağdaki Datasheet kartında 74LS48 sekmesini seçip imleci a–g çıkış bacaklarının üzerine getir; canlı gerilimleri ve doğruluk tablosunu incele.',act(){SEL=X.d48;ICSEL=X.d48.id;renderICCard();renderProps();},check:()=>(activeICTarget()||{}).type==='ic7448'},
    {t:'Lamba Testi (~LT): 74LS48in Pin 3 (~LT, 24. sütun alt) ucunu GNDye bağla. Aktif-düşük ~LT=0 olduğu için sayıcıdan bağımsız olarak tüm 7 segment (8 rakamı) yanar.',act(){if(!X.lt)X.lt=wire('j24','BN24','#111');needBuild=true;VER++;},check:()=>{const segs=(X.seg&&X.seg.st&&X.seg.st.segs)||{};return 'abcdefg'.split('').every(k=>segs[k]&&(segs[k].ia||0)>0.002);}},
    {t:'Lamba testi kablosunu sök (kabloyu seçip Del tuşuna bas): gösterge yeniden 0–9 sayımına döner.',act(){if(X.lt){delEl(X.lt);X.lt=null;}needBuild=true;VER++;},check:()=>!X.lt}
+  ]},
+ {tab:'20 NE555 Lehim & Arıza',cat:'dig',y16:false,schem:SCHEM_555,
+  title:'NE555 ile ≈1 Hz Yanıp Sönen LED · Lehim Kontrolü ve Arıza Bulma',
+  intro:'Delikli plakette ilk lehim dersi için kurulan klasik 5 V NE555 kararsız (astable) osilatör devresi (<a href="NE555_Lehimleme_Deney_Foyu.html" target="_blank"><b>NE555_Lehimleme_Deney_Foyu.html</b></a> ile birebir eşleşir). <b>C1 = 10 µF</b> kondansatörü <b>R1 + R2 = 78 kΩ</b> üzerinden 3.33 V (2/3 V<sub>CC</sub>) eşiğine kadar şarj olur (LED yanık ≈ 0.54 s), Pin 7 üzerinden <b>R2 = 68 kΩ</b> ile 1.67 V (1/3 V<sub>CC</sub>) eşiğine kadar boşalır (LED sönük ≈ 0.47 s); toplam çevrim <b>≈ 1.01 saniyedir</b>. Klasik bipolar NE555\'te Darlington çıkış katı nedeniyle Pin 3 HIGH gerilimi 5 V beslemede ≈ 3.6 V ölçülür. Bu deneyde önce <b>enerji vermeden</b> multimetreyle lehim süreklilik/kısa devre kontrollerini yapacak, ardından 1 Hz çalışmayı, osiloskop eğrilerini, <b>22 µF</b> değişimini ve <b>3 gerçek atölye arızasını</b> bizzat bulup onaracaksın.',
+  setup(){
+    build555Circuit(false);
+  },
+  steps:[
+   {t:'<b>Föy §6A · Besleme öncesi lehim kontrolü 1 (Pin 2–6 köprüsü).</b> Dikkat: 5 V DC kaynağın kırmızı (+) ucu henüz takılı değil! Lehimden sonra enerji vermeden önce multimetreyi <b>Süreklilik (🔊)</b> konumuna al (kadran <code>Ω</code> → mavi <code>SELECT</code> tuşuyla 🔊). Kırmızı probu <b>Pin 2</b> (21. sütun alt, ör. <code>i21</code>), siyah probu <b>Pin 6</b> (22. sütun üst, ör. <code>d22</code>) deliğine tak: <b>bip sesi ve &lt; 2 Ω</b> ile zamanlama köprüsünün birleştiğini doğrula.',
+    act(){build555Circuit(false);MM.setDial(4);MM.S.sel=1;MM.S.jack='vo';clip('mmR','i21');clip('mmB','d22');preRun555(0.25);},
+    check:()=>{const a=netOf(CLIPS.mmR.h),b=netOf(CLIPS.mmB.h),S=new Set(['B20','T21','T16']);return X.dcs&&!X.dcs.pins[0].h&&MM.mtype()==='CONT'&&a&&b&&a!==b&&S.has(a)&&S.has(b)&&lastMeter&&lastMeter.beep;}},
+   {t:'<b>Föy §6A · Besleme öncesi lehim kontrolü 2 (+5 V – GND kısa devre testi).</b> Multimetre hâlâ <b>Süreklilik (🔊)</b> konumundayken kırmızı probu üst <b>+ rayına</b> (<code>TP15</code>), siyah probu üst <b>– rayına</b> (<code>TN15</code>) değdir. Komşu pedler arasında istenmeyen lehim köprüsü olmadığı için <b>bip ÖTMEMELİDİR</b>.',
+    act(){if(X.dcs)X.dcs.pins[0].h=null;MM.setDial(4);MM.S.sel=1;clip('mmR','TP15');clip('mmB','TN15');preRun555(0.25);},
+    check:()=>{const a=netOf(CLIPS.mmR.h),b=netOf(CLIPS.mmB.h),P=x=>x==='RT+'||x==='RB+',G=x=>x==='RT-'||x==='RB-';return X.dcs&&!X.dcs.pins[0].h&&(MM.mtype()==='CONT'||MM.mtype()==='R')&&((P(a)&&G(b))||(P(b)&&G(a)))&&lastMeter&&!lastMeter.beep;}},
+   {t:'<b>Enerji ver ve ≈1 Hz yanıp sönmeyi gözle.</b> Ön kontroller geçti! Multimetre problarını park et (veya <code>V⎓</code> konumuna al) ve 5 V DC güç kaynağının boşta duran kırmızı (+) fişini üst <b>+ rayına</b> (<code>TP3</code>) tak. LED yaklaşık <b>saniyede bir</b> yanıp sönmeye başlar; sağdaki <b>NE555 Datasheet</b> kartından bacak gerilimlerinin canlı değişimini izle.',
+    act(){build555Circuit(true);clip('mmR');clip('mmB');MM.setDial(2);preRun555(1.6);X.seenHi=true;X.seenLo=true;},
+    check:()=>{const ia=(X.led&&X.led.st.ia)||0;if(ia>0.002)X.seenHi=true;if(X.ic&&X.ic.st.powered&&ia<0.0003)X.seenLo=true;return !!(X.ic&&X.ic.st.powered&&X.seenHi&&X.seenLo);}},
+   {t:'<b>Multimetreyle Pin 3 çıkış frekansını ölç.</b> Multimetreyi <b>Hz</b> kademesine al; kırmızı probu <b>Pin 3 (OUT)</b> ucuna (<code>i22</code>), siyah probu <b>GND</b> rayına (<code>BN22</code>) bağla. Teorik değer <code>f = 1.44 / ((10k + 2·68k)·10µF) ≈ 0.99 Hz</code> okunur.',
+    act(){if(!X.dcs||!X.dcs.pins[0].h)build555Circuit(true);MM.setDial(6);MM.S.sel=0;clip('mmR','i22');clip('mmB','BN22');preRun555(5.2);},
+    check:()=>MM.mtype()==='HZ'&&inR(mval(),0.80,1.20)},
+   {t:'<b>Föy §2 · Osiloskopta kare dalga ve C1 şarj–boşalma eğrisi.</b> Osiloskop <b>CH1</b> ucunu <b>Pin 3</b> çıkışına (<code>h22</code>), <b>CH2</b> ucunu <b>C1+ / Pin 2–6</b> zamanlama düğümüne (<code>a17</code>), toprak klipslerini – rayına (<code>BN18</code>, <code>TN16</code>) tak; CH2\'yi aç ve zaman tabanını <code>200 ms/div</code> yap. Aynı ekranda CH1\'de <b>≈ 3.6 V kare dalgayı</b> (bipolar Darlington düşümü), CH2\'de <b>1.67 V ile 3.33 V</b> arasında gidip gelen kondansatör eğrisini gözle!',
+    act(){build555Circuit(true);setup555Scope(0.2);preRun555(3.2);},
+    check:()=>Scope.S.ch[0].on&&Scope.S.ch[1].on&&inR(sM(0,'period'),0.85,1.20)&&inR(sM(1,'vmin'),1.45,1.90)&&inR(sM(1,'vmax'),3.10,3.55)},
+   {t:'<b>Föy §6B · Tahmin ve deney: 10 µF yerine 22 µF tak!</b> Önce tahmin et: <code>C1</code> kondansatörünü 10 µF yerine <b>22 µF</b> yaparsan bir yanıp-sönme çevrimi kaç saniye sürer? Şimdi <code>C1</code> kondansatörüne (17–18 üst) tıklayıp değerini <b>22 μF</b> seç (osiloskop zaman tabanını <code>500 ms/div</code> yap). Çevrim yaklaşık <b>2.23 saniyeye</b> (<code>≈ 0.45 Hz</code>) çıkar!',
+    act(){if(!X.c1||!X.dcs||!X.dcs.pins[0].h)build555Circuit(true);X.c1.props.C=22e-6;setup555Scope(0.5);preRun555(6.6);},
+    check:()=>X.c1&&X.c1.props.C>=20e-6&&inR(sM(0,'period'),1.90,2.60)},
+   {t:'<b>Föy §7 · Arıza Bulma Tatbikatı 1 (Teşhis: LED hiç yanmıyor).</b> "▶ Göster"e basarak 1. atölye lehim arızasını yükle: mor <b>Pin 4 (~RESET)</b> köprüsü kopmuş ve Pin 4 lehim yüzünde GND hattına değmiş! Multimetre <code>V⎓</code> ile Pin 4 (<code>i23</code>) gerilimini ölçtüğünde +5 V yerine <b>0 V (&lt; 0.7 V)</b> görürsün; aktif-düşük RESET ucu entegreyi kilitleyip LED\'i karanlıkta bırakır.',
+    act(){build555Circuit(true);if(X.wRst){delEl(X.wRst);X.wRst=null;}X.wFault1=wire('h23','BN23','#64748b');MM.setDial(2);clip('mmR','i23');clip('mmB','BN22');preRun555(0.5);X.f1Loaded=true;},
+    check:()=>X.f1Loaded&&MM.mtype()==='VDC'&&inR(mval(),-0.1,0.7)},
+   {t:'<b>Arıza 1 Onarımı.</b> Pin 4\'teki hatalı lehim köprüsünü (<code>h23–BN23</code> gri kablo) seçip <code>Del</code> ile sil ve <b>Pin 4</b> (<code>j23</code>) ile <b>+5 V rayı</b> (<code>BP23</code>) arasına mor üst köprüyü bağla. Pin 4 yeniden <b>5.0 V</b> olduğu anda kilit kalkar ve LED 1 Hz yanıp sönmeye döner!',
+    act(){if(X.wFault1){delEl(X.wFault1);X.wFault1=null;}if(!X.wRst||!ELS.includes(X.wRst))X.wRst=wire('j23','BP23','#8338ec');MM.setDial(2);clip('mmR','i23');clip('mmB','BN22');preRun555(1.5);},
+    check:()=>{const n4=MODEL.node('B22'),nv=MODEL.node('RB+')||MODEL.node('RT+');return n4&&nv&&n4===nv&&inR(mval(),4.7,5.2);}},
+   {t:'<b>Föy §7 · Arıza Bulma Tatbikatı 2 (Teşhis: LED sürekli yanık kalıyor!).</b> "▶ Göster"e basarak 2. lehim arızasını yükle: <code>C1+</code> ile <b>Pin 6 (THRES, 22 üst)</b> arasındaki mavi lehim yolu kopuk! LED hiç sönmez; çünkü C1 kondansatörü 3.33 V eşiğini aşıp <b>≈ 4.8–5.0 V\'a kadar dolar</b> ama Pin 6 bağlantısı kopuk olduğu için NE555 deşarja geçemez. Multimetreyle <code>C1+</code> (<code>a17</code>) üzerinde &gt; 4.3 V çakılı kaldığını doğrula.',
+    act(){build555Circuit(true);if(X.wP6){delEl(X.wP6);X.wP6=null;}MM.setDial(2);clip('mmR','a17');clip('mmB','TN16');preRun555(3.2);X.f2Loaded=true;},
+    check:()=>X.f2Loaded&&MM.mtype()==='VDC'&&inR(mval(),4.2,5.2)&&(X.led&&X.led.st.ia>0.002)},
+   {t:'<b>Arıza 2 Onarımı.</b> Eksik lehim köprüsünü tamamla: <b>17. sütun üst</b> (<code>b17</code>, C1+ düğümü) ile <b>22. sütun üst</b> (<code>b22</code>, Pin 6 THRES) arasına kablo çek. Bağlantı kurulur kurulmaz Pin 6 yüksek gerilimi algılar, C1 1.67 V–3.33 V aralığına iner ve LED yeniden yanıp söner!',
+    act(){if(!X.wP6||!ELS.includes(X.wP6))X.wP6=wire('b17','b22','#1d4ed8');setup555Scope(0.2);preRun555(3.0);},
+    check:()=>{const n17=MODEL.node('T16'),n22=MODEL.node('T21');return n17&&n22&&n17===n22&&X.ic&&X.ic.st.powered;}},
+   {t:'<b>Föy §7 · Arıza Bulma Tatbikatı 3 (Teşhis: Osilatör çalışıyor ama LED karanlık!).</b> "▶ Göster"e basarak 3. montaj arızasını yükle: osiloskopta Pin 3 (CH1) kusursuz kare dalga üretiyor ve C1 (CH2) 1.67–3.33 V salınıyor ama <b>LED ters lehimlenmiş</b> (anot GND tarafında, katot R3 tarafında)!',
+    act(){build555Circuit(true);if(X.led){delEl(X.led);X.led=part('led','h27',{rot:2});}setup555Scope(0.2);preRun555(2.6);X.f3Loaded=true;},
+    check:()=>{if(!X.f3Loaded||!X.led)return false;const h=pinHoles(X.led);return netOf(h[0])==='B26'&&netOf(h[1])==='B25'&&inR(sM(0,'period'),0.85,1.20);}},
+   {t:'<b>Arıza 3 Onarımı.</b> Ters takılan LED\'i seç, <b>Döndür (R)</b> ile 180° çevirip <b>anodunu 26. sütun alta</b> (<code>h26</code>, R3 çıkışı), <b>katodunu 27. sütun alta</b> (<code>h27</code>, GND) yerleştir. Polarite düzeldiği anda LED 1 Hz ritmiyle parlamaya başlar!',
+    act(){if(X.led){delEl(X.led);X.led=part('led','h26');}setup555Scope(0.2);preRun555(2.6);},
+    check:()=>{if(!X.led||!X.ic||!X.ic.st.powered)return false;const h=pinHoles(X.led);return netOf(h[0])==='B25'&&netOf(h[1])==='B26'&&inR(sM(0,'period'),0.85,1.20);}}
   ]}
 ];
+function build555Circuit(powered){
+  clearBoard();Object.keys(X).forEach(k=>{if(!k.startsWith('f'))delete X[k];});
+  X.dcs=addEl('dcs',{body:[14,148],pins:[powered?H('TP3'):null,H('TN3')],props:{V:5,I:0.5}});
+  wire('TP2','BP2','#e63946');wire('TN1','BN1','#111');
+  X.ic=part('ic555','f20');ICSEL=X.ic.id;
+  X.wGnd=wire('j20','BN20','#111');X.wVcc=wire('a20','TP20','#e63946');
+  X.wRst=wire('j23','BP23','#8338ec');
+  X.c2=part('ccap','b23',{props:{C:10e-9}});wire('a25','TN25','#111');
+  X.c3=part('ccap','b28',{props:{C:100e-9}});wire('a28','TP28','#e63946');wire('a30','TN30','#111');
+  wire('TP9','a9','#e63946');X.r1=part('res','b9',{props:{R:10000}});
+  X.r2=part('res','c13',{props:{R:68000}});
+  X.wDis=wire('a13','a21','#1d4ed8');
+  X.wP6=wire('b17','b22','#1d4ed8');X.wP2=wire('e17','g21','#1d4ed8');
+  X.c1=part('ecap','d17',{props:{C:10e-6}});wire('e18','TN18','#111');
+  X.r3=part('res','g22',{props:{R:470}});
+  X.led=part('led','h26');X.wLedG=wire('j27','BN27','#111');
+  needBuild=true;VER++;renderICCard();
+}
+function setup555Scope(td){
+  clip('s1T','h22');clip('s1G','BN18');clip('s2T','a17');clip('s2G','TN16');
+  Scope.S.ch[0].on=true;Scope.S.ch[1].on=true;
+  const vi=Scope.VD.indexOf(1);
+  [0,1].forEach(i=>{Scope.S.ch[i].fine=false;Scope.S.ch[i].vi=vi;Scope.S.ch[i].pos=-2;Scope.S.ch[i].coup='DC';});
+  const ti=Scope.TD.indexOf(td);if(ti>=0)Scope.S.ti=ti;
+  Scope.S.trig.src=0;Scope.S.trig.slope='rise';
+  Scope.S.trig.level=1.8*(Scope.S.ch[0].probe/Scope.S.phys[0]);
+}
+function preRun555(sec){
+  build();
+  const nSteps=Math.min(240000,Math.round(sec/sim.dt));
+  for(let k=0;k<nSteps;k++){sim.step();record();}
+  RING.ver++;lastMeter=meterReading();MM.render(lastMeter);needBuild=false;VER++;
+}
 const yLedOn=k=>{const n=MODEL.y16L&&MODEL.y16L[k];return n!==undefined&&n<sim.x.length&&sim.x[n]>=2.0;};
 const icOut=(el,pin)=>{if(!el||!el.st||!el.st.n)return null;const nd=el.st.n[pin],g=el.st.n[IC_LIB.SPECS[el.type].gnd];if(nd===undefined||g===undefined)return null;return (sim.x[nd]-sim.x[g])>=2.0?1:0;};
 function setMosVar(v){
@@ -4174,7 +4278,7 @@ function openTab(idx){
     say('Serbest kurma: sağdaki Bileşenler panelinden direnç, LED ya da 14/16 bacaklı entegre sürükle. Sayısal devre için "Y-0016 Mini"yi açabilirsin.');
   }else{
     G2.mode='exp';G2.exp=t.i;G2.step=0;G2.done={};
-    Y16.show=(EXPS[t.i].cat==='dig');
+    Y16.show=EXPS[t.i].y16!==undefined?EXPS[t.i].y16:(EXPS[t.i].cat==='dig');
     EXPS[t.i].setup();build();VER++;renderLesson();say('');
   }
   renderTools();renderICCard();histReset();

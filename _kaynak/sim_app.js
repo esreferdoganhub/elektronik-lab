@@ -79,9 +79,9 @@ const fmtSI=(x,u,d=3)=>{const a=Math.abs(x);let sc=1,p='';if(a>=1e6){sc=1e6;p='M
 
 /* ---------- Eleman tipleri ---------- */
 const BAND=['#111','#7b3f00','#d62828','#f77f00','#f2d51b','#2a9d3a','#1d4ed8','#7b2cbf','#8d8d8d','#f5f5f5'];
-const RVALS=[10,22,47,100,220,330,470,680,1000,2200,4700,10000,22000,47000,100000,220000,470000,1000000];
+const RVALS=[10,22,47,100,220,330,470,680,1000,2200,4700,10000,22000,47000,68000,100000,220000,470000,1000000];
 const CVALS_C=[1e-9,10e-9,47e-9,100e-9,470e-9,1e-6];
-const CVALS_E=[1e-6,10e-6,47e-6,100e-6,470e-6,1000e-6];
+const CVALS_E=[1e-6,10e-6,22e-6,47e-6,100e-6,470e-6,1000e-6];
 const LVALS=[100e-6,470e-6,1e-3,4.7e-3,10e-3];
 const LEDCOL={red:['#ff2a2a','Kırmızı'],yellow:['#ffd400','Sarı'],green:['#2bdc4a','Yeşil'],blue:['#3a7bff','Mavi'],white:['#f4f8ff','Beyaz']};
 function bands(R){let e=Math.floor(Math.log10(R))-1,v=Math.round(R/Math.pow(10,e));if(v>=100){v=10;e++;}const d1=Math.floor(v/10)%10,d2=v%10;const mul=e>=0?BAND[e]:(e===-1?'#c9a227':'#b8b8b8');return [BAND[d1],BAND[d2],mul,'#c9a227'];}
@@ -490,7 +490,7 @@ function build(){
     else if(m!=='OFF'&&m!=='HFE'&&m!=='NCV'){els.push(Solver.R(r,b,10e6));M.kind='volt';}
     MODEL.meter=M;
   }
-  if(has555)fmax=Math.max(fmax,500);
+  if(has555)fmax=Math.max(fmax,160);
   const dt=fmax>0?Math.min(1e-4,Math.max(1e-7,1/(fmax*200))):1e-4;
   sim.setup(N,els,dt);
   NETNODE.forEach((idx,net)=>{if(prevV.has(net))sim.x[idx]=prevV.get(net);});
@@ -500,7 +500,7 @@ function build(){
 /* ---------- Kayıt halkaları ---------- */
 const RCAP=1<<18,RM=RCAP-1;
 const RING={t:new Float64Array(RCAP),a:new Float32Array(RCAP),b:new Float32Array(RCAP),head:0,n:0,ver:0};
-const MCAP=1<<16,MMSK=MCAP-1;
+const MCAP=1<<18,MMSK=MCAP-1;
 const MRING={t:new Float64Array(MCAP),v:new Float32Array(MCAP),i:new Float32Array(MCAP),head:0,n:0};
 function record(){
   const x=sim.x,t=sim.t,noise=()=>(Math.random()-.5)*0.002;
@@ -552,12 +552,17 @@ const scopeHost={
   mean(ch){if(meanCache[ch].ver===RING.ver)return meanCache[ch].v;let s=0,c=0;const tEnd=scopeHost.now(),k0=rFind(tEnd-0.1);for(let k=k0;k<RING.n;k++){s+=rVal(ch,k);c++;}meanCache[ch]={ver:RING.ver,v:c?s/c:0};return meanCache[ch].v;},
   findCross(ch,L,rise,tMin,tMax){let k=rFind(tMax);const k0=rFind(tMin);for(;k>k0;k--){const a=rVal(ch,k-1),b=rVal(ch,k);if(rise?(a<L&&b>=L):(a>L&&b<=L)){const t0=rTime(k-1),t1=rTime(k);return t0+(t1-t0)*(L-a)/(b-a);}}return null;},
   stats(ch){
-    if(RING.n<10)return null;const tEnd=scopeHost.now(),k0=rFind(tEnd-0.1);let mx=-1e9,mn=1e9,s=0,c=0;
-    for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(v>mx)mx=v;if(v<mn)mn=v;s+=v;c++;}
-    const mid=(mx+mn)/2,hys=(mx-mn)*0.1;let st=0,first=null,last=null,cnt=0;
-    if(mx-mn>0.004)for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(st<=0&&v>mid+hys){if(st<0){const t=rTime(k);if(first===null)first=t;last=t;cnt++;}st=1;}else if(st>=0&&v<mid-hys){st=-1;}}
-    const freq=cnt>=2&&last>first?(cnt-1)/(last-first):null;
-    return {vmax:mx,vmin:mn,mean:s/c,freq,wave:null,duty:50};
+    if(RING.n<10)return null;const tEnd=scopeHost.now();
+    const scan=win=>{
+      const k0=rFind(tEnd-win);let mx=-1e9,mn=1e9,s=0,c=0;
+      for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(v>mx)mx=v;if(v<mn)mn=v;s+=v;c++;}
+      const mid=(mx+mn)/2,hys=(mx-mn)*0.1;let st=0,first=null,last=null,cnt=0;
+      if(mx-mn>0.004)for(let k=k0;k<RING.n;k++){const v=rVal(ch,k);if(st<=0&&v>mid+hys){if(st<0){const t=rTime(k);if(first===null)first=t;last=t;cnt++;}st=1;}else if(st>=0&&v<mid-hys){st=-1;}}
+      const freq=cnt>=2&&last>first?(cnt-1)/(last-first):null;
+      return {vmax:mx,vmin:mn,mean:c?s/c:0,freq,wave:null,duty:50};
+    };
+    const r=scan(0.1);
+    return (r.freq!==null||tEnd-scopeHost.tStart()<=0.12)?r:scan(8.0);
   }
 };
 const meanCache=[{ver:-1,v:0},{ver:-1,v:0}];
@@ -565,8 +570,9 @@ const meanCache=[{ver:-1,v:0},{ver:-1,v:0}];
 /* ---------- Multimetre okuması ---------- */
 function rng(v,ranges){const a=Math.abs(v);for(const [max,dec,sc,u] of ranges){if(a<max)return {num:(v/sc).toFixed(dec),unit:u};}const r=ranges[ranges.length-1];return {num:'OL',unit:r[3]};}
 function meterStats(){
-  if(MRING.n<4)return null;const tEnd=MRING.t[(MRING.head-1)&MMSK];let sv=0,si=0,c=0,sv2=0,si2=0;const vs=[],ts=[];
-  for(let k=1;k<=MRING.n;k++){const j=(MRING.head-k)&MMSK;const t=MRING.t[j];if(tEnd-t>0.2)break;const v=MRING.v[j],i=MRING.i[j];sv+=v;si+=i;sv2+=v*v;si2+=i*i;c++;if(c%2===0){vs.push(v);ts.push(t);}}
+  if(MRING.n<4)return null;const tEnd=MRING.t[(MRING.head-1)&MMSK],win=MM.mtype()==='HZ'?5.0:0.2,step=win>1?8:2;
+  let sv=0,si=0,c=0,sv2=0,si2=0;const vs=[],ts=[];
+  for(let k=1;k<=MRING.n;k++){const j=(MRING.head-k)&MMSK;const t=MRING.t[j];if(tEnd-t>win)break;const v=MRING.v[j],i=MRING.i[j];sv+=v;si+=i;sv2+=v*v;si2+=i*i;c++;if(c%step===0){vs.push(v);ts.push(t);}}
   const vm=sv/c,im=si/c;const vac=Math.sqrt(Math.max(0,sv2/c-vm*vm)),iac=Math.sqrt(Math.max(0,si2/c-im*im));
   let mx=-1e9,mn=1e9;vs.forEach(v=>{if(v>mx)mx=v;if(v<mn)mn=v;});
   let freq=null;if(mx-mn>0.05){const mid=(mx+mn)/2,h=(mx-mn)*0.1;let st=0,cnt=0,f=null,l=null;for(let k=vs.length-1;k>=0;k--){const v=vs[k];if(st<=0&&v>mid+h){if(st<0){if(f===null)f=ts[k];l=ts[k];cnt++;}st=1;}else if(st>=0&&v<mid-h)st=-1;}if(cnt>=2&&l>f)freq=(cnt-1)/(l-f);}
@@ -606,7 +612,7 @@ function meterReading(){
     case 'I_MA':{if(!MM.S.fuseMA){R.num='0.00';R.unit='mA';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[0.04,2,1e-3,'mA'],[0.4,1,1e-3,'mA']]));break;}
     case 'I_A':{if(MM.S.jack!=='10A'||!MM.S.fuseA){R.num='0.00';R.unit='A';break;}const i=acSel?st.iac:st.im;Object.assign(R,rng(i,[[10,2,1,'A'],[20,1,1,'A']]));break;}
   }
-  R.val=m==='VDC'?st.vm:m==='VAC'?st.vac:(m==='I_MA'||m==='I_UA'||m==='I_A')?(acSel?st.iac:st.im):null;
+  R.val=m==='VDC'?st.vm:m==='VAC'?st.vac:m==='HZ'?(st.freq||null):(m==='I_MA'||m==='I_UA'||m==='I_A')?(acSel?st.iac:st.im):null;
   return R;
 }
 let lastMeter=null;
