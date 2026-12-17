@@ -81,7 +81,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 </header>
 
 <nav class="toc">
-  <a href="#hazir">Hazırlık</a><a href="#teori">Teori</a><a href="#d1">1 Sağlamlık</a><a href="#d2">2 Eşik ve R<sub>DS(on)</sub></a><a href="#d3">3 PWM</a><a href="#d4">4 Kapı direnci</a><a href="#d5">5 Bobin yükü</a><a href="#ozet">Özet</a>
+  <a href="#hazir">Hazırlık</a><a href="#teori">Teori</a><a href="#alt-parca">Alternatif parça</a><a href="#d1">1 Sağlamlık</a><a href="#d2">2 Eşik ve R<sub>DS(on)</sub></a><a href="#d3">3 PWM</a><a href="#d4">4 Kapı direnci</a><a href="#d5">5 Bobin yükü</a><a href="#ozet">Özet</a>
 </nav>
 <div class="tools">
   <button id="print">Yazdır / PDF</button>
@@ -132,6 +132,39 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
     <li><b>Gövde diyodu ölçümü:</b> Simülatörde MOSFET breadboard'da tek başına bırakılır (tüm bağlantılar sökülür); gerçekte parçayı devreden sökmek gerekir.</li>
     <li><b>Kapı direnci ölçümü (Deney 4):</b> İkisinde de kapı gerilimi (CH1) ölçülür; 4,7 kΩ adımında frekans 20 kHz'e indirilir.</li>
   </ul>
+</section>
+
+<section class="card" id="alt-parca">
+  <h2>Alternatif parça: IRFP250N</h2>
+  <p>Elinde IRFZ44N yerine <b>IRFP250N</b> varsa deneylerin çoğunu onunla da yapabilirsin; ama bazı sayılar değişir ve <b>Deney 5'in korumasız adımı tehlikeli hale gelir</b>. Aşağıdaki seçiciyi değiştirirsen föydeki hesaplayıcılar (R<sub>DS(on)</sub> değerlendirmesi, Deney 4 formülü, Deney 5a aralığı) seçilen parçaya göre çalışır.</p>
+  <div class="ctl"><label for="partSel">Kullandığım parça</label><select id="partSel"><option value="z">IRFZ44N (föyün ana parçası)</option><option value="p">IRFP250N (alternatif)</option></select><span id="partNote" class="sub"></span></div>
+  <table>
+    <tr><th>Parametre</th><th>IRFZ44N</th><th>IRFP250N</th></tr>
+    <tr><td>V<sub>(BR)DSS</sub></td><td>en az 55 V</td><td><b>en az 200 V</b></td></tr>
+    <tr><td>I<sub>D</sub> (T<sub>C</sub> = 25 °C)</td><td>49 A</td><td>30 A</td></tr>
+    <tr><td>R<sub>DS(on)</sub> (10 V)</td><td>en çok 17,5 mΩ (25 A)</td><td><b>en çok 75 mΩ</b> (18 A)</td></tr>
+    <tr><td>V<sub>GS(th)</sub></td><td>2–4 V</td><td>2–4 V (aynı)</td></tr>
+    <tr><td>V<sub>GS</sub> (en çok)</td><td>±20 V</td><td>±20 V (aynı)</td></tr>
+    <tr><td>C<sub>iss</sub> / C<sub>oss</sub> / C<sub>rss</sub></td><td>1470 / 360 / 88 pF</td><td><b>2159</b> / 315 / 83 pF</td></tr>
+    <tr><td>Q<sub>g</sub> (en çok)</td><td>63 nC</td><td><b>123 nC</b> (Q<sub>gd</sub> = 57 nC)</td></tr>
+    <tr><td>Gövde diyodu</td><td>V<sub>SD</sub> ≤ 1,3 V, t<sub>rr</sub> 63 ns</td><td>V<sub>SD</sub> ≤ 1,3 V, t<sub>rr</sub> 186 ns (en çok 279)</td></tr>
+    <tr><td>Tek darbe çığ enerjisi E<sub>AS</sub></td><td>150 mJ</td><td>315 mJ</td></tr>
+    <tr><td>R<sub>θJC</sub> / R<sub>θJA</sub></td><td>1,5 / 62 °C/W</td><td>0,7 / 40 °C/W</td></tr>
+    <tr><td>P<sub>D</sub> (T<sub>C</sub> = 25 °C)</td><td>94 W</td><td>214 W</td></tr>
+    <tr><td>Kılıf ve bacaklar</td><td>TO-220: G – D – S</td><td><b>TO-247AC:</b> 1 Gate, 2 Drain, 3 Source; bacak aralığı <b>5,45 mm</b>, tırnak = Drain</td></tr>
+  </table>
+  <h3>Her deneyde ne değişir?</h3>
+  <ul>
+    <li><b>Deney 1 (sağlamlık):</b> Aynı adımlar; gövde diyodu ölçümü de aynı (≈0,5 V). <b>TO-247 bacakları breadboard deliklerine (2,54 mm) oturmaz:</b> bacaklara kablo lehimle ya da krokodil kıskaç kullan.</li>
+    <li><b>Deney 2a (eşik):</b> Aynı; V<sub>th</sub> yine 2–4 V.</li>
+    <li><b>Deney 2b (R<sub>DS(on)</sub>):</b> 6 Ω yükte (≈2 A) V<sub>DS</sub> ≈ 2 A × (en çok 75 mΩ) ≈ <b>en çok 150 mV</b> olur; IRFZ44N'de 27–35 mV'tu. Ölçmesi daha kolay. Hesaplayıcının sınırı 75 mΩ'a geçer.</li>
+    <li><b>Deney 3 (PWM):</b> Aynı. Q<sub>g</sub> 2 kat büyük: 100 kHz'te ortalama sürücü akımı Q<sub>g</sub>·f = 123 nC · 100 kHz ≈ 12,3 mA (IRFZ44N'de 6,3 mA).</li>
+    <li><b>Deney 4 (kapı direnci):</b> C<sub>iss</sub> = 2159 pF olduğu için süreler yaklaşık 1,5 kat uzar: 2,2·(R<sub>G</sub> + 50 Ω)·C<sub>iss</sub> = <b>0,71 / 5,0 / 22,6 µs</b> (R<sub>G</sub> = 100 Ω / 1 kΩ / 4,7 kΩ). 4,7 kΩ'ta 20 kHz'te kapı yaklaşık 9 V'a ulaşır, ölçüm yine yapılabilir.</li>
+    <li><b>Deney 5 (bobin yükü):</b> <span class="fail">5a (korumasız) IRFP250N ile tehlikelidir.</span> IRFZ44N'de sıçrama ≈60 V'ta sınırlanıyordu; IRFP250N'de çığ kırılması ancak <b>200 V</b> ve üzerinde başlar, sıçrama bu seviyeye çıkar. Osiloskop probunun sınırını zorlar (1× probda 200 V üzeri risklidir), kısa süreli de olsa elektrik çarpması ve parça riski vardır. Bu adımı IRFZ44N ile yap ya da IRFP250N'de <b>atla</b>; 5b (diyot) ve 5c (24 V zener) iki parçada da aynı çalışır. Bobin enerjisi (≈60 µJ) E<sub>AS</sub> = 315 mJ'ün çok altındadır.</li>
+    <li><b>Isınma:</b> R<sub>θJA</sub> = 40 °C/W (IRFZ44N'de 62). Ama R<sub>DS(on)</sub> 4 kat büyük: 10 A'de P = I²·R = 10² · 0,075 = <b>7,5 W</b> (IRFZ44N'de 1,75 W); soğutucusuz sıcaklık artışı ≈ 7,5 · 40 = 300 °C olur, <b>soğutucu şarttır</b>. Bu deneylerdeki akımlarda (≤2 A, ≈0,3 W) sorun yoktur.</li>
+  </ul>
+  <div class="box info">Simülatördeki Deney 13 yalnızca IRFZ44N'i modeller; IRFP250N için bu kutudaki farkları göz önünde bulundur.</div>
+  <p class="srcl">Kaynak: International Rectifier (Infineon) IRFP250N datasheet (PD-94008; elektriksel değerler ve TO-247AC paket çizimi); Infineon IRFZ44NPbF datasheet.</p>
 </section>
 
 <section class="card" id="teori">
@@ -392,7 +425,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
   </ol>
   <table>
     <tr><th>Durum</th><th>Ölçülen tepe V<sub>DS</sub> (V)</th><th>Beklenen aralık (V)</th><th>Değerlendirme</th></tr>
-    <tr><td>5a Korumasız</td><td><input type="number" step="0.1" data-k="s5a"></td><td class="calc">50 – 75</td><td class="calc" data-rng="s5a" data-lo="50" data-hi="75"></td></tr>
+    <tr><td>5a Korumasız</td><td><input type="number" step="0.1" data-k="s5a"></td><td class="calc" id="s5aexp">50 – 75</td><td class="calc" data-rng="s5a" data-lo="50" data-hi="75"></td></tr>
     <tr><td>5b Diyot (1N4148/1N5819)</td><td><input type="number" step="0.1" data-k="s5b"></td><td class="calc">12 – 14</td><td class="calc" data-rng="s5b" data-lo="12" data-hi="14"></td></tr>
     <tr><td>5c Diyot + 24 V zener</td><td><input type="number" step="0.1" data-k="s5c"></td><td class="calc">33 – 40</td><td class="calc" data-rng="s5c" data-lo="33" data-hi="40"></td></tr>
   </table>
@@ -441,6 +474,8 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
 var KEY='mosfoy:';
+var PD={z:{n:'IRFZ44N',rds:17.5,ciss:1470,lo:50,hi:75,exp:'50 – 75'},p:{n:'IRFP250N',rds:75,ciss:2159,lo:180,hi:320,exp:'190 – 300 (tehlikeli, bkz. kutu)'}};
+var PART='z';
 /* --- devre şemaları: standart semboller, 10 px ızgara --- */
 function tx(x,y,t,a,c){return '<text'+(c?' class="'+c+'"':'')+' x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'">'+t+'</text>'}
 function W(d){return '<path class="w" d="'+d+'"/>'}
@@ -499,6 +534,11 @@ var S5=base(B.res,B.ind,sub('R','1')+' 100 Ω','L 10 mH')+gate('100 Ω','jenerat
 
 /* --- kayıt ve hesap --- */
 var store={};try{store=JSON.parse(localStorage.getItem(KEY+'all')||'{}')}catch(e){store={}}
+var partSel=$('#partSel');
+function applyPart(){PART=store.part==='p'?'p':'z';var d=PD[PART];if(partSel)partSel.value=PART;
+  var e=$('#s5aexp');if(e)e.textContent=d.exp;var r=$('[data-rng="s5a"]');if(r){r.dataset.lo=d.lo;r.dataset.hi=d.hi;}
+  var n=$('#partNote');if(n)n.textContent=PART==='p'?'Hesaplayıcılar IRFP250N değerleriyle çalışıyor: R_DS(on) ≤ 75 mΩ, C_iss = 2159 pF; Deney 5a aralığı 200 V civarı.':'Hesaplayıcılar IRFZ44N değerleriyle çalışıyor.';}
+if(partSel)partSel.addEventListener('change',function(){store.part=partSel.value;save();applyPart();calc();});
 function save(){try{localStorage.setItem(KEY+'all',JSON.stringify(store))}catch(e){}}
 function val(k){var v=parseFloat(store[k]);return isNaN(v)?null:v}
 function fmt(x,d){return x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
@@ -530,14 +570,14 @@ function calc(){
   $$('[data-rds]').forEach(function(c){var k=c.dataset.rds,mv=val(k+'v'),ia=val(k+'i'),st=$('[data-rdst="'+k+'"]');
     if(mv===null||ia===null||ia<=0){setc(c,'');setc(st,'');return;}
     var r=mv/ia;setc(c,fmt(r,1)+' mΩ');
-    if(r<=20){setc(st,'Datasheet sınırı (17,5 mΩ) içinde ya da ölçüm toleransı kadar üstünde','pass')}else if(r<=30){setc(st,'Biraz yüksek: kontak/kablo direncini kontrol et, MOSFET ısınmış olabilir','mid')}else{setc(st,'Çok yüksek: prob konumunu ve V_GS’yi kontrol et','fail')}});
+    var lim=PD[PART].rds;if(r<=lim*1.15){setc(st,'Datasheet sınırı ('+fmt(lim,1)+' mΩ) içinde ya da ölçüm toleransı kadar üstünde','pass')}else if(r<=lim*1.7){setc(st,'Biraz yüksek: kontak/kablo direncini kontrol et, MOSFET ısınmış olabilir','mid')}else{setc(st,'Çok yüksek: prob konumunu ve V_GS’yi kontrol et','fail')}});
   /* Deney 3 */
   $$('[data-diff]').forEach(function(c){var m=val(c.dataset.diff),ex=parseFloat(c.dataset.exp);
     if(m===null){setc(c,'');return;}var df=m-ex;setc(c,(df>=0?'+':'')+fmt(df,2)+' V',Math.abs(df)<=0.8?'pass':'mid')});
   /* Deney 4 */
-  $$('[data-th]').forEach(function(c){var rg=parseFloat(c.dataset.th);setc(c,fmt(2.2*(rg+50)*1470e-12*1e6,2)+' µs')});
+  $$('[data-th]').forEach(function(c){var rg=parseFloat(c.dataset.th);setc(c,fmt(2.2*(rg+50)*PD[PART].ciss*1e-12*1e6,2)+' µs')});
   $$('[data-ratio]').forEach(function(c){var m=val(c.dataset.ratio),rg=parseFloat(c.dataset.rg);if(m===null){setc(c,'');return;}
-    var th=2.2*(rg+50)*1470e-12*1e6,r=m/th;setc(c,fmt(r,1)+'×',r>=0.6&&r<=3?'pass':'mid')});
+    var th=2.2*(rg+50)*PD[PART].ciss*1e-12*1e6,r=m/th;setc(c,fmt(r,1)+'×',r>=0.6&&r<=3?'pass':'mid')});
   /* Deney 5 */
   $$('[data-rng]').forEach(function(c){var m=val(c.dataset.rng),lo=parseFloat(c.dataset.lo),hi=parseFloat(c.dataset.hi);
     if(m===null){setc(c,'');return;}
@@ -548,7 +588,7 @@ $('#clear').addEventListener('click',function(){
   if(!confirm('Girdiğin tüm değerler silinsin mi?'))return;
   store={};save();$$('input[data-k]').forEach(function(i){if(i.type==='checkbox')i.checked=false;else i.value=''});calc();
 });
-calc();
+applyPart();calc();
 })();
 </script>
 <script>
