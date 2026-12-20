@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sesli ders: Doğrultmaç, Zener ve MOSFET · Elektronik Laboratuvarı</title>
+<meta name="description" content="Yarım dalga ve köprü doğrultmaç, zener regülatör ve MOSFET sağlamlık testi: simülatör görüntüleri, devre şemaları ve eş zamanlı seslendirmeyle animasyonlu ders sunumu.">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#16202f;--mut:#5b6678;--line:#d5dbe5;--acc:#e8590c;--acc2:#1864ab;--ok:#2f9e44;--bad:#e03131;--sub:#0b1220e6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:260px 1fr;height:100%}
+#toc{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:10px 8px}
+#toc h1{font-size:15px;margin:4px 6px 10px}
+#toc .sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 6px 4px}
+#toc button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+#toc button:hover{background:#f1f4f9}
+#toc button.on{background:#fff4e6;color:#b84500;font-weight:600}
+#main{display:flex;flex-direction:column;min-width:0;padding:12px 14px;gap:10px}
+#tabs .home{margin-left:auto;align-self:center;font-size:13px;color:#2563eb;text-decoration:none;font-weight:600}#tabs .home:hover{text-decoration:underline}
+#tabs{display:flex;gap:6px}
+#tabs button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer}
+#tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#stageWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;background:var(--card);border-radius:14px;box-shadow:0 6px 30px #0b122022;position:relative;overflow:hidden;transform-origin:center center;flex:none}
+#hdr{position:absolute;left:0;right:0;top:0;height:74px;display:flex;align-items:center;gap:14px;padding:0 34px;border-bottom:1px solid var(--line)}
+#hdr .tag{background:var(--acc);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px;white-space:nowrap}
+#hdr h2{margin:0;font-size:27px;letter-spacing:-.01em}
+#hdr .no{margin-left:auto;color:var(--mut);font-size:14px}
+#body{position:absolute;left:0;right:0;top:74px;bottom:96px;display:flex;gap:22px;padding:18px 30px}
+#vis{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center}
+#pts{width:350px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#pts:empty{display:none}
+.pt{background:#f6f8fb;border:1px solid var(--line);border-left:4px solid var(--acc2);border-radius:8px;padding:10px 12px;font-size:17px;opacity:.18;transform:translateX(12px);transition:.5s}
+.pt.show{opacity:1;transform:none}
+.pt.hot{border-left-color:var(--acc);background:#fff8f0}
+#cap{position:absolute;left:0;right:0;bottom:0;height:96px;background:var(--sub);color:#fff;display:flex;align-items:center;justify-content:center;padding:0 60px;text-align:center;font-size:21px;line-height:1.35}
+#cap .w{opacity:.55;transition:opacity .15s}
+#cap .w.said{opacity:1}
+#cap.hide{display:none}
+#prog{position:absolute;left:0;bottom:96px;height:4px;background:var(--acc);width:0;transition:width .2s linear}
+#ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ctrl button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+#ctrl button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;min-width:110px}
+#ctrl label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}
+#ctrl .sp{flex:1}
+#ctrl .note{font-size:12px;color:var(--mut)}
+#script{display:none;flex:1;overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--line);padding:18px 24px}
+#script table{border-collapse:collapse;width:100%}
+#script td,#script th{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;text-align:left;font-size:14px}
+#script th{position:sticky;top:0;background:#fff}
+#script .cue{background:#fff4e6;color:#b84500;border-radius:4px;padding:0 4px;font-size:11px;font-family:ui-monospace,monospace}
+body.scr #stageWrap,body.scr #ctrl{display:none}body.scr #script{display:block}
+/* görsel bileşenleri */
+.imgv{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px}
+.imgbox{position:relative;transition:transform 1.2s cubic-bezier(.4,0,.2,1);transform-origin:0 0}
+.imgbox img{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 2px 12px #0002}
+.imgbox img.swap{position:absolute;left:0;top:0;opacity:0;transition:opacity .8s}
+.imgbox img.swap.show{opacity:1}
+.mk{position:absolute;border:3px solid var(--acc);border-radius:10px;box-shadow:0 0 0 4px #e8590c33;opacity:0;transform:scale(1.15);transition:.45s}
+.mk.show{opacity:1;transform:none}
+.mk span{position:absolute;left:50%;top:-34px;transform:translateX(-50%);background:var(--acc);color:#fff;font-size:15px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.mk.below span{top:auto;bottom:-34px}
+.src{position:absolute;right:6px;bottom:4px;font-size:11px;color:var(--mut);background:#fffd;padding:1px 6px;border-radius:4px}
+svg.sch{width:100%;height:100%}
+.sch .w{fill:none;stroke:#1d2433;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sch .e{fill:none;stroke:#1d2433;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.sch .ef{fill:#1d2433;stroke:#1d2433;stroke-width:2}
+.sch .dot{fill:#1d2433}
+.sch text{font-size:19px;fill:#1d2433;font-family:inherit}
+.sch .lb{font-size:17px;fill:#46536a}
+.sch .val{font-size:18px;font-weight:700;fill:#1864ab}
+.sch .big{font-size:30px;font-weight:800}
+.sch .flow{fill:none;stroke:var(--acc);stroke-width:6;stroke-dasharray:10 14;stroke-linecap:round;opacity:0;transition:opacity .35s;animation:fl .8s linear infinite}
+.sch .flow.on{opacity:.85}
+@keyframes fl{to{stroke-dashoffset:-24}}
+.sch .glow{fill:#2f9e44;opacity:0;transition:.3s}
+.sch .dg.on .glow{opacity:.28}
+.sch .dg.on .e,.sch .dg.on .ef{stroke:#2f9e44}.sch .dg.on .ef{fill:#2f9e44}
+.sch .dg.off .e,.sch .dg.off .ef{stroke:#adb5bd}.sch .dg.off .ef{fill:#adb5bd}
+.sch .x{stroke:var(--bad);stroke-width:5;opacity:0;transition:.3s}.sch .x.on{opacity:1}
+.sch .opt{opacity:0;transition:opacity .6s}.sch .opt.on{opacity:1}
+.sch .hl{fill:#fff4e6;stroke:var(--acc);stroke-width:3;rx:10}
+.sch .blk{fill:#f6f8fb;stroke:#c3ccd9;stroke-width:2;transition:.4s}
+.sch .blk.on{fill:#fff4e6;stroke:var(--acc);stroke-width:3}
+.sch .wave{fill:none;stroke-width:3}
+.sch .ledglow{fill:#ff3b30;opacity:0;transition:opacity .3s}
+.sch .ledglow.on{opacity:.55}
+.sch .ch{fill:#1864ab;opacity:0;transition:.5s}.sch .ch.on{opacity:1}
+.quiz{width:100%;display:flex;flex-direction:column;gap:14px}
+.qq{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:20px;opacity:.2;transition:.5s}
+.qq.show{opacity:1}
+.qq .ans{margin-top:8px;color:var(--ok);font-weight:600;font-size:18px;max-height:0;overflow:hidden;transition:max-height .6s}
+.qq.ans-on .ans{max-height:200px}
+.title-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;width:100%}
+.title-scene h3{font-size:44px;margin:0;letter-spacing:-.02em}
+.title-scene p{font-size:22px;color:var(--mut);margin:0;max-width:820px}
+@media(max-width:900px){#app{grid-template-columns:1fr}#toc{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="toc"><h1>Doğrultmaç · Zener · MOSFET</h1></nav>
+  <div id="main">
+    <div id="tabs"><button class="on" data-t="sun">Sunum</button><button data-t="scr">Senaryo (tüm anlatım metni)</button><a class="home" href="../../index.html#deneyler">← Laboratuvar ana sayfası</a></div>
+    <div id="stageWrap"><div id="stage">
+      <div id="hdr"><span class="tag" id="tag"></span><h2 id="ttl"></h2><span class="no" id="no"></span></div>
+      <div id="body"><div id="vis"></div><div id="pts"></div></div>
+      <div id="prog"></div>
+      <div id="cap"></div>
+    </div></div>
+    <div id="ctrl">
+      <button id="bPrev" title="Önceki sahne (←)">◀</button>
+      <button id="bPlay" class="pri">▶ Oynat</button>
+      <button id="bNext" title="Sonraki sahne (→)">▶</button>
+      <button id="bRe" title="Sahneyi baştan">↺</button>
+      <label><input type="checkbox" id="cVoice" checked> Sesli oku</label>
+      <label><input type="checkbox" id="cCap" checked> Altyazı</label>
+      <label>Hız <select id="sRate"><option value=".85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></label>
+      <label><input type="checkbox" id="cAuto" checked> Otomatik ilerle</label>
+      <span class="sp"></span>
+      <span class="note" id="vnote"></span>
+    </div>
+    <div id="script"></div>
+  </div>
+</div>
+<script src="ses/zamanlama.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   ŞEMA ÇİZİM KÜTÜPHANESİ (SVG)
+   el(tip, x1,y1, x2,y2): iki uç arasına eleman; uçlara kadar bağlantı telleri
+   ===================================================================== */
+const SYM={
+  R:{h:30,d:'M-30,0 L-22,0 L-17,-10 L-7,10 L3,-10 L13,10 L18,-10 L22,0 L30,0'},
+  D:{h:18,d:'M-14,-12 L10,0 L-14,12 Z',bar:'M10,-13 L10,13'},
+  Z:{h:18,d:'M-14,-12 L10,0 L-14,12 Z',bar:'M15,-17 L10,-13 L10,13 L5,17'},
+  LED:{h:18,d:'M-14,-12 L10,0 L-14,12 Z',bar:'M10,-13 L10,13',arr:true},
+  C:{h:10,plates:'M-5,-18 L-5,18 M5,-18 L5,18'},
+  CP:{h:10,plates:'M-5,-18 L-5,18 M9,-18 Q2,0 9,18',plus:true},
+};
+function el(type,x1,y1,x2,y2,o={}){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),a=Math.atan2(dy,dx)*180/Math.PI,cx=(x1+x2)/2,cy=(y1+y2)/2,s=SYM[type],h=s.h;
+  const ux=dx/L,uy=dy/L;
+  let g=`<g class="${o.cls||''}" ${o.id?`id="${o.id}"`:''}>`;
+  g+=`<line class="e" x1="${x1}" y1="${y1}" x2="${cx-ux*h}" y2="${cy-uy*h}"/><line class="e" x1="${cx+ux*h}" y1="${cy+uy*h}" x2="${x2}" y2="${y2}"/>`;
+  g+=`<g transform="translate(${cx},${cy}) rotate(${a})">`;
+  if(o.glow)g+=`<circle class="glow" r="26"/>`;
+  if(type==='R')g+=`<path class="e" d="${s.d}"/>`;
+  if(type==='D'||type==='Z'||type==='LED'){g+=`<path class="ef" d="${s.d}"/><path class="e" d="${s.bar}"/>`;
+    if(s.arr)g+=`<path class="e" d="M2,-16 L10,-28 M10,-28 L4,-26 M10,-28 L10,-22 M-6,-16 L2,-28 M2,-28 L-4,-26 M2,-28 L2,-22" style="stroke-width:2"/>`;}
+  if(type==='C'||type==='CP'){g+=`<path class="e" d="${s.plates}"/>`;if(s.plus)g+=`<text x="-20" y="-20" style="font-size:16px" transform="rotate(${-a} -20 -20)">+</text>`}
+  g+=`</g>`;
+  if(o.lab){const [lx,ly]=o.lp||[cx+(uy?24:0),cy-(uy?0:24)];g+=`<text x="${lx}" y="${ly}" class="${o.lc||''}" text-anchor="${o.la||'start'}">${o.lab}</text>`}
+  if(o.sub){const [lx,ly]=o.sp;g+=`<text x="${lx}" y="${ly}" class="lb" text-anchor="${o.la||'start'}">${o.sub}</text>`}
+  return g+'</g>'}
+const W=(pts,cls='w')=>`<polyline class="${cls}" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+const P=(d,cls='w',id='')=>`<path class="${cls}" ${id?`id="${id}"`:''} d="${d}"/>`;
+const dot=(x,y)=>`<circle class="dot" cx="${x}" cy="${y}" r="5"/>`;
+const T=(x,y,t,cls='',anc='start',ex='')=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anc}" ${ex}>${t}</text>`;
+const gnd=(x,y)=>`<path class="w" d="M${x},${y} V${y+12} M${x-16},${y+12} H${x+16} M${x-10},${y+19} H${x+10} M${x-4},${y+26} H${x+4}"/>`;
+const flow=(id,pts)=>`<polyline class="flow" id="${id}" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+function trafo(x,yt,yb,labL,labR){ // primer sol, sekonder sağ; sekonder uçları (x+50,yt) (x+50,yb)
+  let s='';const n=5,hh=(yb-yt)/n;let pp=`M${x},${yt}`,ps=`M${x+50},${yt}`;
+  for(let i=0;i<n;i++){pp+=` a${hh/2},${hh/2} 0 0 1 0,${hh}`;ps+=` a${hh/2},${hh/2} 0 0 0 0,${hh}`}
+  s+=`<path class="w" d="${pp}"/><path class="w" d="${ps}"/><path class="w" d="M${x+20},${yt-6} V${yb+6} M${x+30},${yt-6} V${yb+6}"/>`;
+  s+=`<path class="w" d="M${x},${yt} H${x-40} M${x},${yb} H${x-40}"/><circle cx="${x-46}" cy="${yt}" r="6" fill="#fff" stroke="#1d2433" stroke-width="3"/><circle cx="${x-46}" cy="${yb}" r="6" fill="#fff" stroke="#1d2433" stroke-width="3"/>`;
+  s+=T(x-70,(yt+yb)/2+6,labL,'lb','end');return s}
+function mosfet(mx,my,o={}){ // savak ucu (mx+14,my-44), kaynak ucu (mx+14,my+44), kapı ucu (mx-44,my)
+  let s=`<g id="${o.id||''}">`;
+  s+=`<path class="e" d="M${mx-14},${my-20} V${my+20}"/>`; // kapı plakası
+  s+=`<path class="e" d="M${mx-6},${my-22} V${my-12} M${mx-6},${my-5} V${my+5} M${mx-6},${my+12} V${my+22}"/>`; // kanal (zenginleştirmeli)
+  s+=`<rect class="ch" id="${o.id||'m'}_ch" x="${mx-9}" y="${my-22}" width="6" height="44" rx="2"/>`;
+  s+=`<path class="e" d="M${mx-6},${my-17} H${mx+14} V${my-44} M${mx-6},${my+17} H${mx+14} V${my+44} M${mx-6},${my} H${mx+14} V${my+17}"/>`;
+  s+=`<path class="ef" d="M${mx-5},${my} l9,-6 v12 z"/>`;
+  s+=`<path class="e" d="M${mx-44},${my} H${mx-14}"/>`;
+  if(o.body)s+=`<g id="${o.id}_bd" class="${o.bodyCls||''}">${el('D',mx+44,my+30,mx+44,my-30,{})}<path class="e" d="M${mx+14},${my+30} H${mx+44} M${mx+14},${my-30} H${mx+44}" style="stroke-dasharray:5 5"/></g>`;
+  return s+'</g>'}
+
+/* dalga şekli çizici: f(t) [0..1 periyot] → path */
+function wave(x0,y0,w,h,cycles,f,n=240){let d='';for(let i=0;i<=n;i++){const t=i/n*cycles,x=x0+i/n*w,y=y0-f(t%1,t)*h;d+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}return d}
+const sinF=t=>Math.sin(2*Math.PI*t);
+
+/* =====================================================================
+   BİLEŞENLER: her biri {html(), cue(name), tick(t)}
+   ===================================================================== */
+const COMP={};
+// ---- Giriş: blok diyagram
+COMP.block=()=>{
+  const B=[['Şebeke','230 V~',sinF],['Trafo','12 V~',t=>.55*sinF(t)],['Doğrultmaç','yarım / tam dalga',t=>Math.abs(sinF(t))*.6],['Filtre','kondansatör',t=>.55+.05*Math.cos(2*Math.PI*t*2)],['Regülatör','zener · 7805',()=>.5],['Yük','+ MOSFET anahtar',t=>(t%1)<.5?.55:0]];
+  let s=`<svg class="sch" viewBox="0 0 900 420">`;
+  B.forEach(([a,b,f],i)=>{const x=10+i*148;s+=`<g id="b${i+1}"><rect class="blk" x="${x}" y="120" width="128" height="170" rx="14"/>`+T(x+64,160,a,'','middle','style="font-weight:700"')+T(x+64,185,b,'lb','middle','style="font-size:14px"')+`<path class="wave" stroke="${i===5?'#2f9e44':'#1864ab'}" d="${wave(x+14,262,100,60,2,f)}"/></g>`;
+    if(i<5)s+=`<path class="w" d="M${x+130},205 H${x+146} M${x+140},199 L${x+146},205 L${x+140},211"/>`});
+  s+=T(450,360,'AC → tek yönlü → düzgün → sabit DC → kontrollü yük','lb','middle');
+  s+=`</svg>`;
+  return{html:s,cue(n,root){const m=n.match(/^b(\d)$/);if(m){root.querySelectorAll('.blk').forEach((b,i)=>b.classList.toggle('on',i===m[1]-1))}}}};
+// ---- Yarım dalga
+COMP.halfwave=(opt={})=>{
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=trafo(150,110,290,'230 V ~');
+  s+=T(190,96,'A','', 'middle')+T(190,318,'CT','','middle')+T(232,205,'12 V rms','lb')+T(232,228,'Vp ≈ 17 V','lb');
+  s+=W([[200,110],[300,110]])+el('D',300,110,380,110,{id:'hwD',cls:'dg',glow:1,lab:'D 1N4007',lp:[340,82],la:'middle'})+W([[380,110],[600,110],[600,170]]);
+  s+=el('R',600,170,600,230,{lab:'RL 1 kΩ',lp:[625,206]})+W([[600,230],[600,290],[200,290]]);
+  s+=`<g class="opt" id="hwC">`+dot(480,110)+dot(480,290)+el('CP',480,170,480,230,{lab:'C',lp:[505,206]})+W([[480,110],[480,170]])+W([[480,230],[480,290]])+`</g>`;
+  s+=dot(600,110)+T(660,150,'+','big')+T(660,262,'–','big')+T(700,210,'Vçıkış','');
+  s+=`<path class="x" id="hwX" d="M325,90 L355,130 M355,90 L325,130"/>`;
+  s+=T(214,140,'+','big',  'middle','id="pA" style="fill:#2f9e44"')+T(214,276,'–','big','middle','id="pC" style="fill:#e03131"');
+  s+=flow('hwF',[[200,110],[600,110],[600,290],[200,290]]);
+  s+=`<polyline class="flow" id="hwFc" points="480,110 600,110 600,290 480,290"/>`;
+  s+=`<g id="hwProbe"><rect x="160" y="40" width="70" height="26" rx="6" fill="#fcc419"/>`+T(195,59,'CH1','','middle','style="font-size:15px;font-weight:700"')+`<rect x="560" y="40" width="70" height="26" rx="6" fill="#4dabf7"/>`+T(595,59,'CH2','','middle','style="font-size:15px;font-weight:700"')+`</g>`;
+  // dalga grafiği
+  s+=`<rect x="100" y="345" width="760" height="110" rx="10" fill="#0b1220"/>`;
+  s+=`<path class="wave" stroke="#fcc419" style="stroke-dasharray:5 5" d="${wave(110,400,740,45,3,sinF)}"/>`;
+  s+=`<path class="wave" id="hwOut" stroke="#4dabf7" d=""/>`;
+  s+=`<line id="hwCur" x1="110" y1="350" x2="110" y2="450" stroke="#fff" stroke-width="2" opacity=".7"/>`;
+  s+=T(118,366,'CH1 giriş','', 'start','style="fill:#fcc419;font-size:14px"')+T(118,446,'CH2 çıkış','', 'start','style="fill:#4dabf7;font-size:14px"');
+  s+=`</svg>`;
+  const st={mode:'run',cap:!!opt.cap,ph:0};
+  return{html:s,
+    init(r){this.r=r;this.out()},
+    out(){const capF=(t)=>{if(!st.cap)return Math.max(0,sinF(t))*.96;const p=t%1;// tepe sonrası üstel boşalma (görsel)
+        const dec=.96*Math.exp(-((p+0.75)%1)*0.25);return Math.max(dec,Math.max(0,sinF(t))*.96)};
+      this.r.querySelector('#hwOut').setAttribute('d',wave(110,400,740,45,3,capF));this.r.querySelector('#hwC').classList.toggle('on',st.cap)},
+    cue(n){if(n==='pos'||n==='neg'||n==='run')st.mode=n;if(n==='cap'){st.cap=true;this.out();st.mode='run'}if(n==='dis')st.mode='neg';},
+    tick(t){const r=this.r;let ph=st.mode==='pos'?.25:st.mode==='neg'?.75:(t*.45)%1;const v=sinF(ph),pos=v>0;
+      r.querySelector('#hwD').classList.toggle('on',pos);r.querySelector('#hwD').classList.toggle('off',!pos);
+      r.querySelector('#hwX').classList.toggle('on',!pos&&!st.cap||(!pos&&st.cap&&st.mode==='neg'));
+      r.querySelector('#hwF').classList.toggle('on',pos);r.querySelector('#hwFc').classList.toggle('on',!pos&&st.cap);
+      r.querySelector('#pA').textContent=pos?'+':'–';r.querySelector('#pA').style.fill=pos?'#2f9e44':'#e03131';
+      r.querySelector('#pC').textContent=pos?'–':'+';r.querySelector('#pC').style.fill=pos?'#e03131':'#2f9e44';
+      const x=110+((st.mode==='run'?(t*.45)%3:ph)/3)*740;r.querySelector('#hwCur').setAttribute('x1',x);r.querySelector('#hwCur').setAttribute('x2',x)}}};
+// ---- Köprü
+COMP.bridge=()=>{
+  const L=[330,220],R=[510,220],Tp=[420,130],B=[420,310];
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=trafo(150,140,300,'230 V ~');
+  s+=T(190,126,'A','','middle')+T(190,330,'CT','','middle')+T(232,215,'12 V rms','lb')+T(118,385,'B ucu boşta','lb','middle','style="font-size:14px"');
+  s+=W([[200,140],[330,140],L])+W([[200,300],[200,300]]);
+  s+=el('D',...L,...Tp,{id:'bD1',cls:'dg',glow:1})+el('D',...R,...Tp,{id:'bD2',cls:'dg',glow:1})+el('D',...B,...L,{id:'bD3',cls:'dg',glow:1})+el('D',...B,...R,{id:'bD4',cls:'dg',glow:1});
+  s+=T(352,160,'D1','val','end')+T(488,160,'D2','val')+T(352,300,'D3','val','end')+T(488,300,'D4','val');
+  s+=dot(...L)+dot(...R)+dot(...Tp)+dot(...B);
+  s+=W([R,[560,220],[560,400],[200,400],[200,300]]);
+  s+=W([Tp,[420,70],[700,70],[700,160]])+el('R',700,160,700,240,{lab:'RL 1 kΩ',lp:[722,206]});
+  s+=P('M700,240 V350 H568 a8,8 0 0 0 -16,0 H420 V310');
+  s+=T(740,110,'+','big')+T(740,330,'–','big')+T(780,250,'Vçıkış');
+  s+=T(214,170,'+','big','middle','id="bpA" style="fill:#2f9e44"')+T(214,286,'–','big','middle','id="bpC" style="fill:#e03131"');
+  s+=flow('bF1',[[200,140],[330,140],L,Tp,[420,70],[700,70],[700,350],[420,350],B,R,[560,220],[560,400],[200,400],[200,300]]);
+  s+=flow('bF2',[[200,300],[200,400],[560,400],[560,220],R,Tp,[420,70],[700,70],[700,350],[420,350],B,L,[330,140],[200,140]]);
+  // toprak tuzağı katmanı
+  s+=`<g class="opt" id="trap"><path d="M420,350 V440 H585 M560,400 V440" stroke="#e03131" stroke-width="4" fill="none" stroke-dasharray="8 6"/>`+gnd(470,440)+
+     T(600,436,'şebeke toprağı üzerinden kısa devre','', 'start','style="fill:#e03131;font-weight:700;font-size:17px"')+
+     `<rect x="520" y="372" width="80" height="24" rx="6" fill="#4dabf7"/>`+T(560,390,'CH2 ⏚','','middle','style="font-size:14px;font-weight:700"')+
+     `<rect x="380" y="362" width="80" height="24" rx="6" fill="#fcc419"/>`+T(420,380,'CH1 ⏚','','middle','style="font-size:14px;font-weight:700"')+
+     `<path id="zap" d="M470,250 l14,8 -10,6 16,10" stroke="#e03131" stroke-width="5" fill="none"/></g>`;
+  // dalga
+  s+=`<rect x="600" y="390" width="0" height="0"/>`;
+  s+=`</svg>`;
+  const st={mode:'run'};
+  return{html:s,init(r){this.r=r},
+    cue(n){if(['pos','neg','run'].includes(n))st.mode=n;if(n==='trap'){st.mode='trap';this.r.querySelector('#trap').classList.add('on')}},
+    tick(t){const r=this.r;let pos;if(st.mode==='pos')pos=true;else if(st.mode==='neg')pos=false;else pos=((t*.45)%1)<.5;
+      const trap=st.mode==='trap';
+      const on={bD1:pos,bD4:pos,bD2:!pos,bD3:!pos};
+      for(const k in on){r.querySelector('#'+k).classList.toggle('on',!trap&&on[k]);r.querySelector('#'+k).classList.toggle('off',!trap&&!on[k])}
+      if(trap){r.querySelector('#bD4').classList.add('off');r.querySelector('#zap').style.opacity=(Math.sin(t*12)>0)?1:.2}
+      r.querySelector('#bF1').classList.toggle('on',!trap&&pos);r.querySelector('#bF2').classList.toggle('on',!trap&&!pos);
+      const a=r.querySelector('#bpA'),c=r.querySelector('#bpC');a.textContent=pos?'+':'–';a.style.fill=pos?'#2f9e44':'#e03131';c.textContent=pos?'–':'+';c.style.fill=pos?'#e03131':'#2f9e44'}}};
+// ---- Yarım dalga / tam dalga karşılaştırma
+COMP.compare=()=>{
+  let s=`<svg class="sch" viewBox="0 0 900 420">`;
+  const box=(y,lab,f,c)=>`<rect x="60" y="${y}" width="780" height="150" rx="12" fill="#0b1220"/>`+T(80,y+30,lab,'','start','style="fill:#fff;font-weight:700"')+
+    `<path class="wave" stroke="#fcc419" style="stroke-dasharray:5 5;opacity:.6" d="${wave(80,y+95,740,55,4,sinF)}"/><path class="wave" stroke="${c}" d="${wave(80,y+95,740,55,4,f)}"/>`;
+  s+=box(20,'Yarım dalga · 50 Hz · Vdc = Vp/π',t=>Math.max(0,sinF(t)),'#4dabf7');
+  s+=box(220,'Tam dalga (köprü) · 100 Hz · Vdc = 2Vp/π',t=>Math.abs(sinF(t)),'#69db7c');
+  return{html:s+`</svg>`}};
+// ---- Zener I–V eğrisi
+COMP.ivcurve=()=>{
+  const X=v=>450+v*55,Y=i=>230-i*6;
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=P(`M${X(-7.5)},230 H${X(2.6)} M450,30 V440`,'w');s+=T(X(2.6)+6,236,'V')+T(458,40,'I');
+  // eğri: ileri 0.7 V diz, ters 5.1 V kırılma
+  let d='';for(let v=-6.2;v<=1.0;v+=.02){let i;if(v>=0)i=v<.55?0:Math.min(30,(v-.55)*180);else if(v>-5.1)i=-0.02;else i=Math.max(-33,(v+5.1)*60);d+=(d?'L':'M')+X(v).toFixed(1)+','+Y(i).toFixed(1)}
+  s+=`<path d="${d}" fill="none" stroke="#1864ab" stroke-width="4"/>`;
+  s+=`<g class="opt" id="ivF"><rect x="${X(.3)}" y="${Y(30)}" width="90" height="${Y(0)-Y(30)}" fill="#2f9e4422"/>`+T(X(.9),Y(26),'ileri yön ≈ 0,7 V','','start','style="fill:#2f9e44;font-weight:700"')+`</g>`;
+  s+=`<g class="opt" id="ivR"><rect x="${X(-5)}" y="226" width="${X(0)-X(-5)}" height="16" fill="#adb5bd44"/>`+T(X(-2.5),262,'ters yön: neredeyse akım yok','lb','middle')+`</g>`;
+  s+=`<g class="opt" id="ivB"><line x1="${X(-5.1)}" y1="230" x2="${X(-5.1)}" y2="440" stroke="#e8590c" stroke-dasharray="6 6" stroke-width="2"/>`+T(X(-5.1),460,'Vz = 5,1 V','','middle','style="fill:#e8590c;font-weight:700"')+`</g>`;
+  s+=`<g class="opt" id="ivO"><rect x="${X(-5.25)}" y="${Y(-8)}" width="20" height="${Y(-30)-Y(-8)}" fill="#e8590c33" stroke="#e8590c"/>`+T(X(-4.8),Y(-20),'regülatör çalışma bölgesi','','start','style="fill:#e8590c;font-weight:700"')+`</g>`;
+  s+=`<circle id="ivDot" r="9" fill="#e8590c" cx="${X(0)}" cy="${Y(0)}"/>`;
+  s+=`</svg>`;
+  const st={pt:[0,0]};
+  return{html:s,init(r){this.r=r},cue(n){const m={fwd:'#ivF',rev:'#ivR',bd:'#ivB',op:'#ivO'}[n];if(m)this.r.querySelector(m).classList.add('on');
+      st.pt={fwd:[.75,36],rev:[-3,-.02],bd:[-5.12,-6],op:[-5.15,-20]}[n]||st.pt},
+    tick(t){const[v,i]=st.pt;const c=this.r.querySelector('#ivDot');const cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy');c.setAttribute('cx',cx+(X(v)-cx)*.08);c.setAttribute('cy',cy+(Y(Math.max(-33,Math.min(30,i)))-cy)*.08)}}};
+// ---- Zener regülatör (canlı hesap)
+COMP.zener=(opt={})=>{
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=`<circle cx="140" cy="230" r="34" fill="#fff" stroke="#1d2433" stroke-width="3"/>`+T(140,222,'+','','middle')+T(140,252,'–','','middle')+T(92,224,'Vg','','end','style="font-weight:700"')+T(92,250,'','val','end','id="zVg"');
+  s+=W([[140,196],[140,110],[250,110]])+el('R',250,110,370,110,{lab:'Rs 220 Ω',lp:[310,84],la:'middle'})+W([[370,110],[740,110],[740,190]]);
+  s+=el('Z',460,330,460,150,{id:'zZ',lab:'Dz 5,1 V',lp:[488,246]})+W([[460,110],[460,150]]);
+  s+=el('R',600,170,600,290,{lab:'RL',lp:[624,226]})+T(624,250,'','val','start','id="zRL"')+W([[600,110],[600,170]])+W([[600,290],[600,370]]);
+  s+=`<circle cx="740" cy="230" r="30" fill="#fff" stroke="#1d2433" stroke-width="3"/>`+T(740,238,'V','','middle','style="font-weight:700"')+W([[740,260],[740,370]]);
+  s+=W([[140,264],[140,370],[740,370]])+W([[460,330],[460,370]]);
+  s+=dot(460,110)+dot(600,110)+dot(460,370)+dot(600,370);
+  // akım okları
+  s+=`<g id="aIs"><path d="M200,96 H236" stroke="#e8590c" stroke-width="4"/><path d="M236,96 l-10,-6 v12z" fill="#e8590c"/>`+T(214,82,'Is','','middle','style="fill:#e8590c;font-weight:700"')+`</g>`;
+  s+=`<g id="aIz"><path d="M420,170 V214" stroke="#e8590c" stroke-width="4"/><path d="M420,214 l-6,-10 h12z" fill="#e8590c"/>`+T(404,196,'Iz','','end','style="fill:#e8590c;font-weight:700"')+`</g>`;
+  s+=`<g id="aIl"><path d="M570,190 V234" stroke="#e8590c" stroke-width="4"/><path d="M570,234 l-6,-10 h12z" fill="#e8590c"/>`+T(556,216,'IL','','end','style="fill:#e8590c;font-weight:700"')+`</g>`;
+  // değer paneli
+  s+=`<rect x="790" y="40" width="0" height="0"/>`;
+  s+=`<g transform="translate(100,400)"><rect width="700" height="62" rx="10" fill="#f6f8fb" stroke="#d5dbe5"/>`+
+     T(20,40,'','','start','id="zIs" style="font-size:20px;font-weight:700"')+T(200,40,'','','start','id="zIz" style="font-size:20px;font-weight:700"')+T(380,40,'','','start','id="zIl" style="font-size:20px;font-weight:700"')+
+     T(545,40,'','','start','id="zVo" style="font-size:22px;font-weight:800;fill:#1864ab"')+`</g>`;
+  s+=T(740,300,'','val','middle','id="zVm" style="font-size:24px"');
+  s+=`</svg>`;
+  const st={vg:12,rl:1000,cur:{vg:12,rl:1000}};
+  const calc=(vg,rl)=>{const Rs=220,Vz=5.1;const vdiv=vg*rl/(Rs+rl);if(vdiv>Vz){const is=(vg-Vz)/Rs,il=Vz/rl;return{vo:Vz,is,il,iz:is-il}}return{vo:vdiv,is:vdiv/rl,il:vdiv/rl,iz:0}};
+  return{html:s,init(r){this.r=r;if(opt.vg)st.vg=st.cur.vg=opt.vg;if(opt.rl)st.rl=st.cur.rl=opt.rl;this.draw(true)},
+    cue(n){const m=n.match(/^vg(\d+)$/);if(m)st.vg=+m[1];const k=n.match(/^rl(\d+)$/);if(k)st.rl=+k[1]===1?1000:+k[1];
+      ['is','iz','il'].forEach(x=>{if(n===x){const g=this.r.querySelector('#a'+x[0].toUpperCase()+x.slice(1));g.style.transform='scale(1.0)';g.animate([{opacity:.2},{opacity:1},{opacity:.2},{opacity:1}],{duration:1200})}})},
+    draw(){const r=this.r,c=calc(st.cur.vg,st.cur.rl),f=x=>(x*1000).toFixed(1).replace('.',',')+' mA';
+      r.querySelector('#zVg').textContent=st.cur.vg.toFixed(1).replace('.',',')+' V';r.querySelector('#zRL').textContent=st.cur.rl>=1000?'1 kΩ':Math.round(st.cur.rl)+' Ω';
+      r.querySelector('#zIs').textContent='Is = '+f(c.is);r.querySelector('#zIz').textContent='Iz = '+f(c.iz);r.querySelector('#zIl').textContent='IL = '+f(c.il);
+      r.querySelector('#zVo').textContent='Vçıkış = '+c.vo.toFixed(2).replace('.',',')+' V';r.querySelector('#zVm').textContent=c.vo.toFixed(2).replace('.',',');
+      r.querySelector('#zZ').classList.toggle('on',c.iz>0.0005);r.querySelector('#zZ').classList.toggle('off',c.iz<=0.0005);
+      r.querySelector('#aIz').style.opacity=c.iz>0.0005?1:.15;
+      ['aIs','aIz','aIl'].forEach((id,i)=>{const v=[c.is,c.iz,c.il][i];r.querySelector('#'+id+' path').setAttribute('stroke-width',2+Math.min(8,v*160))})},
+    tick(){const a=st.cur;let ch=false;for(const k of['vg','rl']){const tgt=st[k];if(Math.abs(a[k]-tgt)>.01){a[k]+= (tgt-a[k])*.08;ch=true}else a[k]=tgt}if(ch)this.draw()}}};
+// ---- MOSFET kesit
+COMP.xsec=()=>{
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=`<rect x="120" y="230" width="660" height="200" rx="8" fill="#f3d9fa" stroke="#9c36b5" stroke-width="2"/>`+T(450,410,'p tipi gövde','','middle','style="fill:#862e9c;font-weight:700"');
+  s+=`<rect x="160" y="230" width="170" height="80" rx="30" fill="#a5d8ff" stroke="#1864ab" stroke-width="2"/>`+T(245,280,'n+','','middle','style="font-weight:800"');
+  s+=`<rect x="570" y="230" width="170" height="80" rx="30" fill="#a5d8ff" stroke="#1864ab" stroke-width="2"/>`+T(655,280,'n+','','middle','style="font-weight:800"');
+  s+=`<rect x="300" y="210" width="300" height="20" fill="#fff3bf" stroke="#e67700" stroke-width="2"/>`+T(620,206,'oksit (yalıtkan)','lb','start','style="font-size:15px"');
+  s+=`<rect x="300" y="160" width="300" height="50" rx="4" fill="#adb5bd" stroke="#495057" stroke-width="2"/>`+T(450,192,'KAPI (G)','','middle','style="font-weight:800"');
+  s+=W([[245,230],[245,120]])+W([[655,230],[655,120]])+W([[450,160],[450,90]]);
+  s+=T(245,110,'KAYNAK (S)','','middle','style="font-weight:800"')+T(655,110,'SAVAK (D)','','middle','style="font-weight:800"')+T(450,80,'','val','middle','id="xV"');
+  s+=`<g class="opt" id="xPlus">`+[330,380,430,480,530,570].map(x=>T(x,186,'+','','middle','style="fill:#e03131;font-weight:900;font-size:22px"')).join('')+`</g>`;
+  s+=`<rect class="opt" id="xCh" x="330" y="231" width="240" height="14" fill="#1864ab"/>`;
+  s+=`<g id="xEl"></g>`;
+  s+=T(450,350,'','','middle','id="xMsg" style="font-weight:700;font-size:21px"');
+  s+=`</svg>`;
+  const st={on:false,ps:[]};
+  return{html:s,init(r){this.r=r;this.set(false)},
+    set(on){st.on=on;const r=this.r;r.querySelector('#xPlus').classList.toggle('on',on);r.querySelector('#xCh').classList.toggle('on',on);
+      r.querySelector('#xV').textContent=on?'VGS > Vth':'VGS = 0';r.querySelector('#xMsg').textContent=on?'Kanal oluştu: elektronlar S → D akar':'Kanal yok: akım akmaz';r.querySelector('#xMsg').style.fill=on?'#2f9e44':'#e03131'},
+    cue(n){if(n==='on')this.set(true);if(n==='off')this.set(false)},
+    tick(t){const g=this.r.querySelector('#xEl');if(!st.on){g.innerHTML='';return}let h='';for(let i=0;i<9;i++){const x=250+((t*90+i*46)%410);h+=`<circle cx="${x}" cy="238" r="5" fill="#fff" stroke="#1864ab" stroke-width="2"/>`}g.innerHTML=h}}};
+// ---- IRFZ44N kartı
+COMP.to220=()=>{
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=`<rect x="90" y="60" width="200" height="40" rx="6" fill="#ced4da" stroke="#495057" stroke-width="2"/><circle cx="190" cy="80" r="11" fill="#fff" stroke="#495057" stroke-width="2"/>`;
+  s+=`<rect x="90" y="100" width="200" height="170" rx="6" fill="#212529"/>`+T(190,180,'IRFZ44N','','middle','style="fill:#fff;font-weight:700"');
+  [130,190,250].forEach((x,i)=>{s+=`<rect x="${x-9}" y="270" width="18" height="120" fill="#adb5bd" stroke="#495057"/>`+T(x,425,['G','D','S'][i],'big','middle','id="pin'+i+'"')+T(x,452,['kapı','savak','kaynak'][i],'lb','middle','style="font-size:15px"')});
+  const rows=[['vth','VGS(th)','2,0 – 4,0 V','iletime başlama gerilimi'],['rds','RDS(on)','≤ 17,5 mΩ','tam açıkken D–S direnci'],['vgs','VGS (en çok)','± 20 V','aşılırsa oksit delinir'],['ciss','Ciss','≈ 1470 pF','kapı giriş kapasitesi'],['bv','V(BR)DSS','≥ 55 V','D–S dayanım gerilimi']];
+  rows.forEach(([id,a,b,c],i)=>{const y=70+i*74;s+=`<g class="opt" id="r_${id}"><rect x="350" y="${y}" width="510" height="62" rx="10" fill="#f6f8fb" stroke="#d5dbe5"/>`+T(370,y+38,a,'','start','style="font-weight:800"')+T(540,y+38,b,'val')+T(690,y+38,c,'lb','start','style="font-size:15px"')+`</g>`});
+  s+=`</svg>`;
+  return{html:s,init(r){this.r=r},cue(n){const e=this.r.querySelector('#r_'+n);if(e)e.classList.add('on');if(n==='pin')this.r.querySelectorAll('[id^=pin]').forEach((p,i)=>p.animate([{fill:'#1d2433'},{fill:'#e8590c'},{fill:'#1d2433'}],{duration:900,delay:i*500}))}}};
+// ---- MOSFET test devresi (Föy Deney 1)
+COMP.mosckt=()=>{
+  const mx=566,my=300;
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=T(250,46,'+12 V','','start','style="font-weight:800"')+W([[320,40],[580,40]])+dot(580,40);
+  s+=el('R',580,40,580,130,{lab:'R1 1 kΩ',lp:[604,92]})+`<circle class="ledglow" id="ledG" cx="580" cy="180" r="34"/>`+el('LED',580,150,580,214,{lab:'LED',lp:[604,188]})+W([[580,130],[580,150]])+W([[580,214],[580,256]]);
+  s+=mosfet(mx,my,{id:'mf'})+T(mx+30,my-24,'D','lb')+T(mx+30,my+36,'S','lb')+T(mx-36,my-12,'G','lb')+T(mx+50,my+6,'IRFZ44N','lb');
+  s+=W([[580,344],[580,380]])+gnd(580,380);
+  s+=el('R',340,300,420,300,{lab:'R2 10 kΩ',lp:[380,276],la:'middle'})+W([[420,300],[522,300]])+dot(500,300);
+  // Cgs
+  s+=`<g class="opt" id="cgs"><path d="M500,300 V318" stroke="#1864ab" stroke-width="3" stroke-dasharray="6 5"/>`+el('C',500,318,500,352,{})+`<path d="M500,352 V368 H580" stroke="#1864ab" stroke-width="3" stroke-dasharray="6 5" fill="none"/>`+T(492,412,'CGS ≈ 1,4 nF','val','start')+`</g>`;
+  s+=`<g id="qPlus">`+[0,1,2,3].map(i=>T(510+i*0,268-i*0,'','','middle')).join('')+`</g>`;
+  s+=T(512,330,'','','start','id="qLab" style="fill:#e03131;font-weight:900;font-size:22px"');
+  // 3 konumlu anahtar
+  s+=`<circle cx="320" cy="300" r="6" fill="#1d2433"/>`+W([[320,300],[340,300]]);
+  s+=`<circle cx="250" cy="230" r="6" fill="#fff" stroke="#1d2433" stroke-width="3"/>`+T(236,236,'+12 V','','end')+W([[250,224],[250,40],[320,40]]);
+  s+=`<circle cx="250" cy="300" r="6" fill="#fff" stroke="#1d2433" stroke-width="3"/>`+T(236,306,'boşta','lb','end');
+  s+=`<circle cx="250" cy="370" r="6" fill="#fff" stroke="#1d2433" stroke-width="3"/>`+T(236,376,'toprak','','end')+W([[250,376],[250,396]])+gnd(250,396);
+  s+=`<line id="lever" x1="320" y1="300" x2="256" y2="300" stroke="#e8590c" stroke-width="6" stroke-linecap="round"/>`;
+  s+=flow('mF',[[320,40],[580,40],[580,380]]);
+  s+=`<g class="opt" id="pd">`+dot(455,300)+el('R',455,300,455,380,{})+gnd(455,380)+T(440,350,'10 kΩ','','end','style="fill:#2f9e44;font-weight:700"')+T(440,372,'aşağı çekme','','end','style="fill:#2f9e44;font-size:15px"')+`</g>`;
+  s+=`<rect x="640" y="140" width="230" height="70" rx="10" fill="#f6f8fb" stroke="#d5dbe5"/>`+T(655,170,'','','start','id="mV" style="font-weight:800"')+T(655,196,'','lb','start','id="mS" style="font-size:16px"');
+  s+=`</svg>`;
+  const st={sw:'mid',q:0};
+  return{html:s,init(r){this.r=r;this.upd()},
+    upd(){const r=this.r,pos={up:[256,232],mid:[256,300],dn:[256,368]}[st.sw];const l=r.querySelector('#lever');l.setAttribute('x2',pos[0]);l.setAttribute('y2',pos[1]);
+      if(st.sw==='up')st.q=1;if(st.sw==='dn')st.q=0;const on=st.q>0.5;
+      r.querySelector('#ledG').classList.toggle('on',on);r.querySelector('#mF').classList.toggle('on',on);r.querySelector('#mf_ch').classList.toggle('on',on);
+      r.querySelector('#qLab').textContent=on?'+ + +':'';
+      r.querySelector('#mV').textContent='VGS ≈ '+(on?'12 V':'0 V')+(st.sw==='mid'&&on?' (tutuluyor)':'');
+      r.querySelector('#mS').textContent=on?'MOSFET iletimde · LED yanık':'MOSFET kesimde · LED sönük'},
+    cue(n){if(n==='g12')st.sw='up';if(n==='gfloat')st.sw='mid';if(n==='ggnd')st.sw='dn';if(n==='cgs')this.r.querySelector('#cgs').classList.add('on');if(n==='pd')this.r.querySelector('#pd').classList.add('on');this.upd()}}};
+// ---- Gövde diyodu testi
+COMP.bodydiode=()=>{
+  const mx=360,my=230;
+  let s=`<svg class="sch" viewBox="0 0 900 470">`;
+  s+=mosfet(mx,my,{id:'bd',body:true})+T(mx+20,my-56,'D (savak)','','start','style="font-weight:700"')+T(mx+20,my+74,'S (kaynak)','','start','style="font-weight:700"')+T(mx-60,my+6,'G','','end','style="font-weight:700"');
+  s+=T(mx+70,my+6,'gövde diyodu','lb');
+  s+=`<g class="opt" id="jmp"><path d="M${mx-44},${my} C${mx-90},${my} ${mx-90},${my+60} ${mx+14},${my+60}" stroke="#2f9e44" stroke-width="5" fill="none"/>`+T(mx-110,my+80,'G–S köprüle (≈1 s): kapıyı boşalt','','start','style="fill:#2f9e44;font-weight:700;font-size:17px"')+`</g>`;
+  // multimetre
+  s+=`<g transform="translate(640,60)"><rect width="200" height="300" rx="18" fill="#c92a2a"/><rect x="18" y="20" width="164" height="80" rx="8" fill="#d8f5a2"/>`+T(100,74,'','','middle','id="dmm" style="font-size:38px;font-weight:800;font-family:ui-monospace,monospace"')+T(100,140,'⊣◁⊢  diyot','','middle','style="fill:#fff;font-weight:700"')+
+     `<circle cx="60" cy="250" r="14" fill="#212529"/><circle cx="140" cy="250" r="14" fill="#e03131" stroke="#fff" stroke-width="2"/>`+T(60,290,'COM','','middle','style="fill:#fff;font-size:14px"')+T(140,290,'V','','middle','style="fill:#fff;font-size:14px"')+`</g>`;
+  s+=`<path id="pr" d="" stroke="#e03131" stroke-width="5" fill="none"/><path id="pb" d="" stroke="#212529" stroke-width="5" fill="none"/>`;
+  s+=`<polyline class="flow" id="bdF" points="${mx+44},${my+30} ${mx+44},${my-30}"/>`;
+  s+=T(450,440,'','','middle','id="bdMsg" style="font-weight:800;font-size:22px"');
+  s+=`</svg>`;
+  const st={m:'none'};
+  return{html:s,init(r){this.r=r;this.upd()},
+    upd(){const r=this.r,S=[mx+14,my+44],D=[mx+14,my-44];const red=st.m==='rev'?D:S,blk=st.m==='rev'?S:D;
+      const show=['fwd','rev','bad'].includes(st.m);
+      r.querySelector('#pr').setAttribute('d',show?`M780,310 C780,420 ${red[0]+60},${red[1]+80} ${red[0]},${red[1]}`:'');
+      r.querySelector('#pb').setAttribute('d',show?`M700,310 C700,400 ${blk[0]+120},${blk[1]-90} ${blk[0]},${blk[1]}`:'');
+      r.querySelector('#dmm').textContent={none:'----',fwd:'0.541',rev:'OL',bad:'0.000',dis:'----'}[st.m];
+      r.querySelector('#bdF').classList.toggle('on',st.m==='fwd');
+      r.querySelector('#bd_bd').classList.toggle('dg',true);r.querySelector('#bd_bd').classList.toggle('on',st.m==='fwd');
+      const msg={none:'',dis:'Önce kapıyı boşalt',fwd:'Kırmızı S, siyah D → ≈0,54 V: gövde diyodu iletir',rev:'Problar ters → OL: kanal kapalı, sağlam',bad:'İki yönde de ≈0 V → D–S kısa devre: BOZUK'}[st.m];
+      const m=r.querySelector('#bdMsg');m.textContent=msg;m.style.fill=st.m==='bad'?'#e03131':st.m==='dis'?'#2f9e44':'#1864ab'},
+    cue(n){if(n==='dis'){this.r.querySelector('#jmp').classList.add('on');st.m='dis'}if(['fwd','rev','bad'].includes(n)){this.r.querySelector('#jmp').classList.remove('on');st.m=n}this.upd()}}};
+// ---- Başlık sahnesi
+COMP.title=(o)=>({html:`<div class="title-scene"><h3>${o.h}</h3><p>${o.p}</p></div>`});
+// ---- Görsel (ekran görüntüsü) + yakınlaştırma + işaretler + değiştirme
+COMP.img=(o)=>{
+  let h=`<div class="imgv"><div class="imgbox"><img src="${o.src}" alt="">`;
+  for(const[k,src]of Object.entries(o.swap||{}))h+=`<img class="swap" data-k="${k}" src="${src}" alt="">`;
+  for(const[k,m]of Object.entries(o.marks||{}))h+=`<div class="mk ${m.below?'below':''}" data-k="${k}" style="left:${m.r[0]}%;top:${m.r[1]}%;width:${m.r[2]}%;height:${m.r[3]}%"><span>${m.t}</span></div>`;
+  h+=`</div><div class="src">Kaynak: lab.academictranslate.com · ${o.cap||''}</div></div>`;
+  return{html:h,
+    init(r){this.r=r;this.box=r.querySelector('.imgbox');const img=r.querySelector('img');const fit=()=>{const iv=r.querySelector('.imgv'),v={width:iv.offsetWidth,height:iv.offsetHeight},iw=img.naturalWidth,ih=img.naturalHeight;if(!iw)return;
+        const sc=Math.min(v.width/iw,v.height/ih)*.98;this.bw=iw*sc;this.bh=ih*sc;this.box.style.width=this.bw+'px';this.vw=v.width;this.vh=v.height;this.zoom(this.z||null,true)};
+      if(img.complete)fit();else img.onload=fit;},
+    zoom(rc,now){this.z=rc;if(!this.bw)return;const b=this.box;if(!rc){b.style.transform='';return}
+      const[x,y,w,hh]=rc;const s=Math.min(1/w,1/hh)*.92;const tx=-(x+w/2)*this.bw*s+this.bw/2,ty=-(y+hh/2)*this.bh*s+this.bh/2;b.style.transform=`translate(${tx}px,${ty}px) scale(${s})`},
+    cue(n){const r=this.r;r.querySelectorAll(`.mk[data-k="${n}"]`).forEach(m=>m.classList.add('show'));
+      r.querySelectorAll(`img.swap[data-k="${n}"]`).forEach(m=>m.classList.add('show'));
+      if(o.zoom&&n in o.zoom)this.zoom(o.zoom[n]);
+      if(o.hide&&o.hide[n])o.hide[n].forEach(k=>r.querySelectorAll(`.mk[data-k="${k}"]`).forEach(m=>m.classList.remove('show')))}}};
+// ---- Kendini dene
+COMP.quiz=(o)=>{let h=`<div class="quiz">`;o.q.forEach(([q,a],i)=>h+=`<div class="qq" data-i="${i+1}"><div>${i+1}. ${q}</div><div class="ans">✔ ${a}</div></div>`);h+=`</div>`;
+  return{html:h,init(r){this.r=r;r.querySelectorAll('.qq').forEach(q=>q.onclick=()=>q.classList.toggle('ans-on'))},
+    cue(n){const m=n.match(/^q(\d)$/);if(m)this.r.querySelector(`.qq[data-i="${m[1]}"]`).classList.add('show');if(n==='a')this.r.querySelectorAll('.qq').forEach(q=>q.classList.add('show','ans-on'))}}};
+
+/* =====================================================================
+   SAHNELER  —  [[işaret]] anlatımdaki tetikleyicidir (seste okunmaz)
+   ===================================================================== */
+const G='gorseller/site/';
+const SC=[];const add=(sec,title,vis,text,pts)=>SC.push({sec,title,vis,text,pts:pts||[]});
+const SCOPE_ROW=[13.2,56.6,51.5,5.4],CH1TAG=[8.6,61.8,8.8,4],CH2TAG=[17.6,61.8,8.8,4],SCREEN=[12.9,12.6,38.8,45];
+
+// ------------------------------------------------ GİRİŞ
+add('Giriş','Güç kaynağının yapı taşları',['block'],
+`Merhaba. Bu derste bir güç kaynağının yapı taşlarını, Elektronik Laboratuvarı simülatöründeki gerçek deneyler üzerinden adım adım inceleyeceğiz. [[b1]]Prizden gelen iki yüz otuz voltluk alternatif gerilimi [[b2]]önce trafo düşürür. [[b3]]Doğrultmaç bu gerilimi tek yönlü hâle getirir, [[b4]]filtre kondansatörü dalgalanmayı azaltır, [[b5]]regülatör de çıkışı sabit tutar. [[b6]]Son bölümde yükü açıp kapatan bir anahtar olarak MOSFET'i tanıyacak ve sağlamlık testini yapacağız.`);
+
+// ------------------------------------------------ A · YARIM DALGA
+add('Yarım dalga','Yarım dalga doğrultmaç: devre',['halfwave'],
+`İlk deneyimiz yarım dalga doğrultmaç. [[p1]]Trafonun sekonderi on iki volt etkin değer verir. Tepe değeri on iki çarpı kök iki, yani yaklaşık on yedi volttur. [[p2]]Trafonun A ucuna bir en dört bin yedi kodlu bir diyot, [[p3]]onun arkasına da bir kiloohmluk yük direnci bağlıyoruz. [[p4]]Osiloskobun birinci kanalı trafo çıkışını, ikinci kanalı yük gerilimini ölçecek. İki kanalın toprak klipsi de trafonun orta ucuna bağlı.`,
+[['p1','Trafo: 12 V rms → Vp = 12·√2 ≈ 17 V'],['p2','Diyot: 1N4007 (1000 V · 1 A)'],['p3','Yük: RL = 1 kΩ'],['p4','CH1: trafo çıkışı · CH2: yük gerilimi']]);
+add('Yarım dalga','Diyot ne zaman iletir?',['halfwave'],
+`[[pos]]Pozitif alternansta A ucu orta uca göre pozitiftir. Diyot doğru yönde kutuplanır ve iletime geçer; akım diyottan ve yük direncinden akar. Çıkış, girişi yaklaşık bir diyot düşümü eksiğiyle izler. [[neg]]Negatif alternansta diyot ters yönde kutuplanır ve akımı keser; bu yarım periyot boyunca yük gerilimi sıfırdır. [[run]]Sonuçta çıkışta yalnızca pozitif yarım dalgalar kalır. Akım artık tek yönlü, ama hâlâ çok dalgalı.`,
+[['pos','Pozitif alternans: doğru polarma → diyot iletir'],['neg','Negatif alternans: ters polarma → akım yok'],['run','Çıkış: yalnız pozitif yarım dalgalar (50 Hz)']]);
+add('Yarım dalga','Simülatörde kurulum',['img',{src:G+'d3_s1_bbwrap.png',cap:'Deney 3, adım 1',
+  marks:{m1:{r:[1.5,44,13,15],t:'Trafo 12-0-12 V'},m2:{r:[24.5,51.5,5,8],t:'Diyot 7→11'},m3:{r:[29.8,55.5,4.6,6],t:'RL 11→15',below:1},m4:{r:[22.6,47.5,8.6,13],t:'CH1 · CH2 uçları',below:1}},
+  zoom:{m2:[.0,.33,.5,.55]},hide:{m4:['m2','m3']}}],
+`Simülatörde devre hazır kurulmuş olarak gelir. [[m1]]Solda yalıtımlı trafo var; A ucu yedinci sütunda, orta ucu eksi rayında. [[m2]]Diyot yedinci sütundan on birinci sütuna, [[m3]]yük direnci on birden on beşe takılı. [[m4]]Sarı kablo osiloskobun birinci kanalı, mavi kablo ikinci kanalı; toprak klipsleri alttaki eksi rayında. Bu kurulum, gerçek laboratuvarda breadboard üzerinde yapacağınız bağlantıların birebir aynısıdır.`,
+[['m1','Trafo A ucu: 7. sütun · orta uç: – rayı'],['m2','Diyot: 7 → 11'],['m3','Yük direnci: 11 → 15'],['m4','Prob toprakları: – rayı']]);
+add('Yarım dalga','Osiloskopta yarım dalga',['img',{src:G+'d3_s3_scope.png',cap:'Deney 3, adım 3',
+  marks:{m1:{r:CH1TAG,t:'CH1: giriş',below:1},m2:{r:CH2TAG,t:'CH2: çıkış',below:1},m3:{r:[13.2,56.8,7.6,5],t:'Vmax 16,3 V'},m4:{r:[28.4,56.8,7.6,5],t:'Vavg 5,07 V'},m5:{r:[36,56.8,7.6,5],t:'50 Hz',below:1}},
+  zoom:{m3:[.08,.05,.55,.65]}}],
+`Osiloskopta AUTO tuşuna basınca iki dalga görünür. [[m1]]Sarı renkli birinci kanal, on yedi volt tepeli tam bir sinüs. [[m2]]Mavi renkli ikinci kanal ise yalnızca pozitif yarım dalgalardan oluşuyor. [[m3]]Ölçüm satırına bakalım: çıkışın tepe değeri on altı virgül üç volt. Girişten yaklaşık yedi yüz milivolt eksik; bu fark diyot üzerindeki gerilim düşümüdür. [[m4]]Osiloskobun hesapladığı ortalama beş virgül sıfır yedi volt, [[m5]]frekans ise girişle aynı, elli hertz.`,
+[['m3','Çıkış tepe: 16,3 V = 17 V − diyot düşümü'],['m4','Ortalama (Vavg): 5,07 V'],['m5','Frekans: 50 Hz']]);
+add('Yarım dalga','Ortalama değer: Vdc = Vp / π',['img',{src:G+'d3_s4_mm.png',cap:'Deney 3, adım 4 · multimetre V⎓'}],
+`Multimetreyi doğru gerilim konumunda çıkışa bağladığımızda ortalama değeri okuruz. Yarım dalga için ortalama, tepe değerin pi sayısına bölümüdür. [[f1]]On altı virgül üç bölü pi, yaklaşık beş virgül iki volt eder. [[f2]]Multimetre beş virgül sıfır sekiz volt gösteriyor; hesaba çok yakın. [[f3]]Dikkat edin: on iki voltluk bir trafodan yalnızca beş volt civarında doğru gerilim alabildik, çünkü periyodun yarısı hiç kullanılmıyor.`,
+[['f1','Vdc = Vp / π = 16,3 / 3,14 ≈ 5,2 V'],['f2','Ölçülen: 5,08 V (multimetre V⎓)'],['f3','Periyodun yarısı boşa gidiyor']]);
+add('Yarım dalga','Filtre kondansatörü',['halfwave'],
+`Çıkışı düzleştirmek için yüke paralel bir kondansatör ekliyoruz. [[cap]]Diyot iletirken kondansatör tepe değerine kadar dolar. [[dis]]Diyot kesimdeyken yükü kondansatör besler ve yavaşça boşalır. [[run]]Bu dolma ve boşalma, çıkışta dalgalanma dediğimiz küçük bir testere dişi oluşturur. [[f]]Dalgalanmanın tepeden tepeye değeri yaklaşık olarak, yük akımının frekans ile kapasitenin çarpımına bölümüdür.`,
+[['cap','Dolma: diyot iletirken C tepe değere şarj olur'],['dis','Boşalma: diyot kesimde, yükü C besler'],['f','ΔV ≈ I / (f · C)']]);
+add('Yarım dalga','100 µF ve 1000 µF ile ölçüm',['img',{src:G+'d3_s5_scope.png',cap:'Deney 3, adım 5 ve 6',swap:{sw:G+'d3_s6_scope.png'},
+  marks:{m1:{r:SCREEN,t:'100 µF: dalgalanma 2,64 V'},m2:{r:SCREEN,t:'1000 µF: dalgalanma 0,29 V'}},hide:{sw:['m1']},zoom:{}}],
+`Yüz mikrofaradlık kondansatörle ölçüm yapalım. [[m1]]Ortalama gerilim on dört virgül dokuz volta çıktı, dalgalanma ise iki virgül altı dört volt. [[f1]]Formülle kontrol edelim: yük akımı yaklaşık on beş miliamper; elli hertz çarpı yüz mikrofarad, beş binde bir eder. On beş miliamperi buna bölünce yaklaşık üç volt buluruz. [[sw]]Kapasiteyi bin mikrofarada çıkarınca [[m2]]dalgalanma on kat azalarak iki yüz doksan üç milivolta iner, ortalama da on beş virgül dokuz volt olur.`,
+[['m1','C = 100 µF → Vort 14,9 V · ΔV 2,64 V'],['f1','Hesap: 0,015 / (50 · 100 µ) ≈ 3 V'],['m2','C = 1000 µF → Vort 15,9 V · ΔV 0,29 V']]);
+add('Yarım dalga','Önemli noktalar',['halfwave'],
+`Yarım dalga doğrultmaçta dikkat edilecek noktaları toparlayalım. [[p1]]Diyodun ters yöndeki gerilim dayanımı yeterli olmalı. Kondansatörlü devrede diyot, negatif alternansta yaklaşık iki kat tepe gerilime, yani otuz dört volta maruz kalır; bir en dört bin yedi bin volta dayandığı için rahattır. [[p2]]Büyük kondansatör dalgalanmayı azaltır ama açılışta ve her tepe noktasında diyottan büyük darbe akımları çeker. [[p3]]Küçük dalgalanmayı ayrıntılı görmek için ikinci kanalı AC kuplaja alabilirsiniz. [[p4]]Ve en önemlisi: yarım dalga, periyodun yarısını boşa harcar. Bunu köprü doğrultmaç çözer.`,
+[['p1','PIV: kondansatörle ≈ 2·Vp ≈ 34 V → 1N4007 yeterli'],['p2','Büyük C → büyük darbe (inrush) akımı'],['p3','Dalgalanmayı görmek için CH2: AC kuplaj'],['p4','Yarım periyot kullanılmıyor → köprüye geç']]);
+add('Yarım dalga','Kendini dene',['quiz',{q:[['Trafo 12 V rms veriyor. Filtresiz yarım dalga çıkışının ortalaması yaklaşık kaç volt?','≈ 5 V (16,3 / π)'],['Kondansatörü iki katına çıkarırsak dalgalanma nasıl değişir?','Yaklaşık yarıya iner (ΔV ≈ I/(f·C))'],['Çıkış tepe değeri neden girişten küçük görünür?','Diyot üzerinde ≈ 0,7–0,8 V düşer']]}],
+`Kendinizi deneyin. [[q1]]Birinci soru: trafo on iki volt etkin değer veriyorsa, filtresiz yarım dalga çıkışının ortalaması yaklaşık kaç volttur? [[q2]]İkinci soru: kondansatörü iki katına çıkarırsak dalgalanma nasıl değişir? [[q3]]Üçüncü soru: osiloskopta çıkışın tepe değeri neden girişten küçük görünür? Cevapları düşünün. [[a]]Birincisi yaklaşık beş volt; ikincisinde dalgalanma yarıya iner; üçüncüsünde fark, diyot üzerindeki yaklaşık yedi yüz milivoltluk düşümdür.`);
+
+// ------------------------------------------------ B · KÖPRÜ
+add('Köprü','Köprü doğrultmaç: dört diyot',['bridge'],
+`Şimdi köprü doğrultmaca geçiyoruz. [[p1]]Dört diyot bir elmas şeklinde bağlanır. Trafonun iki ucu köprünün iki yan köşesine, yük ise üst ve alt köşelere gelir. [[p2]]Orta uçlu trafoya gerek yoktur; burada trafonun A ucu ile orta ucu arasındaki on iki voltu kullanıyoruz, B ucu boşta. [[p3]]Yükün üst ucu her zaman artı, alt ucu her zaman eksidir.`,
+[['p1','4 diyot: D1 · D2 · D3 · D4'],['p2','Orta uç gerekmez (A–CT: 12 V rms)'],['p3','Yük: + ve – köşeleri arasında']]);
+add('Köprü','Akım yolu: iki alternans',['bridge'],
+`[[pos]]A ucu pozitifken akım A'dan D1 üzerinden artı köşeye, oradan yükten aşağı ve D4 üzerinden orta uca döner. [[neg]]Orta uç pozitifken bu kez D2 ve D3 iletir; akım yine yükün üst ucundan girer. [[run]]Yani her iki yarım periyotta da yükten aynı yönde akım geçer. Çıkışta her periyotta iki tepe oluştuğu için dalgalanma frekansı yüz hertze çıkar. [[p4]]Her yarım periyotta iki diyot seri olduğundan, gerilim düşümü de iki diyot kadardır.`,
+[['pos','A pozitif: D1 + D4 iletir'],['neg','CT pozitif: D2 + D3 iletir'],['run','Yük akımı hep aynı yönde → 100 Hz'],['p4','Düşüm: 2 × ≈ 0,8 V']]);
+add('Köprü','Yarım dalga ile karşılaştırma',['compare'],
+`İki doğrultmacı yan yana koyalım. Yarım dalgada her periyotta tek tepe vardır, dalgalanma frekansı elli hertzdir ve ortalama, tepe değerin pi'ye bölümüdür. Tam dalga köprüde her periyotta iki tepe vardır; frekans yüz hertz, ortalama ise iki çarpı tepe değer bölü pi'dir. Aynı kondansatör, iki kat sık dolduğu için dalgalanmayı yarıya indirir.`);
+add('Köprü','Osiloskopta köprü çıkışı',['img',{src:G+'d5_s2_scope.png',cap:'Deney 5, adım 2',
+  marks:{m1:{r:[13.2,56.8,7.6,5],t:'Vmax 15,6 V'},m2:{r:[20.8,56.8,7.6,5],t:'Vavg 9,16 V',below:1},m3:{r:[28.4,56.8,7.6,5],t:'100 Hz'}},zoom:{m1:[.08,.05,.55,.65]}}],
+`Osiloskop ekranında tam dalga doğrultulmuş çıkışı görüyoruz; her yarım periyot artık pozitif. [[m1]]Tepe değeri on beş virgül altı volt. Yarım dalgada on altı virgül üç volttu; aradaki yaklaşık yedi yüz milivoltluk fark, akım yolundaki ikinci diyodun düşümüdür. [[m2]]Ortalama dokuz virgül bir altı volt. [[m3]]Frekans ölçümü yüz hertz: giriş elli hertz, çıkış bunun iki katı.`,
+[['m1','Tepe: 15,6 V (17 V − 2 diyot düşümü)'],['m2','Ortalama: 9,16 V'],['m3','Frekans: 100 Hz']]);
+add('Köprü','Ortalama: Vdc = 2·Vp / π',['img',{src:G+'d5_s3_mm.png',cap:'Deney 5, adım 3 · multimetre V⎓'}],
+`Multimetre dokuz virgül beş üç volt gösteriyor. [[f1]]Tam dalgada ortalama, iki çarpı tepe değer bölü pi'dir: iki çarpı on beş virgül altı, bölü pi, yaklaşık dokuz virgül dokuz volt. Ölçüm biraz düşük, çünkü diyotlar sinüsün başında ve sonunda kısa bir süre iletmez. [[f2]]Sonuç yarım dalganın neredeyse iki katı. [[f3]]Orta uçlu tam dalgadaki on virgül üç voltun biraz altında kalır, çünkü köprüde akım iki diyottan geçer.`,
+[['f1','Vdc = 2·Vp/π = 2·15,6/π ≈ 9,9 V · ölçülen 9,53 V'],['f2','Yarım dalganın ≈ 2 katı'],['f3','Orta uçludan (≈10,3 V) biraz düşük: 2 diyot']]);
+add('Köprü','Dikkat: osiloskop toprağı tuzağı',['bridge'],
+`Köprü doğrultmaçta çok sık yapılan ve diyot yakan bir hata var. [[p1]]Osiloskobun toprak klipsi, priz üzerinden şebeke toprağına bağlıdır. Birinci kanalın toprağı zaten eksi rayında. [[trap]]Şimdi ikinci kanalın ucunu A'ya, toprak klipsini de trafonun orta ucuna takarsak, orta uç şebeke toprağı üzerinden eksi rayına kısa devre olur. [[p3]]Bu da D4 diyodunu kısa devre eder; her yarım periyotta trafo çok büyük akım verir ve bir diyot yanar.`,
+[['p1','Osiloskop toprağı = şebeke toprağı'],['trap','Farklı noktalara takılan iki toprak klipsi → kısa devre'],['p3','D4 kısa devre → diyot yanar']]);
+add('Köprü','Hatalı ölçüm ve doğrusu',['img',{src:G+'d5_s4_scope.png',cap:'Deney 5, adım 4 (hatalı ölçüm) ve 5',swap:{fix:G+'d5_s5_scope.png'},
+  marks:{m1:{r:SCREEN,t:'Köprü bozuldu: çıkış yarım dalga'}},hide:{fix:['m1']}}],
+`Simülatörde bu hatalı bağlantıyı yaptığımızda sonucu hemen görüyoruz. [[m1]]Çıkış artık tam dalga değil; köprü yarım dalga gibi çalışıyor ve multimetre dokuz virgül beş yerine beş virgül sıfır sekiz volt gösteriyor. Gerçek devrede bu sırada bir diyot aşırı akımdan yanar. [[fix]]Doğru yöntem, toprak klipsini çıkarmak ve trafo uçlarını iki kanalın farkıyla, yani CH1 eksi CH2 matematik fonksiyonuyla ya da yalıtımlı diferansiyel probla ölçmektir.`,
+[['m1','Hatalı bağlantı: çıkış 9,53 V → 5,08 V'],['fix','Doğrusu: CH1 − CH2 (MATH) fark ölçümü'],['fix','ya da yalıtımlı (diferansiyel) prob']]);
+add('Köprü','Kendini dene',['quiz',{q:[['Köprüde her yarım periyotta kaç diyot iletir?','İki diyot (D1+D4 ya da D2+D3)'],['Köprü çıkışındaki dalgalanma frekansı kaç hertz?','100 Hz (girişin iki katı)'],['Osiloskop toprak klipsini neden trafonun ucuna takmamalıyız?','Toprak şebekeye bağlı: bir diyot kısa devre olur ve yanar']]}],
+`Kendinizi deneyin. [[q1]]Köprüde her yarım periyotta kaç diyot iletir? [[q2]]Çıkıştaki dalgalanma frekansı kaç hertzdir? [[q3]]Osiloskobun toprak klipsini neden trafonun ucuna takmamalıyız? [[a]]Cevaplar: her yarım periyotta iki diyot iletir; dalgalanma frekansı yüz hertzdir; toprak klipsi şebeke toprağına bağlı olduğu için bir diyodu kısa devre eder ve yakar.`);
+
+// ------------------------------------------------ C · ZENER
+add('Zener regülatör','Neden regülatör?',['block'],
+`Filtreli doğrultmaç dalgalanmayı azaltır, ama çıkışı sabit tutmaz. [[b4]]Şebeke gerilimi değiştiğinde ya da yük daha fazla akım çektiğinde çıkış da değişir. [[b5]]Bunu çözmek için regülatör kullanırız. En basit regülatör, bir seri direnç ile ters yönde bağlanmış bir zener diyottan oluşur.`);
+add('Zener regülatör','Zener diyot karakteristiği',['ivcurve'],
+`[[fwd]]Zener diyot doğru yönde sıradan bir diyot gibi yaklaşık yedi yüz milivoltta iletir. [[rev]]Ters yönde ise belirli bir gerilime kadar neredeyse hiç akım geçirmez. [[bd]]Bu gerilime zener gerilimi denir; bizim diyotta beş virgül bir volt. Kırılma bölgesinde akım çok değişse bile gerilim neredeyse sabit kalır. [[op]]Regülatörde zener tam bu bölgede çalıştırılır.`,
+[['fwd','İleri yön: ≈ 0,7 V'],['rev','Ters yön: Vz\'ye kadar akım yok'],['bd','Kırılma: akım değişir, gerilim ≈ Vz = 5,1 V']]);
+add('Zener regülatör','Devre ve akımlar',['zener'],
+`Devremizde on iki voltluk ayarlı kaynak, iki yüz yirmi ohmluk seri direnç, beş virgül bir voltluk zener ve bir kiloohmluk yük var. [[is]]Seri dirençten geçen akım, giriş ile zener gerilimi farkının dirence bölümüdür: on iki eksi beş virgül bir, bölü iki yüz yirmi, yaklaşık otuz bir miliamper. [[il]]Yük akımı beş virgül bir bölü bin, yaklaşık beş miliamper. [[iz]]Aradaki yaklaşık yirmi altı miliamperi zener çeker. Regülasyonun şartı, zener akımının sıfırdan büyük kalmasıdır.`,
+[['is','Is = (Vg − Vz) / Rs = (12 − 5,1) / 220 ≈ 31 mA'],['il','IL = Vz / RL = 5,1 / 1000 ≈ 5 mA'],['iz','Iz = Is − IL ≈ 26 mA  (> 0 olmalı)']]);
+add('Zener regülatör','Ölçüm: çıkış gerilimi ve zener akımı',['img',{src:G+'d9_s2_mm.png',cap:'Deney 9, adım 2 ve 5',swap:{sw:G+'d9_s5_mm.png'}}],
+`[[m1]]Multimetre çıkışta beş virgül bir dört volt okuyor. Kaynak on iki volt olduğu hâlde çıkış zener geriliminde kalıyor. [[sw]]Zener akımını ölçmek için zenerin anot bağlantısını söküp multimetreyi miliamper kademesinde seri bağlıyoruz: yirmi beş virgül sekiz sekiz miliamper. Hesapladığımız yirmi altı miliampere çok yakın. [[pz]]Zenerin harcadığı güç, gerilim çarpı akım: yaklaşık sıfır virgül on üç vat.`,
+[['m1','Vçıkış = 5,14 V (Vg = 12 V)'],['sw','Iz ölçülen = 25,88 mA (hesap ≈ 26 mA)'],['pz','Pz = 5,1 V × 0,026 A ≈ 0,13 W']]);
+add('Zener regülatör','Giriş değişimi',['zener'],
+`[[vg15]]Kaynağı on beş volta çıkaralım. Çıkış yine yaklaşık beş virgül bir volt; simülatörde beş virgül bir beş okunuyor. Fazla gerilim seri dirençte düşer, artan akımı zener üstlenir. [[vg5]]Şimdi girişi beş volta indirelim. Giriş zener geriliminin altına düştü, zener iletmez. Devre sıradan bir gerilim bölücüye döner ve çıkış dört virgül bir volta düşer. Regülasyon kayboldu.`,
+[['vg15','Vg = 15 V → Vçıkış = 5,15 V (regüle)'],['vg5','Vg = 5 V → Vçıkış = 4,10 V (bölücü)'],['vg5','Şart: bölücü gerilimi Vz\'nin üstünde olmalı']]);
+add('Zener regülatör','Yük değişimi',['zener',{vg:12}],
+`[[rl220]]Girişi tekrar on iki volta alıp yükü iki yüz yirmi ohma düşürelim. Yük akımı yaklaşık yirmi üç miliampere çıkar, ama seri direnç hâlâ otuz bir miliamper verebiliyor. Kalan sekiz miliamperi zener çeker ve çıkış beş virgül bir bir volt olur. [[rl100]]Yükü yüz ohma indirince yük elli bir miliamper ister. Seri direnç bunu veremez, zener akımı sıfıra iner ve çıkış üç virgül yedi beş volta düşer. [[f]]En küçük yük direnci, zener gerilimi çarpı seri direnç bölü giriş ile zener gerilimi farkıdır: yaklaşık yüz altmış üç ohm.`,
+[['rl220','RL = 220 Ω → IL ≈ 23 mA, Iz ≈ 8 mA, 5,11 V'],['rl100','RL = 100 Ω → Iz = 0, Vçıkış = 3,75 V'],['f','RL,min = Vz·Rs / (Vg − Vz) ≈ 163 Ω']]);
+add('Zener regülatör','Tasarım kuralları',['zener',{vg:12}],
+`Tasarım kurallarını özetleyelim. [[p1]]Seri direnç en kötü duruma göre seçilir: en düşük giriş gerilimi ve en büyük yük akımında bile zener akımı sıfırın üstünde kalmalı. [[p2]]Zenerin gücü ise ters en kötü durumda, yani en yüksek girişte ve yüksüz çalışmada hesaplanır. On beş voltta yüksüz durumda zener yaklaşık sıfır virgül iki üç vat harcar; yarım vatlık bir zener güvenlidir. [[p3]]Seri direncin gücünü de unutmayın: aynı durumda yaklaşık sıfır virgül dört beş vat. [[p4]]Bu basit regülatör küçük akımlar içindir; büyük akımlarda yedi sekiz sıfır beş gibi entegre regülatörler kullanılır.`,
+[['p1','Rs: en düşük Vg + en büyük IL → Iz > 0'],['p2','Pz: en yüksek Vg, yüksüz → 0,045 A × 5,1 V ≈ 0,23 W'],['p3','P(Rs) = Is²·Rs ≈ 0,045² × 220 ≈ 0,45 W'],['p4','Büyük akım → 7805 / LM317']]);
+add('Zener regülatör','Kendini dene',['quiz',{q:[['Vg = 12 V, Rs = 220 Ω, Vz = 5,1 V. Seri direnç akımı kaç mA?','≈ 31 mA'],['Giriş 5 V olunca çıkış neden 4,1 V\'a düşer?','Vg < Vz: zener iletmez, devre gerilim bölücü olur'],['Zener gücü hangi durumda en büyüktür?','En yüksek giriş gerilimi ve yüksüz çalışmada']]}],
+`Kendinizi deneyin. [[q1]]Giriş on iki volt, seri direnç iki yüz yirmi ohm, zener beş virgül bir volt ise seri direnç akımı kaç miliamperdir? [[q2]]Giriş beş volt olunca çıkış neden dört virgül bir volta düşer? [[q3]]Zener gücü hangi durumda en büyüktür? [[a]]Cevaplar: yaklaşık otuz bir miliamper; giriş zener geriliminin altında kaldığı için devre bölücü olur; en yüksek giriş geriliminde ve yüksüz çalışmada.`);
+
+// ------------------------------------------------ D · MOSFET (Föy Deney 1)
+add('MOSFET','MOSFET nedir?',['xsec'],
+`Son bölümde MOSFET'i tanıyacağız. MOSFET'i bir musluk gibi düşünebilirsiniz: savaktan kaynağa akan akım su, kapı ise musluğun koludur. [[off]]Kapıda gerilim yokken savak ile kaynak arasında kanal yoktur, akım geçmez. [[on]]Kapı, kaynağa göre eşik geriliminden daha pozitif yapılınca, ince oksit tabakasının altında elektronlardan bir kanal oluşur ve akım akar. [[p3]]Kapı oksitle yalıtıldığı için kapıdan akım akmaz; MOSFET gerilimle sürülür.`,
+[['off','N kanallı, zenginleştirmeli: normalde kapalı'],['on','VGS > Vth → kanal oluşur, akım akar'],['p3','Kapı yalıtılmış: akım çekmez, gerilimle sürülür']]);
+add('MOSFET','IRFZ44N: bacaklar ve değerler',['to220'],
+`Deneyde IRFZ44N kullanıyoruz. [[pin]]Yazılı yüzü size bakarken bacak sırası soldan sağa kapı, savak ve kaynaktır. [[vth]]Eşik gerilimi iki ile dört volt arasındadır. [[rds]]Tam açıkken savak-kaynak direnci en fazla on yedi virgül beş miliohm. [[vgs]]Kapıya en fazla artı eksi yirmi volt uygulanabilir; fazlası oksidi deler. [[ciss]]Kapının giriş kapasitesi yaklaşık bin dört yüz yetmiş pikofarattır; bu kapasite deneyde önemli bir rol oynayacak. [[bv]]Savak-kaynak arası en az elli beş volta dayanır.`);
+add('MOSFET','Föy Deney 1: devre',['mosckt'],
+`Föyün birinci deneyi bacakları tanıma ve sağlamlık testi. [[p1]]On iki voltluk kaynaktan bir kiloohmluk direnç ve bir LED üzerinden MOSFET'in savağına gidiyoruz. [[p2]]Kaynak bacağı toprağa bağlı. [[p3]]Kapıya on kiloohmluk bir direnç bağlı; bu direncin ucu bir anahtarla artı on iki volta, toprağa ya da boşa alınabiliyor. Başlangıçta kapı boşta ve LED sönük.`,
+[['p1','+12 V → R1 1 kΩ → LED → Drain'],['p2','Source → toprak'],['p3','Gate → R2 10 kΩ → +12 V / boşta / toprak']]);
+add('MOSFET','Kapıya +12 V: LED yanar',['mosckt'],
+`[[g12]]Anahtarı artı on iki volta alalım. Kapıya on kiloohm üzerinden on iki volt gelir. Kapı-kaynak gerilimi eşik geriliminden çok büyük olduğu için MOSFET tamamen iletir ve LED yanar. [[p2]]Kapıdan sürekli bir akım akmaz; yalnızca ilk anda, kapı kapasitesi dolarken çok kısa bir akım geçer.`,
+[['g12','VGS = 12 V ≫ Vth → MOSFET iletir, LED yanar'],['p2','Kapı akımı yalnız şarj anında akar']]);
+add('MOSFET','Kapı boşta: LED neden yanık kalıyor?',['mosckt'],
+`[[g12]]LED yanarken [[gfloat]]anahtarı ortaya alıp kapıyı boşta bırakalım. LED'in sönmesini bekleyebilirsiniz, ama LED yanık kalır. [[cgs]]Sebebi kapı ile kaynak arasındaki yaklaşık bir virgül dört nanofaradlık kapasitedir. Bu kapasite dolu kaldıkça MOSFET iletir. Kapının sızıntı akımı yüz nanoamperden küçük olduğu için yük dakikalarca korunabilir. [[pd]]Bu yüzden gerçek devrelerde kapıdan toprağa on kiloohm gibi bir aşağı çekme direnci konur.`,
+[['gfloat','Kapı boşta → LED yanık kalır'],['cgs','Sebep: CGS ≈ 1,4 nF yükünü tutar (IGSS ≤ 100 nA)'],['pd','Çözüm: kapıdan toprağa 10 kΩ aşağı çekme']]);
+add('MOSFET','Kapıyı toprağa çek: LED söner',['mosckt'],
+`[[g12]][[gfloat]][[ggnd]]Anahtarı toprağa aldığımızda kapı kapasitesi boşalır ve LED söner. Anahtarı bıraksanız bile LED sönük kalır, çünkü kapıda artık yük yoktur. [[p2]]Bu üç adım, MOSFET'in kapısının bir kondansatör gibi davrandığını açıkça gösterir.`,
+[['ggnd','Kapı toprakta → CGS boşalır → LED söner'],['p2','Kapı = kondansatör gibi davranır']]);
+add('MOSFET','Simülatörde üç adım',['img',{src:G+'d13_s2_bbwrap.png',cap:'Deney 13, adım 2–4',swap:{i2:G+'d13_s3_bbwrap.png',i3:G+'d13_s4_bbwrap.png'},
+  marks:{i1:{r:[29.6,51,4,8],t:'S1 açık: LED yanık'},i2:{r:[29.6,51,4,8],t:'Kapı boşta: hâlâ yanık'},i3:{r:[29.6,51,4,8],t:'Butona basıldı: söndü'}},
+  hide:{i2:['i1'],i3:['i2']},zoom:{i1:[.2,.4,.3,.4]}}],
+`Simülatörde aynı üç adımı izleyelim. [[i1]]S1 anahtarı açıldı ve kapıya on iki volt geldi: LED yanıyor. [[i2]]S1 kapandı, kapı artık boşta: LED hâlâ yanıyor. [[i3]]Kapıyı toprağa bağlayan butona basıldı: LED söndü. Gerçek bir MOSFET'te nem ve parmak teması kapıyı kendiliğinden boşaltabilir; bu yüzden boşta adımında LED sönerse MOSFET'i bozuk saymayın.`,
+[['i1','S1 açık: VGS = 12 V → LED yanık'],['i2','Kapı boşta: LED yanık kalıyor'],['i3','Buton: kapı toprağa → LED söndü']]);
+add('MOSFET','Sağlamlık testi: gövde diyodu',['bodydiode'],
+`Sağlamlık testi için MOSFET'i devreden sökeriz. [[dis]]Önce kapıyı boşaltırız: bir kablo ya da cımbızla kapı ve kaynak bacaklarını yaklaşık bir saniye birleştiririz. Aksi hâlde yüklü kapı MOSFET'i açık tutar ve sağlam parça bozuk sanılır. [[fwd]]Multimetreyi diyot konumuna alıp kırmızı probu kaynağa, siyah probu savağa değdiririz. Gövde diyodu iletir ve sıfır virgül beş dört bir volt okunur. [[rev]]Probları ters çevirince ekranda OL, yani açık devre görünür. [[bad]]İki yönde de sıfıra yakın değer okunursa savak-kaynak kısa devredir ve MOSFET bozuktur.`,
+[['dis','Önce kapıyı boşalt: G–S\'yi ≈1 s köprüle'],['fwd','Kırmızı S, siyah D → ≈ 0,54 V (gövde diyodu)'],['rev','Problar ters → OL (sağlam)'],['bad','İki yönde ≈ 0 V → D–S kısa: bozuk']]);
+add('MOSFET','Simülatörde diyot testi',['img',{src:G+'d13_s5_mm.png',cap:'Deney 13, adım 5 ve 6 · diyot kademesi',swap:{i2:G+'d13_s6_mm.png'}}],
+`[[i1]]Simülatördeki multimetre diyot kademesinde sıfır virgül beş dört bir volt gösteriyor. [[i2]]Problar ters çevrildiğinde ekranda OL yazıyor. Bu iki sonuç birlikte, MOSFET'in sağlam olduğunu gösterir.`,
+[['i1','Kırmızı S → siyah D: 0,541 V'],['i2','Ters: OL → MOSFET sağlam']]);
+add('MOSFET','Föy soruları',['quiz',{q:[['Kapı boşta kalınca LED neden yanık kalabilir? Gerçek devrede neden sorundur?','CGS yükünü tutar; MOSFET istemeden açık kalabilir → kapıdan toprağa aşağı çekme direnci konur'],['Gövde diyodu ne işe yarar? SMPS\'te neden önemli?','Kaynaktan savağa ters akım yolu sağlar; bobinli yüklerde ve anahtarlamada ters akımı geçirir'],['Diyot testinde iki yönde de ≈ 0 V okunursa?','D–S kısa devre: MOSFET bozuk (önce kapının boşaltıldığından emin ol)']]}],
+`Föydeki soruları birlikte düşünelim. [[q1]]Kapı boşta kalınca LED neden yanık kalabilir, ve bu gerçek bir devrede neden sorun olur? [[q2]]Gövde diyodu ne işe yarar, anahtarlamalı güç kaynaklarında neden önemlidir? [[q3]]Diyot testinde iki yönde de sıfıra yakın değer okunursa ne anlarız? [[a]]Cevaplar ekranda. Kapı kapasitesi yükünü tuttuğu için MOSFET istemeden açık kalabilir; çözüm aşağı çekme direncidir. Gövde diyodu ters akıma yol verir. İki yönde sıfır ise, kapı boşaltılmışsa, savak-kaynak kısa devredir.`);
+
+// ------------------------------------------------ KAPANIŞ
+add('Kapanış','Özet',['title',{h:'Doğrultmaç → Filtre → Zener → MOSFET',p:'Yarım dalga Vp/π, köprü 2Vp/π ve 100 Hz, ΔV ≈ I/(f·C); zener Is = (Vg−Vz)/Rs ve Iz > 0; MOSFET VGS > Vth ile iletir, kapı bir kondansatördür. Şimdi simülatörde kendin kur ve ölç: lab.academictranslate.com'}],
+`Özetleyelim. Yarım dalga doğrultmacın ortalaması tepe değerin pi'ye bölümüdür; köprü doğrultmaç bunu ikiye katlar ve dalgalanmayı yüz hertze taşır. Kondansatör dalgalanmayı azaltır, zener regülatör ise çıkışı sabit tutar; yeter ki zener akımı sıfırın üstünde kalsın. MOSFET, kapı gerilimi eşiği aşınca iletir ve kapısı bir kondansatör gibi davranır. Şimdi sıra sizde: simülatörü açın, devreleri kendiniz kurun ve ölçün.`);
+
+/* =====================================================================
+   OYNATMA MOTORU
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const parse=txt=>{const cues=[];let plain='';const re=/\[\[([^\]]+)\]\]/g;let last=0,m;while((m=re.exec(txt))){plain+=txt.slice(last,m.index);cues.push({at:plain.length,n:m[1]});last=re.lastIndex}plain+=txt.slice(last);return{plain:plain.replace(/\s+/g,' ').trim(),cues}};
+SC.forEach(s=>Object.assign(s,parse(s.text)));
+const SECS=[...new Set(SC.map(s=>s.sec))];
+let cur=0,comp=null,fired=new Set(),playing=false,pos=0,timer=null,lastTs=0,speakToken=0;
+const ttsOK='speechSynthesis' in window;let voice=null;
+function pickVoice(){if(!ttsOK)return;const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));voice=vs.find(v=>/male|erkek|cem|tolga|ahmet/i.test(v.name))||vs[0]||null;
+  $('#vnote').textContent=voice?`Önizleme sesi: ${voice.name} (final: Gemini TTS erkek ses)`:'Tarayıcıda Türkçe ses yok: altyazı modunda oynatılır'}
+if(ttsOK){pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();sesNot()}}
+function buildTOC(){const t=$('#toc');SECS.forEach(sec=>{t.insertAdjacentHTML('beforeend',`<div class="sec">${sec}</div>`);SC.forEach((s,i)=>{if(s.sec===sec){const b=document.createElement('button');b.textContent=s.title;b.dataset.i=i;b.onclick=()=>go(i,playing);t.append(b)}})})}
+function render(i){const s=SC[i];stopSpeech();fired=new Set();pos=0;
+  $('#tag').textContent=s.sec;$('#ttl').textContent=s.title;$('#no').textContent=`${i+1} / ${SC.length}`;
+  const [type,opt]=s.vis;comp=COMP[type](opt||{});$('#vis').innerHTML=comp.html;comp.init&&comp.init($('#vis'));
+  $('#pts').innerHTML=s.pts.map(([k,t])=>`<div class="pt" data-k="${k}">${t}</div>`).join('');
+  if(!s.cues.some(c=>s.pts.some(p=>p[0]===c.n)))$('#pts').querySelectorAll('.pt').forEach(p=>p.classList.add('show'));
+  const words=s.plain.split(' ');let acc=0;$('#cap').innerHTML='';s.wordPos=words.map(w=>{const st=acc;acc+=w.length+1;return st});s.words=words;
+  document.querySelectorAll('#toc button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  $('#prog').style.width='0';advance(0);sesNot()}
+function sentenceAt(s,ci){const re=/[^.!?]+[.!?]*/g;let m,last=[0,s.plain.length];while((m=re.exec(s.plain))){last=[m.index,m.index+m[0].length];if(ci<m.index+m[0].length)return last}return last}
+function advance(ci){const s=SC[cur];pos=ci;
+  for(const c of s.cues){if(c.at<=ci&&!fired.has(c)){fired.add(c);comp.cue&&comp.cue(c.n,$('#vis'));
+    $('#pts').querySelectorAll(`.pt[data-k="${c.n}"]`).forEach(p=>{p.classList.add('show','hot');setTimeout(()=>p.classList.remove('hot'),1800)})}}
+  const[a,b]=sentenceAt(s,ci);let h='';s.words.forEach((w,k)=>{const p=s.wordPos[k];if(p>=a&&p<b)h+=`<span class="w ${p<=ci?'said':''}">${w}</span> `});$('#cap').innerHTML='<div>'+h+'</div>';
+  $('#prog').style.width=(Math.min(1,ci/s.plain.length)*100)+'%'}
+const aud=new Audio();aud.preload='auto';let raf=0;
+// bölüm dosyası belleğe alınır: Range desteklemeyen sunucularda da ileri sarılabilsin
+const blobs={};const sesURL=f=>blobs[f]||(blobs[f]=fetch(f).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>new URL(f,location.href).href));
+const SESV=()=>{const A=window.SES&&SES[cur];return A&&A.k.length&&A.k[A.k.length-1][0]===SC[cur].plain.length?A:null};
+const interp=(k,x,ix,iy)=>{if(x<=k[0][ix])return k[0][iy];for(let j=1;j<k.length;j++){if(x<=k[j][ix]){const a=k[j-1],b=k[j],d=b[ix]-a[ix];return d<=0?b[iy]:a[iy]+(b[iy]-a[iy])*(x-a[ix])/d}}return k[k.length-1][iy]};
+function sesNot(){const n=window.SES?Object.keys(SES).length:0;if(n&&$('#vnote'))$('#vnote').textContent=`Gemini sesi${SES[Object.keys(SES)[0]].ses?' ('+SES[Object.keys(SES)[0]].ses+')':''}: ${n}/${SC.length} sahne hazır`+(SESV()?'':' · bu sahne: önizleme sesi')}
+function stopSpeech(){speakToken++;if(ttsOK)speechSynthesis.cancel();clearTimeout(timer);aud.pause();cancelAnimationFrame(raf)}
+let ttsBroken=false;
+function play(){playing=true;$('#bPlay').textContent='⏸ Duraklat';const s=SC[cur];const tok=++speakToken;
+  const useVoice=$('#cVoice').checked&&ttsOK&&voice&&!ttsBroken;const rate=+$('#sRate').value;
+  const timerMode=()=>{const cps=14.5*rate;let last=performance.now(),fp=pos;const stepT=()=>{if(tok!==speakToken)return;const now=performance.now();fp=Math.max(fp,pos)+(now-last)/1000*cps;last=now;
+      if(fp>=s.plain.length){advance(s.plain.length);return done(tok)}advance(Math.floor(fp));timer=setTimeout(stepT,60)};stepT()};
+  const A=$('#cVoice').checked&&SESV();
+  if(A){const bit=()=>{if(tok!==speakToken)return;aud.pause();cancelAnimationFrame(raf);advance(s.plain.length);done(tok)};
+    const basla=()=>{if(tok!==speakToken)return;aud.currentTime=interp(A.k,pos,0,1);aud.playbackRate=rate;
+      aud.play().then(loop,()=>{if(tok===speakToken){$('#vnote').textContent='Ses dosyası çalınamadı: altyazı hızında';timerMode()}})};
+    const loop=()=>{if(tok!==speakToken)return;const t=aud.currentTime;if(t>=A.t1-0.02||aud.ended)return bit();
+      advance(Math.min(s.plain.length,Math.round(interp(A.k,t,1,0))));raf=requestAnimationFrame(loop)};
+    aud.onended=bit;
+    sesURL(A.f).then(u=>{if(tok!==speakToken)return;if(aud.src!==u){aud.src=u;aud.addEventListener('loadedmetadata',basla,{once:true});aud.load()}else basla()});
+    const N=window.SES[cur+1];N&&sesURL(N.f);
+    return}
+  if(!useVoice)return timerMode();
+  const sents=[];const re=/[^.!?]+[.!?]*/g;let m;while((m=re.exec(s.plain))){if(m.index+m[0].length>pos)sents.push([m.index,m[0]])}
+  const fallback=()=>{if(tok!==speakToken)return;ttsBroken=true;speechSynthesis.cancel();$('#vnote').textContent='Tarayıcı sesi çalışmadı: altyazı hızında oynatılıyor';timerMode()};
+  const next=k=>{if(tok!==speakToken)return;if(k>=sents.length){advance(s.plain.length);return done(tok)}const[off,txt]=sents[k];const u=new SpeechSynthesisUtterance(txt);u.voice=voice;u.lang='tr-TR';u.rate=rate;
+    const t0=performance.now();let started=false;u.onstart=()=>{started=true};
+    u.onboundary=e=>{if(tok===speakToken)advance(off+e.charIndex)};u.onerror=fallback;
+    u.onend=()=>{if(tok!==speakToken)return;if(performance.now()-t0<txt.length*12){return fallback()}advance(off+txt.length);next(k+1)};
+    speechSynthesis.speak(u);setTimeout(()=>{if(tok===speakToken&&!started&&!speechSynthesis.speaking)fallback()},2500)};
+  next(0)}
+function done(tok){if(tok!==speakToken)return;if($('#cAuto').checked&&cur<SC.length-1){timer=setTimeout(()=>{if(tok===speakToken)go(cur+1,true)},1400)}else pause()}
+function pause(){playing=false;stopSpeech();$('#bPlay').textContent='▶ Oynat'}
+function go(i,keep){cur=Math.max(0,Math.min(SC.length-1,i));const was=keep;render(cur);if(was){playing=true;setTimeout(play,400)}else pause()}
+$('#bPlay').onclick=()=>playing?pause():play();
+$('#bNext').onclick=()=>go(cur+1,playing);$('#bPrev').onclick=()=>go(cur-1,playing);$('#bRe').onclick=()=>go(cur,playing);
+$('#sRate').onchange=e=>{aud.playbackRate=+e.target.value};
+$('#cCap').onchange=e=>$('#cap').classList.toggle('hide',!e.target.checked);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();$('#bPlay').click()}if(e.key==='ArrowRight')$('#bNext').click();if(e.key==='ArrowLeft')$('#bPrev').click()});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('scr',b.dataset.t==='scr');if(b.dataset.t==='scr')pause()});
+// senaryo görünümü
+(function(){let h=`<h2 style="margin-top:0">Anlatım senaryosu (${SC.length} sahne · ≈ ${Math.round(SC.reduce((a,s)=>a+s.plain.split(' ').length,0)/135)} dk)</h2><p class="note">Turuncu etiketler animasyon tetikleyicileridir; seslendirmede okunmaz.</p><table><tr><th>#</th><th>Bölüm / Sahne</th><th>Görsel</th><th>Anlatım metni</th></tr>`;
+  SC.forEach((s,i)=>{const t=s.text.replace(/\[\[([^\]]+)\]\]/g,'<span class="cue">$1</span>');const v=s.vis[0]==='img'?(s.vis[1].src.split('/').pop()+(s.vis[1].swap?' → '+Object.values(s.vis[1].swap).map(x=>x.split('/').pop()).join(' → '):'')):'şema: '+s.vis[0];
+    h+=`<tr><td>${i+1}</td><td><b>${s.title}</b><br><span style="color:#5b6678">${s.sec}</span></td><td style="font-size:12px">${v}</td><td>${t}</td></tr>`});
+  $('#script').innerHTML=h+'</table>'})();
+// ölçekleme + animasyon döngüsü
+function fit(){const w=$('#stageWrap').getBoundingClientRect();const s=Math.min(w.width/1280,w.height/720);$('#stage').style.transform=`scale(${s})`}
+window.addEventListener('resize',()=>{fit();comp&&comp.init&&SC[cur].vis[0]==='img'&&comp.init($('#vis'))});
+function loop(ts){comp&&comp.tick&&comp.tick(ts/1000);requestAnimationFrame(loop)}
+buildTOC();fit();render(0);requestAnimationFrame(loop);
+window.__sun={SC,go,advance,aud,get cur(){return cur}};
+</script>
+</body>
+</html>

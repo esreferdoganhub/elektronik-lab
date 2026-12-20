@@ -7,6 +7,7 @@ var FILE=location.protocol==='file:';
 var DIG=FILE?'sayisal-elektronik/index.html':'sayisal-elektronik/';
 var MCU=FILE?'mikrodenetleyiciler/index.html':'mikrodenetleyiciler/';
 var STD=FILE?'sayisal-tasarim/index.html':'sayisal-tasarim/';
+var SUN=FILE?'ders-sunumlari/dogrultmac-zener-mosfet/index.html':'ders-sunumlari/dogrultmac-zener-mosfet/';
 var NAV=[
   {k:'home',href:'index.html',t:'Ana sayfa'},
   {k:'sim',href:'Deney_Simulatoru.html',t:'Deney Simülatörü'},
@@ -26,6 +27,7 @@ var SEQ=[
   {k:'osc',href:'Osiloskop_Egitimi.html',t:'Osiloskop eğitimi'},
   {k:'lab',href:'Lab_Jenerator_Osiloskop.html',t:'Jeneratör + osiloskop laboratuvarı'},
   {k:'sim',href:'Deney_Simulatoru.html',t:'Deney simülatörü'},
+  {k:'sun',href:SUN,t:'Sesli ders: doğrultmaç, zener, MOSFET'},
   {k:'mos',href:'MOSFET_Deney_Foyu.html',t:'MOSFET deney föyü'},
   {k:'f555',href:'NE555_Lehimleme_Deney_Foyu.html',t:'NE555 lehimleme ve arıza föyü'},
   {k:'dig',href:DIG,t:'Y-0016 deney seti laboratuvarı'},
