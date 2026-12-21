@@ -17,6 +17,7 @@ var NAV=[
     {k:'osc',href:'Osiloskop_Egitimi.html',t:'Osiloskop',d:'RIGOL DS1202Z-E · tetikleme, ölçüm',ic:'M2 4h20v14H2zM4 13l3-5 3 7 3-6 3 4 3-3'},
     {k:'lab',href:'Lab_Jenerator_Osiloskop.html',t:'Jeneratör + Osiloskop',d:'İki cihaz birlikte, kabloyla bağlı',ic:'M3 6h7v6H3zM14 12h7v6h-7zM10 9c4 0 4 6 4 6'}
   ]},
+  {k:'snl',href:'index.html#sunumlar',t:'Sunumlar'},
   {k:'dig',href:DIG,t:'Sayısal Elektronik'},
   {k:'st',href:STD,t:'Sayısal Tasarım'},
   {k:'mcu',href:MCU,t:'Mikrodenetleyiciler'}
