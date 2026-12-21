@@ -517,7 +517,7 @@ add('Zener regülatör','Zener diyot karakteristiği',['ivcurve'],
 add('Zener regülatör','Devre ve akımlar',['zener'],
 `Devremizde on iki voltluk ayarlı kaynak, iki yüz yirmi ohmluk seri direnç, beş virgül bir voltluk zener ve bir kiloohmluk yük var. [[is]]Seri dirençten geçen akım, giriş ile zener gerilimi farkının dirence bölümüdür: on iki eksi beş virgül bir, bölü iki yüz yirmi, yaklaşık otuz bir miliamper. [[il]]Yük akımı beş virgül bir bölü bin, yaklaşık beş miliamper. [[iz]]Aradaki yaklaşık yirmi altı miliamperi zener çeker. Regülasyonun şartı, zener akımının sıfırdan büyük kalmasıdır.`,
 [['is','Is = (Vg − Vz) / Rs = (12 − 5,1) / 220 ≈ 31 mA'],['il','IL = Vz / RL = 5,1 / 1000 ≈ 5 mA'],['iz','Iz = Is − IL ≈ 26 mA  (> 0 olmalı)']]);
-add('Zener regülatör','Ölçüm: çıkış gerilimi ve zener akımı',['img',{src:G+'d9_s2_mm.png',cap:'Deney 9, adım 2 ve 5',swap:{sw:G+'d9_s5_mm.png'}}],
+add('Zener regülatör','Ölçüm: çıkış gerilimi ve zener akımı',['img',{src:G+'d9_s2_mm.png',cap:'Deney 7, adım 2 ve 5',swap:{sw:G+'d9_s5_mm.png'}}],
 `[[m1]]Multimetre çıkışta beş virgül bir dört volt okuyor. Kaynak on iki volt olduğu hâlde çıkış zener geriliminde kalıyor. [[sw]]Zener akımını ölçmek için zenerin anot bağlantısını söküp multimetreyi miliamper kademesinde seri bağlıyoruz: yirmi beş virgül sekiz sekiz miliamper. Hesapladığımız yirmi altı miliampere çok yakın. [[pz]]Zenerin harcadığı güç, gerilim çarpı akım: yaklaşık sıfır virgül on üç vat.`,
 [['m1','Vçıkış = 5,14 V (Vg = 12 V)'],['sw','Iz ölçülen = 25,88 mA (hesap ≈ 26 mA)'],['pz','Pz = 5,1 V × 0,026 A ≈ 0,13 W']]);
 add('Zener regülatör','Giriş değişimi',['zener'],
@@ -550,7 +550,7 @@ add('MOSFET','Kapı boşta: LED neden yanık kalıyor?',['mosckt'],
 add('MOSFET','Kapıyı toprağa çek: LED söner',['mosckt'],
 `[[g12]][[gfloat]][[ggnd]]Anahtarı toprağa aldığımızda kapı kapasitesi boşalır ve LED söner. Anahtarı bıraksanız bile LED sönük kalır, çünkü kapıda artık yük yoktur. [[p2]]Bu üç adım, MOSFET'in kapısının bir kondansatör gibi davrandığını açıkça gösterir.`,
 [['ggnd','Kapı toprakta → CGS boşalır → LED söner'],['p2','Kapı = kondansatör gibi davranır']]);
-add('MOSFET','Simülatörde üç adım',['img',{src:G+'d13_s2_bbwrap.png',cap:'Deney 13, adım 2–4',swap:{i2:G+'d13_s3_bbwrap.png',i3:G+'d13_s4_bbwrap.png'},
+add('MOSFET','Simülatörde üç adım',['img',{src:G+'d13_s2_bbwrap.png',cap:'Deney 11, adım 2–4',swap:{i2:G+'d13_s3_bbwrap.png',i3:G+'d13_s4_bbwrap.png'},
   marks:{i1:{r:[29.6,51,4,8],t:'S1 açık: LED yanık'},i2:{r:[29.6,51,4,8],t:'Kapı boşta: hâlâ yanık'},i3:{r:[29.6,51,4,8],t:'Butona basıldı: söndü'}},
   hide:{i2:['i1'],i3:['i2']},zoom:{i1:[.2,.4,.3,.4]}}],
 `Simülatörde aynı üç adımı izleyelim. [[i1]]S1 anahtarı açıldı ve kapıya on iki volt geldi: LED yanıyor. [[i2]]S1 kapandı, kapı artık boşta: LED hâlâ yanıyor. [[i3]]Kapıyı toprağa bağlayan butona basıldı: LED söndü. Gerçek bir MOSFET'te nem ve parmak teması kapıyı kendiliğinden boşaltabilir; bu yüzden boşta adımında LED sönerse MOSFET'i bozuk saymayın.`,
@@ -558,7 +558,7 @@ add('MOSFET','Simülatörde üç adım',['img',{src:G+'d13_s2_bbwrap.png',cap:'D
 add('MOSFET','Sağlamlık testi: gövde diyodu',['bodydiode'],
 `Sağlamlık testi için MOSFET'i devreden sökeriz. [[dis]]Önce kapıyı boşaltırız: bir kablo ya da cımbızla kapı ve kaynak bacaklarını yaklaşık bir saniye birleştiririz. Aksi hâlde yüklü kapı MOSFET'i açık tutar ve sağlam parça bozuk sanılır. [[fwd]]Multimetreyi diyot konumuna alıp kırmızı probu kaynağa, siyah probu savağa değdiririz. Gövde diyodu iletir ve sıfır virgül beş dört bir volt okunur. [[rev]]Probları ters çevirince ekranda OL, yani açık devre görünür. [[bad]]İki yönde de sıfıra yakın değer okunursa savak-kaynak kısa devredir ve MOSFET bozuktur.`,
 [['dis','Önce kapıyı boşalt: G–S\'yi ≈1 s köprüle'],['fwd','Kırmızı S, siyah D → ≈ 0,54 V (gövde diyodu)'],['rev','Problar ters → OL (sağlam)'],['bad','İki yönde ≈ 0 V → D–S kısa: bozuk']]);
-add('MOSFET','Simülatörde diyot testi',['img',{src:G+'d13_s5_mm.png',cap:'Deney 13, adım 5 ve 6 · diyot kademesi',swap:{i2:G+'d13_s6_mm.png'}}],
+add('MOSFET','Simülatörde diyot testi',['img',{src:G+'d13_s5_mm.png',cap:'Deney 11, adım 5 ve 6 · diyot kademesi',swap:{i2:G+'d13_s6_mm.png'}}],
 `[[i1]]Simülatördeki multimetre diyot kademesinde sıfır virgül beş dört bir volt gösteriyor. [[i2]]Problar ters çevrildiğinde ekranda OL yazıyor. Bu iki sonuç birlikte, MOSFET'in sağlam olduğunu gösterir.`,
 [['i1','Kırmızı S → siyah D: 0,541 V'],['i2','Ters: OL → MOSFET sağlam']]);
 add('MOSFET','Föy soruları',['quiz',{q:[['Kapı boşta kalınca LED neden yanık kalabilir? Gerçek devrede neden sorundur?','CGS yükünü tutar; MOSFET istemeden açık kalabilir → kapıdan toprağa aşağı çekme direnci konur'],['Gövde diyodu ne işe yarar? SMPS\'te neden önemli?','Kaynaktan savağa ters akım yolu sağlar; bobinli yüklerde ve anahtarlamada ters akımı geçirir'],['Diyot testinde iki yönde de ≈ 0 V okunursa?','D–S kısa devre: MOSFET bozuk (önce kapının boşaltıldığından emin ol)']]}],

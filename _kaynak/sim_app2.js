@@ -1363,22 +1363,29 @@ function setVariant(v){
 
 /* ---------- Deney arayüzü ---------- */
 const G2={mode:'exp',exp:0,step:0,done:{}};
+/* Deney sırası konu sırasına göre: yeni konum → kaynaktaki (eski) sıra numarası */
+const EXP_ORDER=[1,2,3,4,5,6,9,10,11,12,13,7,8,14,15,16,21,22,17,18,19,23,24,25,26,20];
+const EXP_O2N={};
+{const src=EXPS.slice();EXPS.length=0;EXP_ORDER.forEach((o,k)=>{const e=src[o-1];e.old=o;EXP_O2N[o]=k+1;e.tab=e.tab.replace(/^\d+\s*/,(k+1)+' ');EXPS.push(e);});}
 const TABS=[...EXPS.map((e,i)=>({tab:e.tab,i,cat:e.cat||'pwr'})),{tab:'Serbest kurma',i:'free',cat:'free'}];
 const chips=$('#chips');
 /* ---------- Deney seçme çubuğu: alan sekmeleri, alt gruplar, arama, ilerleme ---------- */
-const NAVMETA={ /* deney no: [kısa ad, alt bilgi] */
+const NAVMETA={ /* yeni deney no: [kısa ad, alt bilgi] */
   1:['Buton + LED','9 V pil · buton'],2:['Pot + LED','10 kΩ pot'],3:['Yarım dalga','trafo · 1 diyot'],4:['Orta uçlu tam dalga','2 diyot'],
-  5:['Köprü doğrultmaç','4 diyot'],6:['Kırpıcılar','diyot'],7:['DC kıyıcı','MOSFET · R yük'],8:['Buck kıyıcı','LC filtre'],
-  9:['Zener regülatör','zener'],10:['Zener eşik göstergesi','zener + LED'],11:['7805 regülatör','sabit 5 V'],12:['LM317 regülatör','ayarlı'],
-  13:['MOSFET','IRFZ44N'],14:['Temel kapılar','7408 · 7400'],15:['Evrensel NAND','7400'],16:['Yarım toplayıcı','7486 · 7408'],
-  17:['D flip-flop','7474'],18:['4-bit sayıcı','7493'],19:['7-segment sayıcı','7493 · 7448'],20:['NE555 lehim & arıza','555'],
-  21:['SR mandal','74279 · 7400'],22:['D mandal','7475 · 7474'],23:['3-bit asenkron','7476'],24:['4-bit asenkron','7476'],
-  25:['3-bit senkron','7476 · 7408'],26:['4-bit senkron','7476 · 7408']};
+  5:['Köprü doğrultmaç','4 diyot'],6:['Kırpıcılar','diyot'],7:['Zener regülatör','zener'],8:['Zener eşik göstergesi','zener + LED'],
+  9:['7805 regülatör','sabit 5 V'],10:['LM317 regülatör','ayarlı'],11:['MOSFET','IRFZ44N'],12:['DC kıyıcı','MOSFET · R yük'],13:['Buck kıyıcı','LC filtre'],
+  14:['Temel kapılar','7408 · 7400'],15:['Evrensel NAND','7400'],16:['Yarım toplayıcı','7486 · 7408'],
+  17:['SR mandal','74279 · 7400'],18:['D mandal','7475 · 7474'],19:['D flip-flop','7474'],
+  20:['4-bit sayıcı','7493'],21:['7-segment sayıcı','7493 · 7448'],22:['3-bit asenkron','7476'],23:['4-bit asenkron','7476'],
+  24:['3-bit senkron','7476 · 7408'],25:['4-bit senkron','7476 · 7408'],26:['NE555 lehim & arıza','555']};
 const NAVAREAS=[
-  {k:'pwr',ico:'⚡',lbl:'Güç Elektroniği',groups:[['Temel devreler',[1,2]],['Diyot devreleri',[3,4,5,6]],['Regülatörler',[9,10,11,12]],['MOSFET & kıyıcılar',[13,7,8]]]},
-  {k:'dig',ico:'🔲',lbl:'Sayısal Elektronik',groups:[['Lojik kapılar',[14,15,16]],['Mandal & flip-flop',[21,22,17]],['Sayıcılar',[18,19,23,24,25,26]],['Zamanlayıcı',[20]]]}];
+  {k:'pwr',ico:'⚡',lbl:'Güç Elektroniği',groups:[['Temel devreler',[1,2]],['Diyot devreleri',[3,4,5,6]],['Regülatörler',[7,8,9,10]],['MOSFET & kıyıcılar',[11,12,13]]]},
+  {k:'dig',ico:'🔲',lbl:'Sayısal Elektronik',groups:[['Lojik kapılar',[14,15,16]],['Mandal & flip-flop',[17,18,19]],['Sayıcılar',[20,21,22,23,24,25]],['Zamanlayıcı',[26]]]}];
 const NAV={area:'pwr',q:'',done:new Set()};
-try{JSON.parse(localStorage.getItem('simDoneExps')||'[]').forEach(n=>NAV.done.add(+n));}catch(e){}
+try{
+  if(localStorage.getItem('simDoneExps2')!==null)JSON.parse(localStorage.getItem('simDoneExps2')).forEach(n=>NAV.done.add(+n));
+  else{JSON.parse(localStorage.getItem('simDoneExps')||'[]').forEach(n=>{if(EXP_O2N[+n])NAV.done.add(EXP_O2N[+n]);});if(NAV.done.size)localStorage.setItem('simDoneExps2',JSON.stringify([...NAV.done]));}
+}catch(e){}
 const FREEIDX=TABS.length-1;
 const navArea=idx=>TABS[idx].cat==='pwr'?'pwr':'dig';
 const navNorm=t=>(t||'').toLocaleLowerCase('tr').replace(/[̄]/g,'');
@@ -1411,7 +1418,7 @@ function navRender(){
 function navMarkDone(){
   if(G2.mode!=='exp')return;const E=EXPS[G2.exp],n=G2.exp+1;
   if(NAV.done.has(n)||!E.steps.every((s,i)=>!s.check||G2.done[i]))return;
-  NAV.done.add(n);try{localStorage.setItem('simDoneExps',JSON.stringify([...NAV.done]));}catch(e){}
+  NAV.done.add(n);try{localStorage.setItem('simDoneExps2',JSON.stringify([...NAV.done]));}catch(e){}
   navRender();say(`Deney ${n} tamamlandı ✓`,'ok');
 }
 chips.querySelectorAll('.navarea').forEach(b=>b.onclick=()=>{NAV.area=b.dataset.area;NAV.q='';$('#navQ').value='';navRender();});

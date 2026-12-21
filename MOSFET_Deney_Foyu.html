@@ -86,7 +86,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <div class="tools">
   <button id="print">Yazdır / PDF</button>
   <button id="clear">Girdiğim değerleri sil</button>
-  <a href="Deney_Simulatoru.html" style="align-self:center;color:var(--accent)">Önce simülatörde dene: Deney 13 (MOSFET) →</a>
+  <a href="Deney_Simulatoru.html" style="align-self:center;color:var(--accent)">Önce simülatörde dene: Deney 11 (MOSFET) →</a>
 </div>
 
 <section class="card" id="hazir">
@@ -123,7 +123,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 
 <section class="card" id="sim-fark">
   <h2>Simülatör ve föy: ne eşleşir, ne farklıdır?</h2>
-  <p>Simülatördeki <b>Deney 13 (MOSFET)</b> bu föyün Deney 1–5'i ile aynı sırayı, aynı devreleri ve aynı değerleri kullanır; adımların başında “Föy Deney N” yazar. Birkaç fark vardır:</p>
+  <p>Simülatördeki <b>Deney 11 (MOSFET)</b> bu föyün Deney 1–5'i ile aynı sırayı, aynı devreleri ve aynı değerleri kullanır; adımların başında “Föy Deney N” yazar. Birkaç fark vardır:</p>
   <ul>
     <li><b>Eşik geçişi keskindir:</b> Simülatörde MOSFET 3 V'un altında kapalı, hemen üstünde açık gibi davranır. Gerçek parçada geçiş daha yumuşaktır ve V<sub>th</sub> 2–4 V arasında parçadan parçaya değişir.</li>
     <li><b>R<sub>DS(on)</sub>:</b> Simülatör, datasheet'in <b>en çok</b> değerini (V<sub>GS</sub> = 10 V'ta 17,5 mΩ) kullanır; 12 V'ta ≈13,6 mΩ. Gerçek parça genelde daha düşüktür.</li>
@@ -163,7 +163,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
     <li><b>Deney 5 (bobin yükü):</b> <span class="fail">5a (korumasız) IRFP250N ile tehlikelidir.</span> IRFZ44N'de sıçrama ≈60 V'ta sınırlanıyordu; IRFP250N'de çığ kırılması ancak <b>200 V</b> ve üzerinde başlar, sıçrama bu seviyeye çıkar. Osiloskop probunun sınırını zorlar (1× probda 200 V üzeri risklidir), kısa süreli de olsa elektrik çarpması ve parça riski vardır. Bu adımı IRFZ44N ile yap ya da IRFP250N'de <b>atla</b>; 5b (diyot) ve 5c (24 V zener) iki parçada da aynı çalışır. Bobin enerjisi (≈60 µJ) E<sub>AS</sub> = 315 mJ'ün çok altındadır.</li>
     <li><b>Isınma:</b> R<sub>θJA</sub> = 40 °C/W (IRFZ44N'de 62). Ama R<sub>DS(on)</sub> 4 kat büyük: 10 A'de P = I²·R = 10² · 0,075 = <b>7,5 W</b> (IRFZ44N'de 1,75 W); soğutucusuz sıcaklık artışı ≈ 7,5 · 40 = 300 °C olur, <b>soğutucu şarttır</b>. Bu deneylerdeki akımlarda (≤2 A, ≈0,3 W) sorun yoktur.</li>
   </ul>
-  <div class="box info">Simülatördeki Deney 13 yalnızca IRFZ44N'i modeller; IRFP250N için bu kutudaki farkları göz önünde bulundur.</div>
+  <div class="box info">Simülatördeki Deney 11 yalnızca IRFZ44N'i modeller; IRFP250N için bu kutudaki farkları göz önünde bulundur.</div>
   <p class="srcl">Kaynak: International Rectifier (Infineon) IRFP250N datasheet (PD-94008; elektriksel değerler ve TO-247AC paket çizimi); Infineon IRFZ44NPbF datasheet.</p>
 </section>
 
@@ -263,7 +263,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 1 ===================== -->
 <section class="card" id="d1">
   <h2>Deney 1: Bacakları tanıma ve sağlamlık testi</h2>
-  <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek. &nbsp;<a href="#teori">Önce teori: 1. Nasıl çalışır; 5. Gövde diyodu</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 1–6</a></p>
+  <p class="sub"><span class="tag">≈15 dk</span> Amaç: MOSFET'in anahtar gibi çalıştığını, kapının kondansatör gibi yük tuttuğunu görmek ve bozuk MOSFET'i ayırt etmek. &nbsp;<a href="#teori">Önce teori: 1. Nasıl çalışır; 5. Gövde diyodu</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 11, adım 1–6</a></p>
   <svg class="sch" id="sch1" viewBox="0 0 470 325" role="img" aria-label="Deney 1 devre şeması"></svg>
   <h3>Adımlar</h3>
   <ol class="steps">
@@ -315,7 +315,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 2 ===================== -->
 <section class="card" id="d2">
   <h2>Deney 2: Eşik gerilimi ve iletim direnci</h2>
-  <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 3. Eşik ve R<sub>DS(on)</sub></a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 7–8</a></p>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: MOSFET'in hangi kapı geriliminde açıldığını (V<sub>th</sub>) ve açıkken ne kadar direnç gösterdiğini (R<sub>DS(on)</sub>) ölçmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 3. Eşik ve R<sub>DS(on)</sub></a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 11, adım 7–8</a></p>
 
   <h3>2a: Eşik gerilimi</h3>
   <svg class="sch" id="sch2" viewBox="0 0 470 325" role="img" aria-label="Deney 2a devre şeması"></svg>
@@ -361,7 +361,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 3 ===================== -->
 <section class="card" id="d3">
   <h2>Deney 3: Anahtar olarak MOSFET ve PWM</h2>
-  <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 4. Anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 9–11</a></p>
+  <p class="sub"><span class="tag">≈20 dk</span> Amaç: MOSFET'i jeneratörle açıp kapamak, görev oranıyla (duty) gücün nasıl ayarlandığını görmek. &nbsp;<a href="#teori">Önce teori: 2. Çalışma bölgeleri; 4. Anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 11, adım 9–11</a></p>
   <svg class="sch" id="sch3" viewBox="0 0 470 325" role="img" aria-label="Deney 3 devre şeması"></svg>
   <ol class="steps">
     <li>Devre: +12 V → 1 kΩ → LED → Drain; Source → toprak. <b>LED koluna paralel</b> olarak +12 V ile Drain arasına ayrıca bir <b>1 kΩ direnç</b> bağla (aşağıdaki not). Jeneratör → 100 Ω → Gate; Gate ile Source arasına 10 kΩ.</li>
@@ -388,7 +388,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 4 ===================== -->
 <section class="card" id="d4">
   <h2>Deney 4: Anahtarlama hızı ve kapı direnci</h2>
-  <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek. &nbsp;<a href="#teori">Önce teori: 4. Kapı kapasitesi ve anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 12–14</a></p>
+  <p class="sub"><span class="tag">≈25 dk</span> Amaç: Kapı kapasitesinin MOSFET'i neden anında açıp kapayamadığını ve anahtarlama kaybının nereden geldiğini görmek. &nbsp;<a href="#teori">Önce teori: 4. Kapı kapasitesi ve anahtarlama</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 11, adım 12–14</a></p>
   <svg class="sch" id="sch4" viewBox="0 0 470 325" role="img" aria-label="Deney 4 devre şeması"></svg>
   <ol class="steps">
     <li>Deney 3'ün devresini kullan; Gate direncini değiştireceksin. Jeneratör: kare dalga 0–10 V, görev oranı %50, frekans <b>50 kHz</b> (4,7 kΩ adımında 20 kHz, aşağıya bak).</li>
@@ -414,7 +414,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 <!-- ===================== DENEY 5 ===================== -->
 <section class="card" id="d5">
   <h2>Deney 5: Bobin yükü: kapanma sıçraması ve kenetleme</h2>
-  <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek. &nbsp;<a href="#teori">Önce teori: 5. Gövde diyodu ve çığ; 7. SMPS'te</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 13, adım 15–17</a></p>
+  <p class="sub"><span class="tag">≈30 dk</span> Amaç: SMPS'teki D3 + D1 kenetlemesinin neden gerektiğini küçük ölçekte görmek. &nbsp;<a href="#teori">Önce teori: 5. Gövde diyodu ve çığ; 7. SMPS'te</a> &nbsp;<a href="Deney_Simulatoru.html" title="Simülatörde Güç Elektroniği sekmesinden 13 MOSFET deneyini seç">Simülatörde dene: Deney 11, adım 15–17</a></p>
   <svg class="sch" id="sch5" viewBox="0 0 470 325" role="img" aria-label="Deney 5 devre şeması"></svg>
   <div class="box warn">Bu deney MOSFET'i bilerek çığ bölgesine sokar. Yalnızca <b>kısa süre</b> (birkaç saniye) çalıştır; enerji küçüktür (½·L·I² ≈ 60 µJ, datasheet'teki tek darbe çığ enerjisi E<sub>AS</sub> = 150 mJ'ün çok altında), ama uzun süre ısıtma yapma.</div>
   <ol class="steps">
@@ -464,7 +464,7 @@ footer{color:var(--sub);font-size:.85rem;margin-top:20px}footer a{color:var(--ac
 
 <footer>
   Kaynaklar: Infineon IRFZ44NPbF datasheet (Rev. 1.0); National Semiconductor AN-558 “Introduction to Power MOSFETs and Their Applications” (<a href="https://www.ti.com/lit/pdf/snva008">TI SNVA008</a>); Vishay AN850 “Power MOSFET Basics: Understanding the Turn-On Process” (<a href="https://www.vishay.com/docs/68214/turnonprocess.pdf">belge</a>); Power Integrations TNY263-268 datasheet (SMPS bağlantıları). Tüm sayısal beklentiler bu föy için yapılan basit hesaplardır; gerçek ölçümler parça toleransı, kablo ve prob etkisiyle farklı çıkabilir.
-  Simülatörde aynı deneyi deneyebilirsin: <a href="Deney_Simulatoru.html">Deney Simülatörü, Deney 13</a> · SMPS devresi için: <a href="smps/TNY266_SMPS_Anlatim.html">TNY266 SMPS anlatımı</a>.
+  Simülatörde aynı deneyi deneyebilirsin: <a href="Deney_Simulatoru.html">Deney Simülatörü, Deney 11</a> · SMPS devresi için: <a href="smps/TNY266_SMPS_Anlatim.html">TNY266 SMPS anlatımı</a>.
 </footer>
 </div>
 
