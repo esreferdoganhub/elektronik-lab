@@ -2189,7 +2189,7 @@ const SPECS={
    ],
    truth:{h:['R0(1)','R0(2)','Sayma'],r:[['1','1','QD QC QB QA = 0 0 0 0 (Sıfırla)'],['0','X','CKA/CKB ↓ ile sayar'],['X','0','CKA/CKB ↓ ile sayar']],note:'Boş kalan R0 pini TTL\'de 1 okunur! Sayıcı çalışmıyorsa R0(1) ve R0(2)\'nin GND\'de olduğunu kontrol edin. BCD için QB ve QD → R0(1), R0(2).'},
    inner(px,pb,pt){
-     const yT=pt+20,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const yT=pt+20,yB=pb-28,hh=yB-yT,ym=(yT+yB)/2;
      const x1=px(0.1),x2=px(2.15),x3=px(2.5),x4=px(5.85);
      return `<rect x="${x1}" y="${yT}" width="${x2-x1}" height="${hh}" rx="5" fill="#eef6ff" stroke="#1d6fa5" stroke-width="1.4"/>
       <text x="${(x1+x2)/2}" y="${ym-4}" font-size="10" font-weight="800" fill="#1e3a5f" text-anchor="middle">÷2</text>
@@ -2197,7 +2197,7 @@ const SPECS={
       <rect x="${x3}" y="${yT}" width="${x4-x3}" height="${hh}" rx="5" fill="#ecfdf5" stroke="#15803d" stroke-width="1.4"/>
       <text x="${(x3+x4)/2}" y="${ym-6}" font-size="9.5" font-weight="800" fill="#14532d" text-anchor="middle">÷8 Sayıcı</text>
       <text x="${(x3+x4)/2}" y="${ym+6}" font-size="7.5" fill="#475569" text-anchor="middle">CKB ○▷ QB·QC·QD</text>
-      <text x="${(x1+x4)/2}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">R0(1)·R0(2)=1 → Sıfırla · Pin 5: VCC · Pin 10: GND</text>`;
+      <text x="${(x1+x4)/2}" y="${pb-17}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">R0(1)·R0(2)=1 → Sıfırla · Pin 5: VCC · Pin 10: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -2227,12 +2227,12 @@ const SPECS={
    ],
    truth:{h:['J','K','CLK','Q₊'],r:[['0','0','↓','Q₀ (Tut)'],['0','1','↓','0 (Reset)'],['1','0','↓','1 (Set)'],['1','1','↓','Q₀′ (Toggle)']],note:'~PRE ve ~CLR aktif-düşüktür (normal çalışmada +5V veya boş).'},
    inner(px,pb,pt){
-     const yT=pt+20,yB=pb-24,hh=yB-yT,ym=(yT+yB)/2;
+     const yT=pt+20,yB=pb-28,hh=yB-yT,ym=(yT+yB)/2;
      const jk=(x0,x1,lbl)=>`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${hh}" rx="5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4"/>
       <text x="${(x0+x1)/2}" y="${ym-4}" font-size="9.5" font-weight="800" fill="#4c1d95" text-anchor="middle">${lbl}</text>
       <text x="${(x0+x1)/2}" y="${ym+8}" font-size="7.8" fill="#475569" text-anchor="middle">J · K · ○▷ CLK</text>`;
      return jk(px(0.1),px(3.35),'FF-1 (J-K)')+jk(px(3.75),px(7.0),'FF-2 (J-K)')+
-      `<text x="${px(3.5)}" y="${pb-10}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">Düşen kenar (↓) · Pin 5: VCC · Pin 13: GND</text>`;
+      `<text x="${px(3.5)}" y="${pb-17}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">Düşen kenar (↓) · Pin 5: VCC · Pin 13: GND</text>`;
    },
    eval(x,vcc,gnd,st,first){
      const b=n=>rdBit(x,n,gnd);
@@ -2390,8 +2390,8 @@ function datasheetSVG(spec,el,pinNets,simX,holes,hoverPin){
     s+=`<rect x="${x-14}" y="${bot?y:1}" width="28" height="${bot?H-y-1:y-1}" fill="transparent"/>`;
     s+=`<rect x="${x-5.5}" y="${bot?y:y-10}" width="11" height="10" rx="1.5" fill="${hl?'#f59e0b':st.bg}" stroke="${hl?'#b45309':'#64748b'}" stroke-width="1.1"/>`;
     s+=`<circle cx="${x}" cy="${y+dy*16}" r="4.2" fill="${st.v===null?'#cbd5e1':st.col}"/>`;
-    s+=`<text x="${x}" y="${y-dy*7}" font-size="8.2" font-weight="700" fill="${pinCol}" text-anchor="middle">${p.name}</text>`;
-    s+=`<text x="${x}" y="${y+dy*7.5+(bot?1:-1)}" font-size="7.5" font-weight="700" fill="#1e293b" text-anchor="middle">${p.n}</text>`;
+    s+=`<text x="${x}" y="${bot?y-7:y+11}" font-size="8.2" font-weight="700" fill="${pinCol}" text-anchor="middle">${p.name}</text>`;
+    s+=`<text x="${x}" y="${bot?y+8.5:y-2.5}" font-size="7.5" font-weight="700" fill="#1e293b" text-anchor="middle">${p.n}</text>`;
     if(st.txt){
       s+=`<text x="${x}" y="${bot?y+28:y-24}" font-size="6.8" font-weight="700" fill="${st.col}" text-anchor="middle">${st.txt.split(' · ')[0]}</text>`;
     }
