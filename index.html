@@ -132,6 +132,64 @@
     .nav .links{display:none;}
   }
   @media (max-width:560px){.cards,.exps{grid-template-columns:1fr;}.feature .body{padding:24px;}}
+
+  /* ===== Tasarım yenileme: mühendislik kareli kağıdı, basma düğmeleri, yan bölüm listesi ===== */
+  :root{--grid:rgba(29,111,165,.07);--grid2:rgba(29,111,165,.13);--key-edge:#b37f00;--tone-pwr:#d99500;--tone-dig:#1d6fa5;--sn-top:calc(var(--sn-h,60px) + 14px);}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--grid:rgba(90,169,230,.07);--grid2:rgba(90,169,230,.13);--tone-dig:#5aa9e6;}}
+  :root[data-theme="dark"]{--grid:rgba(90,169,230,.07);--grid2:rgba(90,169,230,.13);--tone-dig:#5aa9e6;}
+  body{background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;}
+  .kicker{text-transform:none;letter-spacing:0;font-size:.86rem;}
+  :focus-visible{outline:3px solid var(--warm);outline-offset:3px;border-radius:8px;}
+
+  /* basma düğmeleri: alt kenarı olan, basınca inen tuşlar */
+  .btn{position:relative;border-radius:12px;padding:13px 22px;transition:transform .12s,box-shadow .12s,background .15s;}
+  .btn.primary{background:linear-gradient(#ffc933,var(--warm));box-shadow:0 4px 0 var(--key-edge),0 12px 22px rgba(255,183,3,.28);}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--key-edge),0 16px 26px rgba(255,183,3,.32);}
+  .btn.primary:active{transform:translateY(4px);box-shadow:0 0 0 var(--key-edge),0 3px 8px rgba(255,183,3,.25);}
+  .btn.ghost{border:1.5px solid rgba(255,255,255,.4);box-shadow:0 4px 0 rgba(255,255,255,.14);}
+  .btn.ghost:hover{transform:translateY(-2px);background:rgba(255,255,255,.1);box-shadow:0 6px 0 rgba(255,255,255,.14);}
+  .btn.ghost:active{transform:translateY(4px);box-shadow:none;}
+  .btn svg{transition:transform .15s;}.btn:hover svg{transform:translateX(3px);}
+
+  /* kartlar */
+  .card,.feature,.step,.warn,.exp{box-shadow:0 1px 0 rgba(13,40,64,.04),0 6px 18px rgba(13,40,64,.05);}
+  .card .go,.feature .go{display:inline-flex;align-items:center;gap:6px;}
+  .card:hover .go{gap:10px;}
+  .exps{gap:10px;}
+  .exp{--tone:var(--accent);border-left:4px solid var(--tone);border-radius:10px 14px 14px 10px;align-items:center;padding:12px 16px 12px 14px;transition:transform .15s,border-color .15s,box-shadow .15s;}
+  .exp:hover{transform:translateX(3px);border-color:var(--tone);box-shadow:var(--shadow);}
+  .exp .n{border-radius:8px;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone);font-variant-numeric:tabular-nums;min-width:34px;width:auto;padding:0 6px;}
+  #deneyler .exp{--tone:var(--tone-pwr);}
+  #sayisal .exp{--tone:var(--tone-dig);}
+  .exp .n:is(:empty){display:none;}
+
+  /* yan bölüm listesi */
+  .page{max-width:1420px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start;}
+  .page .wrap{max-width:none;padding:0;}
+  .pmain{min-width:0;}
+  .rail{position:sticky;top:var(--sn-top);margin-top:30px;display:flex;flex-direction:column;gap:2px;font-size:.92rem;}
+  .rail h2{font-size:.8rem;font-weight:700;color:var(--sub);margin:14px 0 6px 12px;letter-spacing:0;}
+  .rail h2:first-child{margin-top:0;}
+  .rail a.r{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--sub);transition:background .15s,color .15s;}
+  .rail a.r::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .15s,box-shadow .15s;}
+  .rail a.r:hover{background:var(--soft);color:var(--ink);}
+  .rail a.r.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 0 rgba(13,40,64,.05),0 4px 12px rgba(13,40,64,.08);}
+  .rail a.r.on::before{background:var(--warm);box-shadow:0 0 0 3px color-mix(in srgb,var(--warm) 30%,transparent);}
+  .rail .open{margin-top:16px;justify-content:center;padding:11px 14px;font-size:.92rem;}
+  @media (min-width:1181px) and (max-width:1520px){.exps{grid-template-columns:repeat(3,1fr);}}
+  @media (max-width:1180px){
+    .page{display:block;padding:0;}
+    .page .wrap{padding:0 20px;max-width:1180px;}
+    .rail{position:sticky;top:var(--sn-h,60px);z-index:9;margin:0;flex-direction:row;gap:6px;overflow-x:auto;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);scrollbar-width:none;}
+    .rail::-webkit-scrollbar{display:none;}
+    .rail h2,.rail .open{display:none;}
+    .rail a.r{flex:none;white-space:nowrap;padding:7px 14px;border:1px solid var(--line);background:var(--panel);border-radius:99px;}
+    .rail a.r::before{display:none;}
+    .rail a.r.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:none;}
+    .pmain .stats{margin-top:20px;}
+  }
+  section{scroll-margin-top:calc(var(--sn-h,60px) + 52px);}
+  @media (prefers-reduced-motion:reduce){.btn,.exp,.card{transition:none!important;}html{scroll-behavior:auto;}}
 </style>
 <script src="site-nav.js"></script>
 </head>
@@ -188,10 +246,26 @@
   </svg>
 </div></header>
 
+<div class="page">
+<aside class="rail" aria-label="Sayfa bölümleri">
+  <h2>Öğren</h2>
+  <a class="r" href="#simulator">Simülatör</a>
+  <a class="r" href="#cihazlar">Cihaz eğitimleri</a>
+  <a class="r" href="#sunumlar">Sunumlar</a>
+  <h2>Deneyler</h2>
+  <a class="r" href="#deneyler">Güç elektroniği</a>
+  <a class="r" href="#sayisal">Sayısal elektronik</a>
+  <a class="r" href="#sayisal-tasarim">Sayısal tasarım</a>
+  <a class="r" href="#mikro">Mikrodenetleyiciler</a>
+  <h2>Rehber</h2>
+  <a class="r" href="#nasil">Nasıl çalışır</a>
+  <a class="btn primary open" href="Deney_Simulatoru.html">Simülatörü aç</a>
+</aside>
+<main class="pmain">
 <div class="wrap">
   <div class="stats">
     <div><b>4</b><span>etkileşimli cihaz eğitimi</span></div>
-    <div><b>20</b><span>adım adım deney</span></div>
+    <div><b>26</b><span>adım adım deney</span></div>
     <div><b>30</b><span>breadboard elemanı</span></div>
     <div><b>37</b><span>osiloskop ölçümü</span></div>
   </div>
@@ -493,10 +567,19 @@
   </div>
 </div></section>
 
+</main>
+</div>
+
 <footer><div class="wrap">
   <span>© Elektronik Laboratuvarı · lab.academictranslate.com</span>
   <span>Simülasyonlar eğitim amaçlıdır; gerçek cihaz kılavuzlarının yerine geçmez.</span>
 </div></footer>
 
+<script>
+(function(){var links=[].slice.call(document.querySelectorAll('.rail a.r'));if(!links.length||!('IntersectionObserver' in window))return;
+var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.remove('on');a.removeAttribute('aria-current');});var a=map[e.target.id];if(a){a.classList.add('on');a.setAttribute('aria-current','true');if(getComputedStyle(a.parentNode).flexDirection==='row')a.scrollIntoView({inline:'center',block:'nearest'});}}});},{rootMargin:'-30% 0px -60% 0px'});
+Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});})();
+</script>
 </body>
 </html>
