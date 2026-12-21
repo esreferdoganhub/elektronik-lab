@@ -1365,18 +1365,63 @@ function setVariant(v){
 const G2={mode:'exp',exp:0,step:0,done:{}};
 const TABS=[...EXPS.map((e,i)=>({tab:e.tab,i,cat:e.cat||'pwr'})),{tab:'Serbest kurma',i:'free',cat:'free'}];
 const chips=$('#chips');
-const addChip=(t,idx)=>{const b=document.createElement('button');b.textContent=t.tab;b.dataset.i=idx;b.onclick=()=>openTab(idx);return b;};
-[
-  ['⚡ Güç Elektroniği',TABS.map((t,idx)=>[t,idx]).filter(([t])=>t.cat==='pwr')],
-  ['🔲 Sayısal Elektronik (Geniş Breadboard)',TABS.map((t,idx)=>[t,idx]).filter(([t])=>t.cat==='dig'||t.cat==='free')]
-].forEach(([lbl,list])=>{
-  const row=document.createElement('div');row.className='chiprow';
-  const sp=document.createElement('span');sp.className='chipcat';sp.textContent=lbl;row.appendChild(sp);
-  list.forEach(([t,idx])=>row.appendChild(addChip(t,idx)));
-  chips.appendChild(row);
-});
+/* ---------- Deney seçme çubuğu: alan sekmeleri, alt gruplar, arama, ilerleme ---------- */
+const NAVMETA={ /* deney no: [kısa ad, alt bilgi] */
+  1:['Buton + LED','9 V pil · buton'],2:['Pot + LED','10 kΩ pot'],3:['Yarım dalga','trafo · 1 diyot'],4:['Orta uçlu tam dalga','2 diyot'],
+  5:['Köprü doğrultmaç','4 diyot'],6:['Kırpıcılar','diyot'],7:['DC kıyıcı','MOSFET · R yük'],8:['Buck kıyıcı','LC filtre'],
+  9:['Zener regülatör','zener'],10:['Zener eşik göstergesi','zener + LED'],11:['7805 regülatör','sabit 5 V'],12:['LM317 regülatör','ayarlı'],
+  13:['MOSFET','IRFZ44N'],14:['Temel kapılar','7408 · 7400'],15:['Evrensel NAND','7400'],16:['Yarım toplayıcı','7486 · 7408'],
+  17:['D flip-flop','7474'],18:['4-bit sayıcı','7493'],19:['7-segment sayıcı','7493 · 7448'],20:['NE555 lehim & arıza','555'],
+  21:['SR mandal','74279 · 7400'],22:['D mandal','7475 · 7474'],23:['3-bit asenkron','7476'],24:['4-bit asenkron','7476'],
+  25:['3-bit senkron','7476 · 7408'],26:['4-bit senkron','7476 · 7408']};
+const NAVAREAS=[
+  {k:'pwr',ico:'⚡',lbl:'Güç Elektroniği',groups:[['Temel devreler',[1,2]],['Diyot devreleri',[3,4,5,6]],['Regülatörler',[9,10,11,12]],['MOSFET & kıyıcılar',[13,7,8]]]},
+  {k:'dig',ico:'🔲',lbl:'Sayısal Elektronik',groups:[['Lojik kapılar',[14,15,16]],['Mandal & flip-flop',[21,22,17]],['Sayıcılar',[18,19,23,24,25,26]],['Zamanlayıcı',[20]]]}];
+const NAV={area:'pwr',q:'',done:new Set()};
+try{JSON.parse(localStorage.getItem('simDoneExps')||'[]').forEach(n=>NAV.done.add(+n));}catch(e){}
+const FREEIDX=TABS.length-1;
+const navArea=idx=>TABS[idx].cat==='pwr'?'pwr':'dig';
+const navNorm=t=>(t||'').toLocaleLowerCase('tr').replace(/[̄]/g,'');
+chips.innerHTML=`<div class="navtop">
+   <div class="navareas" role="tablist">${NAVAREAS.map(a=>{const ns=a.groups.flatMap(g=>g[1]);return `<button class="navarea" role="tab" data-area="${a.k}"><span class="ai">${a.ico}</span><span class="al">${a.lbl}</span><span class="ar">${Math.min(...ns)}–${Math.max(...ns)}</span><span class="ap" data-prog="${a.k}"></span></button>`;}).join('')}</div>
+   <label class="navsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="navQ" type="search" placeholder="Ara: 7476, sayıcı, zener…" autocomplete="off"></label>
+   <button class="navfree" data-i="${FREEIDX}">✎ Serbest kurma</button>
+   <div class="navpos"><button class="navstep" id="navPrev" title="Önceki deney">◀</button><span id="navPosT"></span><button class="navstep" id="navNext" title="Sonraki deney">▶</button></div>
+ </div>
+ <div class="navgroups" id="navGroups"></div>`;
+function navRender(){
+  const q=navNorm(NAV.q.trim()),cur=G2.mode==='free'?FREEIDX:G2.exp;
+  const card=n=>{const idx=n-1,m=NAVMETA[n]||[EXPS[idx].tab,''];
+    return `<button class="navexp${idx===cur?' on':''}${NAV.done.has(n)?' done':''}" data-i="${idx}" title="${EXPS[idx].title.replace(/"/g,'&quot;')}"><span class="nn">${n}</span><span class="nt"><b>${m[0]}</b>${m[1]?`<small>${m[1]}</small>`:''}</span>${NAV.done.has(n)?'<span class="nd" title="Tamamlandı">✓</span>':''}</button>`;};
+  const match=n=>{if(!q)return true;const m=NAVMETA[n]||[];return navNorm([n,m[0],m[1],EXPS[n-1].tab,EXPS[n-1].title].join(' ')).includes(q);};
+  let h='';
+  (q?NAVAREAS:NAVAREAS.filter(a=>a.k===NAV.area)).forEach(a=>a.groups.forEach(([gl,ns])=>{
+    const vis=ns.filter(match);if(!vis.length)return;
+    h+=`<div class="navgrp"><div class="ngl">${q?a.ico+' ':''}${gl}</div><div class="ngi">${vis.map(card).join('')}</div></div>`;}));
+  if(!h)h=`<div class="navempty">“${NAV.q.replace(/</g,'&lt;')}” ile eşleşen deney yok.</div>`;
+  $('#navGroups').innerHTML=h;
+  $('#navGroups').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openTab(+b.dataset.i));
+  chips.querySelectorAll('.navarea').forEach(b=>{const on=!q&&b.dataset.area===NAV.area;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  NAVAREAS.forEach(a=>{const ns=a.groups.flatMap(g=>g[1]),d=ns.filter(n=>NAV.done.has(n)).length;chips.querySelector(`[data-prog="${a.k}"]`).textContent=d?`✓ ${d}/${ns.length}`:'';});
+  chips.querySelector('.navfree').classList.toggle('on',cur===FREEIDX);
+  $('#navPosT').innerHTML=cur===FREEIDX?'Serbest kurma':`Deney <b>${cur+1}</b> / ${EXPS.length}`;
+  $('#navPrev').disabled=cur===0;$('#navNext').disabled=cur===FREEIDX;
+  const onb=$('#navGroups .navexp.on');if(onb&&onb.scrollIntoView&&matchMedia('(max-width:760px)').matches)onb.scrollIntoView({block:'nearest',inline:'center'});
+}
+function navMarkDone(){
+  if(G2.mode!=='exp')return;const E=EXPS[G2.exp],n=G2.exp+1;
+  if(NAV.done.has(n)||!E.steps.every((s,i)=>!s.check||G2.done[i]))return;
+  NAV.done.add(n);try{localStorage.setItem('simDoneExps',JSON.stringify([...NAV.done]));}catch(e){}
+  navRender();say(`Deney ${n} tamamlandı ✓`,'ok');
+}
+chips.querySelectorAll('.navarea').forEach(b=>b.onclick=()=>{NAV.area=b.dataset.area;NAV.q='';$('#navQ').value='';navRender();});
+chips.querySelector('.navfree').onclick=()=>openTab(FREEIDX);
+$('#navPrev').onclick=()=>{const c=G2.mode==='free'?FREEIDX:G2.exp;if(c>0)openTab(c-1);};
+$('#navNext').onclick=()=>{const c=G2.mode==='free'?FREEIDX:G2.exp;if(c<FREEIDX)openTab(c+1);};
+$('#navQ').oninput=e=>{NAV.q=e.target.value;navRender();};
+$('#navQ').onkeydown=e=>{if(e.key==='Enter'){const b=$('#navGroups .navexp');if(b)b.click();}else if(e.key==='Escape'){e.target.value='';NAV.q='';navRender();}};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();$('#navQ').focus();}});
 function openTab(idx){
-  chips.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===idx));
   const t=TABS[idx];freshAll();Object.keys(X).forEach(k=>delete X[k]);
   if(t.i==='free'){
     G2.mode='free';renderFree();
@@ -1386,7 +1431,9 @@ function openTab(idx){
     Y16.show=EXPS[t.i].y16!==undefined?EXPS[t.i].y16:(EXPS[t.i].cat==='dig');
     EXPS[t.i].setup();build();VER++;renderLesson();say('');
   }
-  renderTools();renderICCard();histReset();
+  if(t.i!=='free')NAV.area=navArea(idx);
+  if(NAV.q){NAV.q='';$('#navQ').value='';}
+  navRender();renderTools();renderICCard();histReset();
 }
 function goStep(n){G2.step=n;renderLesson();}
 function renderLesson(){
@@ -1406,7 +1453,7 @@ function checkStep(){
   if(G2.mode!=='exp')return;const st=EXPS[G2.exp].steps[G2.step],c=$('#chk');if(!c)return;
   if(!st.check){c.innerHTML='';return;}
   let ok=false;try{ok=!!st.check();}catch(e){ok=false;}
-  if(ok&&!G2.done[G2.step]){G2.done[G2.step]=true;SFX.ok();const d=$(`#lessonCard [data-s="${G2.step}"]`);if(d)d.classList.add('ok');}
+  if(ok&&!G2.done[G2.step]){G2.done[G2.step]=true;SFX.ok();const d=$(`#lessonCard [data-s="${G2.step}"]`);if(d)d.classList.add('ok');navMarkDone();}
   c.innerHTML=G2.done[G2.step]?'<span class="okc">✔ Bu adım tamamlandı</span>':'<span class="wait">○ Bekleniyor: adımı kendin yap ya da "▶ Göster"e bas</span>';
 }
 function probeHint(k){

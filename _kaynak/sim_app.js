@@ -9,17 +9,19 @@ const hx=c=>X0+c*P,hy=r=>Y0+r*P;
 
 /* ---------- Y-0016 Mini sayısal eğitim şeridi (breadboard altında) ---------- */
 const Y16={show:false,on:true,sw:[0,0,0,0,0,0,0,0],freq:1,pulse:0,st:{}};
+/* Soketler panelin en üst satırında (JY): kablolar yazı ve kontrollerin üstünden geçmeden bağlanır. */
+const JY=470,JY2=498;
 const YSOCKS=[
-  {id:'P5_1',x:102,y:506,net:'Y_P5',label:'+5V (1)'},{id:'P5_2',x:138,y:506,net:'Y_P5',label:'+5V (2)'},
-  {id:'GND_1',x:102,y:558,net:'Y_GND',label:'GND (1)'},{id:'GND_2',x:138,y:558,net:'Y_GND',label:'GND (2)'},
-  ...'ABCDEFGH'.split('').map((ch,k)=>({id:ch,x:198+k*43,y:566,net:'Y_SW_'+k,label:'Anahtar '+ch})),
-  {id:'CLK',x:576,y:566,net:'Y_CLK',label:'Saat çıkışı (OSC)'},
-  {id:'PLSP',x:642,y:566,net:'Y_PLSP',label:'Pals (+)'},{id:'PLSN',x:678,y:566,net:'Y_PLSN',label:'Pals (−)'},
-  ...Array.from({length:8},(_,k)=>({id:'L'+k,x:742+k*42,y:566,net:'Y_L'+k,label:'Lojik LED L'+k})),
-  {id:'H1A',x:1084,y:547,net:'Y_H1A',label:'Hex1 A1'},{id:'H1B',x:1118,y:547,net:'Y_H1B',label:'Hex1 B1'},
-  {id:'H1C',x:1152,y:547,net:'Y_H1C',label:'Hex1 C1'},{id:'H1D',x:1186,y:547,net:'Y_H1D',label:'Hex1 D1'},
-  {id:'H2A',x:1084,y:577,net:'Y_H2A',label:'Hex2 A2'},{id:'H2B',x:1118,y:577,net:'Y_H2B',label:'Hex2 B2'},
-  {id:'H2C',x:1152,y:577,net:'Y_H2C',label:'Hex2 C2'},{id:'H2D',x:1186,y:577,net:'Y_H2D',label:'Hex2 D2'}
+  {id:'P5_1',x:84,y:JY,net:'Y_P5',label:'+5V (1)'},{id:'P5_2',x:107,y:JY,net:'Y_P5',label:'+5V (2)'},
+  {id:'GND_1',x:130,y:JY,net:'Y_GND',label:'GND (1)'},{id:'GND_2',x:153,y:JY,net:'Y_GND',label:'GND (2)'},
+  ...'ABCDEFGH'.split('').map((ch,k)=>({id:ch,x:198+k*43,y:JY,net:'Y_SW_'+k,label:'Anahtar '+ch})),
+  {id:'CLK',x:576,y:JY,net:'Y_CLK',label:'Saat çıkışı (OSC)'},
+  {id:'PLSP',x:642,y:JY,net:'Y_PLSP',label:'Pals (+)'},{id:'PLSN',x:678,y:JY,net:'Y_PLSN',label:'Pals (−)'},
+  ...Array.from({length:8},(_,k)=>({id:'L'+k,x:742+k*42,y:JY,net:'Y_L'+k,label:'Lojik LED L'+k})),
+  {id:'H1A',x:1084,y:JY,net:'Y_H1A',label:'Hex1 A1'},{id:'H1B',x:1118,y:JY,net:'Y_H1B',label:'Hex1 B1'},
+  {id:'H1C',x:1152,y:JY,net:'Y_H1C',label:'Hex1 C1'},{id:'H1D',x:1186,y:JY,net:'Y_H1D',label:'Hex1 D1'},
+  {id:'H2A',x:1101,y:JY2,net:'Y_H2A',label:'Hex2 A2'},{id:'H2B',x:1135,y:JY2,net:'Y_H2B',label:'Hex2 B2'},
+  {id:'H2C',x:1169,y:JY2,net:'Y_H2C',label:'Hex2 C2'},{id:'H2D',x:1203,y:JY2,net:'Y_H2D',label:'Hex2 D2'}
 ];
 const YSOCK_MAP={};YSOCKS.forEach(s=>{YSOCK_MAP[s.id]=s;});
 
@@ -197,70 +199,66 @@ function buildStatic(){
 }
 function y16Static(){
   if(!Y16.show)return '';
-  const jack=(sx,sy,lab,col='#334155')=>`<circle cx="${sx}" cy="${sy}" r="8.5" fill="#1e293b" stroke="${col}" stroke-width="2"/><circle cx="${sx}" cy="${sy}" r="4.2" fill="#0b0f14"/><text x="${sx}" y="${sy-12}" font-size="8.5" font-weight="700" fill="#1e293b" text-anchor="middle">${lab}</text>`;
+  /* Soket etiketi soketin ALTINDA: üstten gelen kablo yazıyı örtmez. */
+  const jack=(id,lab,col='#334155',fs=8.5)=>{const k=YSOCK_MAP[id],sx=k.x,sy=k.y;return `<circle cx="${sx}" cy="${sy}" r="8.5" fill="#1e293b" stroke="${col}" stroke-width="2"/><circle cx="${sx}" cy="${sy}" r="4.2" fill="#0b0f14"/><text x="${sx}" y="${sy+19}" font-size="${fs}" font-weight="700" fill="#1e293b" text-anchor="middle">${lab}</text>`;};
+  const box=(x,w,title)=>`<rect x="${x}" y="452" width="${w}" height="124" rx="7" fill="#ffffff" stroke="#cbd5e1"/><text x="${x+w/2}" y="570" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">${title}</text>`;
   let s=`<g id="y16Panel">
-   <rect x="6" y="446" width="1218" height="150" rx="10" fill="#f1f3f5" stroke="#9aa5b1" stroke-width="1.8"/>
-   <rect x="6" y="446" width="1218" height="22" rx="10" fill="#14297a"/>
-   <rect x="6" y="458" width="1218" height="10" fill="#14297a"/>
-   <text x="18" y="461" font-size="10.5" font-weight="800" fill="#ffffff" letter-spacing=".04em">Y-0016 MİNİ · SAYISAL EĞİTİM PANELİ (TTL +5 V · GİRİŞ ANAHTARLARI · SAAT/PALS · LOJİK GÖSTERGE · HEX)</text>
+   <rect x="6" y="446" width="1218" height="156" rx="10" fill="#f1f3f5" stroke="#9aa5b1" stroke-width="1.8"/>
+   <rect x="6" y="580" width="1218" height="22" rx="10" fill="#14297a"/>
+   <rect x="6" y="580" width="1218" height="10" fill="#14297a"/>
+   <text x="18" y="595" font-size="10.5" font-weight="800" fill="#ffffff" letter-spacing=".04em">Y-0016 MİNİ · SAYISAL EĞİTİM PANELİ (TTL +5 V · GİRİŞ ANAHTARLARI · SAAT/PALS · LOJİK GÖSTERGE · HEX)</text>
    <!-- 1. Güç -->
-   <rect x="12" y="474" width="154" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="89" y="484" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">TTL GÜÇ KAYNAĞI</text>
+   ${box(12,154,'TTL GÜÇ KAYNAĞI')}
    <g data-yact="pwr" style="cursor:pointer">
-     <rect x="24" y="497" width="44" height="50" rx="5" fill="${Y16.on?'#15803d':'#64748b'}" stroke="#0f172a" stroke-width="1.4"/>
-     <text x="46" y="518" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${Y16.on?'AÇIK':'KAPALI'}</text>
-     <text x="46" y="534" font-size="8" font-weight="700" fill="#e2e8f0" text-anchor="middle">POWER</text>
+     <rect x="22" y="462" width="44" height="48" rx="5" fill="${Y16.on?'#15803d':'#64748b'}" stroke="#0f172a" stroke-width="1.4"/>
+     <text x="44" y="483" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${Y16.on?'AÇIK':'KAPALI'}</text>
+     <text x="44" y="499" font-size="8" font-weight="700" fill="#e2e8f0" text-anchor="middle">POWER</text>
    </g>
-   <circle id="yPwrLed" cx="46" cy="564" r="5" fill="${Y16.on?'#22c55e':'#334155'}" stroke="#0f172a"/>
-   <text id="yPwrCC" x="46" y="580" font-size="7.8" font-weight="700" fill="#475569" text-anchor="middle">${Y16.on?'+5.0 V':'OFF'}</text>
-   ${jack(102,506,'+5V','#dc2626')}${jack(138,506,'+5V','#dc2626')}
-   ${jack(102,558,'GND','#0f172a')}${jack(138,558,'GND','#0f172a')}
+   <circle id="yPwrLed" cx="44" cy="527" r="5" fill="${Y16.on?'#22c55e':'#334155'}" stroke="#0f172a"/>
+   <text id="yPwrCC" x="44" y="545" font-size="7.8" font-weight="700" fill="#475569" text-anchor="middle">${Y16.on?'+5.0 V':'OFF'}</text>
+   ${jack('P5_1','+5V','#dc2626',7.5)}${jack('P5_2','+5V','#dc2626',7.5)}${jack('GND_1','GND','#0f172a',7.5)}${jack('GND_2','GND','#0f172a',7.5)}
    <!-- 2. İkili Anahtarlar -->
-   <rect x="174" y="474" width="354" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="351" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">İKİLİ GİRİŞ ANAHTARLARI (0 / 1)</text>`;
+   ${box(174,354,'İKİLİ GİRİŞ ANAHTARLARI (0 / 1)')}`;
   'ABCDEFGH'.split('').forEach((ch,k)=>{
     const x=198+k*43,on=!!Y16.sw[k];
-    s+=`<circle id="ySwLed${k}" cx="${x}" cy="498" r="4.5" fill="${on&&Y16.on?'#ef4444':'#334155'}" stroke="#0f172a"/>
+    s+=`<circle id="ySwLed${k}" cx="${x}" cy="503" r="4.5" fill="${on&&Y16.on?'#ef4444':'#334155'}" stroke="#0f172a"/>
      <g data-yact="sw:${k}" style="cursor:pointer">
-       <rect x="${x-11}" y="508" width="22" height="32" rx="4" fill="#1e293b"/>
-       <rect x="${x-8}" y="${on?511:524}" width="16" height="13" rx="2" fill="${on?'#fde047':'#cbd5e1'}"/>
-       <text x="${x}" y="${on?521:534}" font-size="8" font-weight="800" fill="#111" text-anchor="middle">${on?'1':'0'}</text>
+       <rect x="${x-11}" y="513" width="22" height="34" rx="4" fill="#1e293b"/>
+       <rect x="${x-8}" y="${on?516:531}" width="16" height="13" rx="2" fill="${on?'#fde047':'#cbd5e1'}"/>
+       <text x="${x}" y="${on?526:541}" font-size="8" font-weight="800" fill="#111" text-anchor="middle">${on?'1':'0'}</text>
      </g>
-     ${jack(x,566,ch,'#1d6fa5')}`;
+     ${jack(ch,ch,'#1d6fa5')}`;
   });
   s+=`<!-- 3. Saat & Pals -->
-   <rect x="536" y="474" width="174" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="623" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">SAAT &amp; PALS ÜRETECİ</text>
+   ${box(536,174,'SAAT &amp; PALS ÜRETECİ')}
    <g data-yact="freq" style="cursor:pointer">
-     <rect x="545" y="497" width="64" height="24" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
-     <text x="577" y="513" font-size="9.5" font-weight="800" fill="#0369a1" text-anchor="middle">${Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'}</text>
+     <rect x="545" y="502" width="64" height="24" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
+     <text x="577" y="518" font-size="9.5" font-weight="800" fill="#0369a1" text-anchor="middle">${Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'}</text>
    </g>
-   <circle id="yClkLed" cx="577" cy="534" r="4.5" fill="#334155" stroke="#0f172a"/>
-   ${jack(576,566,'OSC','#0284c7')}
+   <circle id="yClkLed" cx="577" cy="542" r="4.5" fill="#334155" stroke="#0f172a"/>
+   ${jack('CLK','OSC','#0284c7')}
    <g data-yact="pulse" style="cursor:pointer">
-     <circle cx="660" cy="516" r="16" fill="${Y16.pulse?'#b91c1c':'#ef4444'}" stroke="#7f1d1d" stroke-width="2"/>
-     <text x="660" y="519" font-size="8" font-weight="800" fill="#fff" text-anchor="middle">PULSE</text>
+     <circle cx="660" cy="527" r="16" fill="${Y16.pulse?'#b91c1c':'#ef4444'}" stroke="#7f1d1d" stroke-width="2"/>
+     <text x="660" y="530" font-size="8" font-weight="800" fill="#fff" text-anchor="middle">PULSE</text>
    </g>
-   ${jack(642,566,'PLS+','#15803d')}${jack(678,566,'PLS−','#64748b')}
+   ${jack('PLSP','PLS+','#15803d')}${jack('PLSN','PLS−','#64748b')}
    <!-- 4. Lojik Göstergeler -->
-   <rect x="718" y="474" width="346" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="891" y="487" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">LOJİK GÖSTERGE LED'LERİ</text>`;
+   ${box(718,346,"LOJİK GÖSTERGE LED'LERİ")}`;
   for(let k=0;k<8;k++){
     const x=742+k*42;
-    s+=`<circle cx="${x}" cy="514" r="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
-      <circle id="yIndLed${k}" cx="${x}" cy="514" r="7.5" fill="#3b0d0d"/>
-      ${jack(x,566,'L'+k,'#475569')}`;
+    s+=`<circle cx="${x}" cy="527" r="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+      <circle id="yIndLed${k}" cx="${x}" cy="527" r="7.5" fill="#3b0d0d"/>
+      ${jack('L'+k,'L'+k,'#475569')}`;
   }
   const hxSeg=(id,x0,y0)=>{
     const P={a:`M${x0+5} ${y0+2}h16l-2 3h-12z`,b:`M${x0+22} ${y0+3}v11l-3-2v-7z`,c:`M${x0+22} ${y0+16}v11l-3-2v-7z`,d:`M${x0+5} ${y0+29}h16l-2-3h-12z`,e:`M${x0+4} ${y0+16}v11l3-2v-7z`,f:`M${x0+4} ${y0+3}v11l3-2v-7z`,g:`M${x0+6} ${y0+15}l2-2h10l2 2-2 2H${x0+8}z`};
     return `<rect x="${x0}" y="${y0}" width="26" height="31" rx="3" fill="#0f172a"/>`+Object.entries(P).map(([k,d])=>`<path id="${id+k}" d="${d}" fill="#291212"/>`).join('');
   };
   s+=`<!-- 5. Hex Gösterge -->
-   <rect x="1072" y="474" width="144" height="114" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
-   <text x="1144" y="485" font-size="9" font-weight="800" fill="#1e293b" text-anchor="middle">HEX / BCD GÖSTERGE</text>
-   ${hxSeg('yHx1',1112,490)}${hxSeg('yHx0',1144,490)}
-   ${jack(1084,547,'A1','#334155')}${jack(1118,547,'B1','#334155')}${jack(1152,547,'C1','#334155')}${jack(1186,547,'D1','#334155')}
-   ${jack(1084,577,'A2','#64748b')}${jack(1118,577,'B2','#64748b')}${jack(1152,577,'C2','#64748b')}${jack(1186,577,'D2','#64748b')}
+   ${box(1072,144,'HEX / BCD GÖSTERGE')}
+   ${hxSeg('yHx1',1112,524)}${hxSeg('yHx0',1144,524)}
+   ${jack('H1A','A1')}${jack('H1B','B1')}${jack('H1C','C1')}${jack('H1D','D1')}
+   ${jack('H2A','A2','#64748b')}${jack('H2B','B2','#64748b')}${jack('H2C','C2','#64748b')}${jack('H2D','D2','#64748b')}
    </g>`;
   return s;
 }
