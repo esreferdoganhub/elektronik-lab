@@ -195,7 +195,7 @@ function renderHistBtns(){const u=$('#tUndo'),r=$('#tRedo');if(u)u.disabled=!HIS
 /* ---------- Bileşen paneli (Tinkercad tarzı) ---------- */
 const PCATS=[
   ['Sayısal kapılar (14 pin)',['ic7408','ic7432','ic7400','ic7402','ic7404','ic7486']],
-  ['Ardıl & Sayıcılar',['ic7474','ic7476','ic7493','ic7448','ic555']],
+  ['Mandal, FF & Sayıcılar',['ic74279','ic7475','ic7474','ic7476','ic7493','ic7448','ic555']],
   ['Sayısal G/Ç',['dip4','seg7']],
   ['Genel',['res','ccap','ecap','diode','zener','ind']],
   ['Giriş',['btn','pot','sw']],
@@ -206,7 +206,7 @@ const PCATS=[
 ];
 const PNAME={
   ic7408:'74LS08 · 4× AND',ic7432:'74LS32 · 4× OR',ic7400:'74LS00 · 4× NAND',ic7402:'74LS02 · 4× NOR',
-  ic7404:'74LS04 · 6× NOT',ic7486:'74LS86 · 4× XOR',ic7474:'74LS74 · 2× D FF',ic7476:'74LS76 · 2× JK FF',
+  ic7404:'74LS04 · 6× NOT',ic7486:'74LS86 · 4× XOR',ic74279:'74LS279 · 4× SR Mandal',ic7475:'74LS75 · 4× D Mandal',ic7474:'74LS74 · 2× D FF',ic7476:'74LS76 · 2× JK FF',
   ic7493:'74LS93 · 4-Bit Sayıcı',ic7448:'74LS48 · BCD→7Seg',ic555:'NE555 · Zamanlayıcı',
   dip4:'4\'lü DIP Anahtar',seg7:'7-Segment Gösterge',
   res:'Direnç',ccap:'Kondansatör',ecap:'Polarize Kondansatör',diode:'Diyot',zener:'Zener Diyot',ind:'İndüktör',
@@ -347,8 +347,10 @@ function renderTools(){
    <span class="sep"></span><button class="tb${Y16.show?' on':''}" id="tY16" title="Y-0016 Mini sayısal eğitim panelini (güç, anahtar, saat, LED, hex) göster/gizle">▦ Y-0016 Mini</button>
    <button class="tb${WIDEB?' on':''}" id="tWide" title="Breadboard alanını büyüt/küçült">⤢ Geniş</button>
    <button class="tb${SFX.muted?'':' on'}" id="tSfx" title="Tuş ve devre ses efektlerini aç/kapat">${SFX.muted?'🔇 Sessiz':'🔊 Ses'}</button>
+   <span class="sep"></span><span class="cablab">Breadboard kabloları:</span><span class="seg">${[['tidy','▦ Düzenli','Kablolar dik açılı, şerit şerit ve birbirinin üstüne binmeden otomatik döşenir'],['curve','〰 Kavisli','Kablolar iki uç arasında serbest kavis çizer']].map(([k,t,ti])=>`<button class="tb${WIREMODE===k?' on':''}" data-wm="${k}" title="${ti}">${t}</button>`).join('')}</span>
    <span class="sep"></span><span class="cablab">Cihaz kabloları:</span><span class="seg">${[['normal','Normal'],['trans','Şeffaf'],['hide','Gizli']].map(([k,t])=>`<button class="tb${CABLEMODE===k?' on':''}" data-cab="${k}" title="${k==='hide'?'Kablolar görünmez ama bağlantı ve ölçüm sürer':k==='trans'?'Kablolar soluk görünür':'Kablolar normal görünür'}">${t}</button>`).join('')}</span>`;
   $('#tools').querySelectorAll('[data-cab]').forEach(b=>b.onclick=()=>{CABLEMODE=b.dataset.cab;try{localStorage.setItem('simCableMode',CABLEMODE);}catch(e){}VER++;renderTools();say({normal:'Cihaz kabloları normal görünümde.',trans:'Cihaz kabloları şeffaf: altlarındaki elemanlar görünür. Bağlantılar ve ölçümler aynen sürüyor.',hide:'Cihaz kabloları gizlendi: bağlantılar ve ölçümler aynen sürüyor. Prob ve klips uçları breadboard\'da görünmeye devam eder; değerleri sağdaki "Ölçüm izleme" panelinden takip edebilirsin.'}[CABLEMODE]);});
+  $('#tools').querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{WIREMODE=b.dataset.wm;try{localStorage.setItem('simWireMode',WIREMODE);}catch(e){}RT.key='';VER++;renderTools();say(WIREMODE==='tidy'?'Düzenli kablo modu: kablolar dik açılı, ayrı şeritlerde ve entegrelerin üstünden geçmeden döşenir. Serbest kurmada çizdiğin kablolar da böyle görünür.':'Kavisli kablo modu: kablolar iki uç arasında serbest kavisle çizilir.','info');});
   $('#tUndo').onclick=undo;$('#tRedo').onclick=redo;renderHistBtns();
   $('#tWire').onclick=()=>{TOOL=TOOL==='wire'?null:'wire';PLACE=null;WIRE0=null;ghost('');renderTools();if(TOOL)say('Kablo: önce bir deliğe veya Y-0016 soketine, sonra diğerine tıkla. Renk listeden seçilir. Esc: çık.');};
   $('#tCol').onchange=()=>{WIRECOL=$('#tCol').value;};
@@ -802,6 +804,59 @@ const SCHEM_555=SCH.svg(450,255,
   SCH.t(393,118,'100nF','end','sv')+
   SCH.t(36,18,'+5 V','start','sp')+SCH.t(36,232,'GND','start','sp')+
   SCH.t(225,248,'T ≈ 0.693 · (R1 + 2·R2) · C1 ≈ 1.01 s (≈ 0.99 Hz)','middle','sv'));
+/* ---- Mandal / flip-flop / sayıcı şemaları (Deney 21–26) ---- */
+const SCHX={
+  /* J-K FF kutusu: sol J(y+14) CLK(y+38) K(y+62), sağ Q(y+14) Q̄(y+62), alt CLR̄ */
+  ff:(x,y,l)=>`<rect x="${x}" y="${y}" width="56" height="76" rx="4" class="sc" style="fill:#f5f3ff"/>`+
+    SCH.t(x+5,y+18,'J','start','sv')+SCH.t(x+5,y+66,'K','start','sv')+SCH.t(x+51,y+18,'Q','end','sv')+SCH.t(x+51,y+66,'Q̄','end','sv')+
+    `<path d="M${x} ${y+32}l9 6-9 6" class="sw sa"/><circle cx="${x-3.5}" cy="${y+38}" r="3.4" class="sc"/>`+
+    SCH.t(x+28,y+44,l,'middle','sp')+`<circle cx="${x+28}" cy="${y+79.5}" r="3.4" class="sc"/>`,
+  /* 2 girişli kapı: çıkış (x,y), girişler (x-44,y∓8) */
+  g:(x,y,nand)=>`<path d="M${x-44} ${y-8}H${x-32}M${x-44} ${y+8}H${x-32}${nand?'':`M${x-6} ${y}H${x}`}" class="sw"/><path d="M${x-32} ${y-13}H${x-19}A13 13 0 0 1 ${x-19} ${y+13}H${x-32}Z" class="sc"/>`+(nand?`<circle cx="${x-3}" cy="${y}" r="3" class="sc"/>`:'')
+};
+const SCHEM_SR=SCH.svg(440,210,
+  SCHX.g(240,60,1)+SCHX.g(240,150,1)+
+  SCH.w(196,52,60,52)+SCH.w(196,158,60,158)+
+  SCH.w(240,60,330,60)+SCH.w(240,150,330,150)+
+  SCH.w(280,60,280,96,170,114,170,142,196,142)+SCH.w(280,150,280,124,170,96,170,68,196,68)+
+  SCH.dot(280,60)+SCH.dot(280,150)+
+  SCH.t(54,56,'S̄ (C)','end','sp')+SCH.t(54,162,'R̄ (D)','end','sp')+SCH.t(336,64,'Q → L1')+SCH.t(336,154,'Q̄ → L2')+
+  SCH.t(214,36,'74LS00 kapı 1','middle','sv')+SCH.t(214,186,'74LS00 kapı 2','middle','sv')+
+  SCH.t(220,204,'S̄=0 → Q=1 · R̄=0 → Q=0 · S̄=R̄=1 → sakla · S̄=R̄=0 → yasak','middle','sv'));
+const SCHEM_DL=SCH.svg(440,222,
+  '<rect x="150" y="20" width="110" height="70" rx="4" class="sc" style="fill:#ecfeff"/>'+SCH.t(205,50,'74LS75','middle','sp')+SCH.t(205,66,'D mandal 1','middle','sv')+
+  SCH.w(60,36,150,36)+SCH.w(60,74,150,74)+SCH.w(260,36,340,36)+
+  SCH.t(156,40,'D','start','sv')+SCH.t(156,78,'C','start','sv')+SCH.t(254,40,'Q','end','sv')+
+  SCH.t(54,40,'A','end','sp')+SCH.t(54,78,'C (EN)','end','sp')+SCH.t(346,40,'L0')+
+  '<rect x="150" y="104" width="110" height="70" rx="4" class="sc" style="fill:#eef6ff"/>'+SCH.t(205,134,'74LS74','middle','sp')+SCH.t(205,150,'D FF (↑)','middle','sv')+
+  SCH.w(100,36,100,120,150,120)+SCH.dot(100,36)+SCH.w(60,158,150,158)+`<path d="M150 152l9 6-9 6" class="sw sa"/>`+SCH.w(260,120,340,120)+
+  SCH.t(156,124,'D','start','sv')+SCH.t(54,162,'PULSE','end','sp')+SCH.t(254,124,'Q','end','sv')+SCH.t(346,124,'L2')+
+  SCH.t(220,198,'Mandal: C=1 olduğu sürece Q=D (geçirgen), C=0 → sakla','middle','sv')+SCH.t(220,214,'Flip-flop: yalnızca PULSE\'ın ↑ kenarında Q=D','middle','sv'));
+function schemAsync(n,down){
+  const W=60+n*104;let s=SCH.w(30,20,W,20)+SCH.t(30,14,'+5 V (J = K = 1)','start','sv')+SCH.w(10,88,52,88)+SCH.t(12,82,'CLK','start','sp');
+  for(let i=0;i<n;i++){const x=56+i*104,y=50;
+    s+=SCHX.ff(x,y,'FF'+i)+SCH.w(x,64,x-12,64,x-12,112,x,112)+SCH.w(x-12,64,x-12,20)+SCH.dot(x-12,20);
+    s+=SCH.t(x+60,y+8,'Q'+i,'start','sv');
+    if(i<n-1){const py=down?112:64;s+=SCH.w(x+56,py,x+76,py,x+76,88,x+96,88);}
+    s+=SCH.w(x+28,133,x+28,146)+(i?'':'')}
+  s+=SCH.w(84,146,56+(n-1)*104+28,146)+SCH.t(60,160,'CLR̄ (A) — 0: sayıcı 0 olur','start','sv');
+  s+=SCH.t(W/2,178,'Q0…Q'+(n-1)+' → L0…L'+(n-1)+(n===4?' ve Hex A1…D1':''),'middle','sv')+SCH.t(W/2,194,down?'Aşağı sayıcı: sonraki FF\'nin saati Q̄\'dan alınır':'Yukarı sayıcı: sonraki FF\'nin saati Q\'dan (↓ kenarda) alınır','middle','sv');
+  return SCH.svg(W+40,204,s);
+}
+function schemSync(n){
+  const W=60+n*120;let s=SCH.w(12,170,W,170)+SCH.t(12,164,'CLK','start','sp');
+  for(let i=0;i<n;i++){const x=62+i*120,y=60;
+    s+=SCHX.ff(x,y,'FF'+i)+SCH.w(x,74,x-12,74,x-12,122,x,122)+SCH.w(x-7,98,x-22,98,x-22,170)+SCH.dot(x-22,170);
+    s+=SCH.t(x+62,y+16,'Q'+i,'start','sv');
+    const jy=74;
+    if(i===0)s+=SCH.w(x-12,74,x-12,40)+SCH.t(x-12,34,'+5 V','middle','sv');
+    else if(i===1)s+=SCH.w(x-12,74,x-12,40)+SCH.t(x-12,34,'Q0','middle','sv');
+    else{s+=SCH.w(x-12,74,x-12,30)+SCHX.g(x-12,30,0)+SCH.t(x-60,25,i===2?'Q0':'Q0·Q1','end','sv')+SCH.t(x-60,42,'Q'+(i-1),'end','sv');}
+  }
+  s+=SCH.t(W/2,194,'Tüm FF\'ler aynı saatle tetiklenir; FFi, kendinden önceki tüm Q\'lar 1 iken terslenir','middle','sv');
+  return SCH.svg(W+40,202,s);
+}
+const SCHEM_A3=schemAsync(3,false),SCHEM_A4=schemAsync(4,false),SCHEM_S3=schemSync(3),SCHEM_S4=schemSync(4);
 const EXPS=[
  {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
@@ -1101,6 +1156,131 @@ const EXPS=[
    {t:'<b>Arıza 3 Onarımı.</b> Ters takılan LED\'i seç, <b>Döndür (R)</b> ile 180° çevirip <b>anodunu 26. sütun alta</b> (<code>h26</code>, R3 çıkışı), <b>katodunu 27. sütun alta</b> (<code>h27</code>, GND) yerleştir. Polarite düzeldiği anda LED 1 Hz ritmiyle parlamaya başlar!',
     act(){if(X.led){delEl(X.led);X.led=part('led','h26');}setup555Scope(0.2);preRun555(2.6);},
     check:()=>{if(!X.led||!X.ic||!X.ic.st.powered)return false;const h=pinHoles(X.led);return netOf(h[0])==='B25'&&netOf(h[1])==='B26'&&inR(sM(0,'period'),0.85,1.20);}}
+  ]},
+ {tab:'21 SR mandal (74279/7400)',cat:'dig',schem:SCHEM_SR,title:'S̄-R̄ Mandal: 74LS279 Entegresi ve NAND Kapılarıyla Kurulum',
+  intro:'Mandal (latch) saat girişi olmayan 1 bitlik bellektir. 74LS279 içinde hazır dört S̄-R̄ mandal vardır; girişler aktif-düşüktür: S̄=0 kurar (Q=1), R̄=0 sıfırlar (Q=0), ikisi de 1 iken son değer saklanır. Aynı devre iki NAND kapısının çapraz bağlanmasıyla da kurulur (sağdaki 74LS00). Solda 74LS279 (A=S̄, B=R̄, L0=Q), sağda NAND mandal (C=S̄, D=R̄, L1=Q, L2=Q̄).',
+  setup(){
+    Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[1,1,1,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic=part('ic74279','f10');wire('a10','TP10','#e63946');wire('j17','BN17','#111');wire('j12','BP12','#e63946');
+    wire('Y:A','i11','#f4a300');wire('Y:B','i10','#1d4ed8');wire('i13','Y:L0','#2a9d3a');
+    X.nd=part('ic7400','f30');wire('a30','TP30','#e63946');wire('j36','BN36','#111');
+    wire('g32','g33','#8338ec');wire('h35','h31','#8338ec');
+    wire('Y:C','i30','#f4a300');wire('Y:D','i34','#1d4ed8');wire('j32','Y:L1','#2a9d3a');wire('j35','Y:L2','#e63946');
+  },
+  steps:[
+   {t:'74LS279: A (S̄) ve B (R̄) şu an 1 → mandal eski değeri (0) saklıyor, L0 sönük. A anahtarını 0 yap: S̄ aktif olur, Q=1 ve L0 yanar (KUR).',act(){Y16.sw[0]=0;VER++;},check:()=>Y16.sw[0]===0&&yLedOn(0)},
+   {t:'A\'yı yeniden 1 yap: giriş kalktığı hâlde L0 yanık kalır. Mandal bilgiyi hatırlıyor (SAKLA).',act(){Y16.sw[0]=1;VER++;},check:()=>Y16.sw[0]===1&&yLedOn(0)},
+   {t:'B (R̄) anahtarını 0 yap: Q=0 olur, L0 söner (SIFIRLA). Sonra B\'yi 1 yap: L0 sönük kalır.',act(){Y16.sw[1]=0;VER++;setTimeout(()=>{Y16.sw[1]=1;VER++;},500);},check:()=>!yLedOn(0)&&Y16.sw[0]===1},
+   {t:'Şimdi sağdaki NAND mandal: D (R̄)=1 yap. C (S̄)=1, D=1 → saklama durumu; L1 (Q) sönük, L2 (Q̄) yanık. C\'yi 0 yap: Q=1, Q̄=0 (L1 yanar, L2 söner).',act(){Y16.sw[3]=1;Y16.sw[2]=0;VER++;},check:()=>Y16.sw[3]===1&&yLedOn(1)&&!yLedOn(2)},
+   {t:'C\'yi 1 yap (değer saklanır), sonra D\'yi 0 yap: Q=0, Q̄=1. Çapraz bağlı iki NAND, 74LS279\'daki mandalın aynısıdır.',act(){Y16.sw[2]=1;Y16.sw[3]=0;VER++;},check:()=>Y16.sw[2]===1&&Y16.sw[3]===0&&!yLedOn(1)&&yLedOn(2)},
+   {t:'Yasak durum: C=0 ve D=0 yap. Q ve Q̄ ikisi birden 1 olur (L1 ve L2 yanar); Q̄ artık Q\'nun tersi değildir. İki giriş aynı anda 1\'e dönerse sonucun ne olacağı belirsizdir; bu yüzden S̄=R̄=0 kullanılmaz.',act(){Y16.sw[2]=0;Y16.sw[3]=0;VER++;},check:()=>yLedOn(1)&&yLedOn(2)}
+  ]},
+ {tab:'22 D mandal (7475)',cat:'dig',schem:SCHEM_DL,title:'74LS75 D Mandal: Seviye Tetikleme ve 74LS74 ile Farkı',
+  intro:'D mandalda (74LS75) yetki girişi C=1 iken çıkış girişi anında izler (geçirgen); C=0 olduğu anda son değer saklanır. 74LS74 D flip-flop ise yalnızca saatin yükselen kenarında veri alır. Devrede A=1D (ve 74LS74 1D), B=2D, C=yetki (1-2C); L0=1Q, L1=2Q (mandal), L2=74LS74 1Q, saat PULSE düğmesi. DİKKAT: 74LS75\'te Pin 5 = VCC, Pin 12 = GND.',
+  setup(){
+    Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[0,0,1,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.ic=part('ic7475','f12');wire('j16','BP16','#e63946');wire('a16','TN16','#111');
+    wire('Y:A','i13','#f4a300');wire('Y:B','i14','#1d4ed8');wire('Y:C','d15','#8338ec');
+    wire('b12','Y:L0','#2a9d3a');wire('b13','Y:L1','#2a9d3a');
+    X.ff=part('ic7474','f30');wire('a30','TP30','#e63946');wire('j36','BN36','#111');wire('j30','BP30','#e63946');wire('j33','BP33','#e63946');
+    wire('h13','h31','#f4a300');wire('Y:PLSP','i32','#1d4ed8');wire('i34','Y:L2','#e63946');
+  },
+  steps:[
+   {t:'C (yetki)=1: 74LS75 geçirgen. A anahtarını 1 yap: L0 hemen yanar (Q=D). Saat palsi gelmediği için 74LS74\'ün L2 LED\'i değişmez.',act(){Y16.sw[0]=1;VER++;},check:()=>Y16.sw[0]===1&&yLedOn(0)&&!yLedOn(2)},
+   {t:'A\'yı 0 yap: L0 hemen söner. C=1 olduğu sürece mandal çıkışı girişi takip eder.',act(){Y16.sw[0]=0;VER++;},check:()=>Y16.sw[0]===0&&!yLedOn(0)},
+   {t:'C\'yi 0 yap (SAKLA). Şimdi A\'yı 1 yap: L0 değişmez, mandal kilitli.',act(){Y16.sw[2]=0;Y16.sw[0]=1;VER++;},check:()=>Y16.sw[2]===0&&Y16.sw[0]===1&&!yLedOn(0)},
+   {t:'C\'yi tekrar 1 yap: mandal açılır ve L0 o anki A değerini (1) gösterir.',act(){Y16.sw[2]=1;VER++;},check:()=>Y16.sw[2]===1&&yLedOn(0)},
+   {t:'Kenar tetikleme: PULSE düğmesine bas. 74LS74 yükselen kenarda A=1\'i alır ve L2 yanar. Düğmeyi basılı tutup A\'yı değiştirsen de L2 bir sonraki kenara kadar değişmez.',act(){Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>yLedOn(2)},
+   {t:'İki bit birlikte: B=1 yap (L1 yanar), sonra C=0 yapıp A ve B\'yi değiştir. L0 ve L1 birlikte saklanır; 74LS75 böylece 4 bitlik bir tutucu (kayıtçı) olarak kullanılır.',act(){Y16.sw[1]=1;VER++;},check:()=>Y16.sw[1]===1&&yLedOn(1)}
+  ]},
+ {tab:'23 JK 3-bit asenkron',cat:'dig',schem:SCHEM_A3,title:'J-K Flip-Floplarla 3-Bit Asenkron (Dalgalı) Yukarı / Aşağı Sayıcı',
+  intro:'İki adet 74LS76 (düşen kenar tetiklemeli J-K) kullanılır. J=K=1 olduğundan her FF saatinin düşen kenarında terslenir (toggle). FF0 osilatörden saat alır; her FF\'nin saati bir öncekinin Q çıkışından gelir. Q, 1→0 düşerken sonraki FF terslenir: yukarı sayma (0→7). Saat Q̄\'dan alınırsa aşağı sayar. A anahtarı tüm CLR̄ uçlarına bağlıdır (A=0: sıfırla). DİKKAT: 74LS76\'da Pin 5 = VCC, Pin 13 = GND.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;Object.assign(Y16.sw,[1,0,0,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.a=part('ic7476','f10');wire('j14','BP14','#e63946');wire('a13','TN13','#111');
+    X.b=part('ic7476','f24');wire('j28','BP28','#e63946');wire('a27','TN27','#111');
+    wire('j13','BP13','#e63946');wire('a10','TP10','#e63946');wire('a14','TP14','#e63946');wire('a17','TP17','#e63946');wire('j27','BP27','#e63946');wire('a24','TP24','#e63946');
+    wire('Y:A','i12','#f4a300');wire('h12','h17','#f4a300');wire('g17','g26','#f4a300');
+    wire('Y:CLK','i10','#1d4ed8');
+    X.r1=wire('b11','i15','#8338ec');X.r2=wire('b15','i24','#8338ec');
+    wire('c11','Y:L0','#2a9d3a');wire('c15','Y:L1','#2a9d3a');wire('c25','Y:L2','#2a9d3a');
+  },
+  steps:[
+   {t:'Sol 74LS76 = FF0 ve FF1, sağdaki 74LS76\'nın ilk yarısı = FF2. OSC (2 Hz) ile L0 (Q0), L1 (Q1), L2 (Q2) ikilik olarak 0→7 sayar. L0 her saatte, L1 her 2 saatte, L2 her 4 saatte değişir (frekans bölme: f/2, f/4, f/8).'},
+   {t:'A (CLR̄) anahtarını 0 yap: üç FF anında sıfırlanır, LED\'ler söner ve saat gelse de sayma durur.',act(){Y16.sw[0]=0;VER++;},check:()=>Y16.sw[0]===0&&!yLedOn(0)&&!yLedOn(1)&&!yLedOn(2)},
+   {t:'A\'yı 1 yap: sayıcı 000\'dan yeniden saymaya başlar.',act(){Y16.sw[0]=1;VER++;},check:()=>Y16.sw[0]===1},
+   {t:'Aşağı sayıcıya çevir: FF1 ve FF2\'nin saat kablolarını Q yerine Q̄ çıkışlarından al (Q̄0 → CLK1, Q̄1 → CLK2). Sayıcı 7→0 yönünde saymaya başlar.',act(){if(X.r1)delEl(X.r1);if(X.r2)delEl(X.r2);X.r1=wire('b12','i15','#e63946');X.r2=wire('b16','i24','#e63946');needBuild=true;VER++;},check:()=>!!(X.r1&&X.r1.pins[0].h&&X.r1.pins[0].h[0]===11)},
+   {t:'Yorum: Asenkron sayıcıda her FF bir öncekini bekler; 3 FF\'lik gecikme birikir (dalgalı sayıcı). Bit sayısı arttıkça bu gecikme, yüksek frekansta ara (yanlış) sayılar görülmesine yol açar. Çözüm: 25. deneydeki senkron sayıcı.'}
+  ]},
+ {tab:'24 JK 4-bit asenkron',cat:'dig',schem:SCHEM_A4,title:'J-K Flip-Floplarla 4-Bit Asenkron Sayıcı (0–15)',
+  intro:'İki 74LS76 içindeki dört J-K FF ardışık bağlanır: FF0 saati OSC\'den, FF1–FF3 saati bir önceki Q\'dan. J=K=1 (toggle). Q0–Q3 hem L0–L3\'e hem Hex göstergenin A1–D1 girişlerine bağlıdır; gösterge 0–F sayar. A anahtarı CLR̄ (A=0: sıfırla).',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;Object.assign(Y16.sw,[1,0,0,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.a=part('ic7476','f10');wire('j14','BP14','#e63946');wire('a13','TN13','#111');
+    X.b=part('ic7476','f24');wire('j28','BP28','#e63946');wire('a27','TN27','#111');
+    wire('j13','BP13','#e63946');wire('a10','TP10','#e63946');wire('a14','TP14','#e63946');wire('a17','TP17','#e63946');
+    wire('j27','BP27','#e63946');wire('a24','TP24','#e63946');wire('a28','TP28','#e63946');wire('a31','TP31','#e63946');
+    wire('Y:A','i12','#f4a300');wire('h12','h17','#f4a300');wire('g17','g26','#f4a300');wire('h26','h31','#f4a300');
+    wire('Y:CLK','i10','#1d4ed8');
+    wire('b11','i15','#8338ec');wire('b15','i24','#8338ec');wire('b25','i29','#8338ec');
+    wire('c11','Y:L0','#2a9d3a');wire('c15','Y:L1','#2a9d3a');wire('c25','Y:L2','#2a9d3a');wire('c29','Y:L3','#2a9d3a');
+    wire('d11','Y:H1A','#64748b');wire('d15','Y:H1B','#64748b');wire('d25','Y:H1C','#64748b');wire('d29','Y:H1D','#64748b');
+  },
+  steps:[
+   {t:'Hex gösterge ve L0–L3 birlikte 0, 1, 2 … F sayar; F\'den (1111) sonra 0\'a döner (mod-16). Q3 frekansı saatin 1/16\'sıdır.'},
+   {t:'Saati hızlandır: Y-0016 frekans kutusundan OSC\'yi 10 Hz yap.',act(){Y16.freq=10;needBuild=true;VER++;},check:()=>Y16.freq>=5},
+   {t:'A (CLR̄)=0 yap: sayıcı 0\'da kalır. Sonra A=1 yap, sayma yeniden başlar.',act(){Y16.sw[0]=0;VER++;setTimeout(()=>{Y16.sw[0]=1;VER++;},800);},check:()=>Y16.sw[0]===1},
+   {t:'Yorum: Sağdaki Datasheet kartında 74LS76 bacaklarının canlı değerlerine bak. FF1\'in saat girişi (Pin 6) ile FF0\'ın Q çıkışının (Pin 15) aynı olduğunu gör: dalgalı sayıcının zinciri budur.'}
+  ]},
+ {tab:'25 JK 3-bit senkron',cat:'dig',schem:SCHEM_S3,title:'J-K Flip-Floplarla 3-Bit Senkron Sayıcı',
+  intro:'Senkron sayıcıda tüm FF\'ler aynı saati alır, hepsi aynı anda değişir. Hangisinin terslendiğini J-K girişleri belirler: FF0 J=K=1 (her saatte), FF1 J=K=Q0, FF2 J=K=Q0·Q1 (74LS08 AND kapısı). Böylece bir bit, kendinden önceki bütün bitler 1 iken terslenir. A anahtarı CLR̄.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;Object.assign(Y16.sw,[1,0,0,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.a=part('ic7476','f6');wire('j10','BP10','#e63946');wire('a9','TN9','#111');
+    X.b=part('ic7476','f22');wire('j26','BP26','#e63946');wire('a25','TN25','#111');
+    X.g=part('ic7408','f40');wire('a40','TP40','#e63946');wire('j46','BN46','#111');
+    wire('j9','BP9','#e63946');wire('a6','TP6','#e63946');
+    wire('b7','b10','#8338ec');wire('c10','c13','#8338ec');
+    wire('d7','i40','#2a9d3a');wire('d11','i41','#1d4ed8');
+    wire('j42','j25','#8338ec');wire('i25','b22','#8338ec');
+    wire('Y:CLK','i6','#1d4ed8');wire('h6','h11','#1d4ed8');wire('g11','g22','#1d4ed8');
+    wire('Y:A','i8','#f4a300');wire('h8','h13','#f4a300');wire('g13','g24','#f4a300');
+    wire('a7','Y:L0','#2a9d3a');wire('a11','Y:L1','#2a9d3a');wire('a23','Y:L2','#2a9d3a');
+  },
+  steps:[
+   {t:'Soldan sağa: 74LS76 (FF0, FF1), 74LS76 (FF2), 74LS08 (AND). Mavi kablolar ortak saat hattıdır: üç FF de aynı düşen kenarda tetiklenir. L0–L2 0→7 sayar.'},
+   {t:'FF1\'in J ve K uçları Q0\'a bağlı (mor kablolar): Q0=1 iken FF1 terslenir, Q0=0 iken durur. FF2\'nin J=K girişi ise AND çıkışıdır (Q0·Q1). Sağdaki Datasheet\'te 74LS08 Pin 3\'ün yalnızca 011 durumunda 1 olduğunu izle.',act(){SEL=X.g;ICSEL=X.g.id;renderICCard();renderProps();},check:()=>(activeICTarget()||{}).type==='ic7408'},
+   {t:'A (CLR̄)=0 yapıp sayıcıyı sıfırla, ardından A=1 yap.',act(){Y16.sw[0]=0;VER++;setTimeout(()=>{Y16.sw[0]=1;VER++;},800);},check:()=>Y16.sw[0]===1},
+   {t:'Yorum: Asenkron sayıcıyla farkı nedir? Burada bütün bitler aynı saat kenarında değişir; dalgalanma gecikmesi birikmez, ara (yanlış) sayılar oluşmaz. Bedeli: ek AND kapıları.'}
+  ]},
+ {tab:'26 JK 4-bit senkron',cat:'dig',schem:SCHEM_S4,title:'J-K Flip-Floplarla 4-Bit Senkron Sayıcı (0–15)',
+  intro:'25. deneydeki senkron sayıcıya dördüncü FF eklenir: FF3 J=K=Q0·Q1·Q2. Bunun için 74LS08\'in ikinci kapısı ilk kapının çıkışını (Q0·Q1) Q2 ile çarpar. Dört FF aynı saati alır; Hex gösterge 0–F sayar. A anahtarı CLR̄.',
+  setup(){
+    Y16.show=true;Y16.on=true;Y16.freq=2;Object.assign(Y16.sw,[1,0,0,0,0,0,0,0]);
+    wire('Y:P5_1','TP2','#e63946');wire('Y:GND_1','TN2','#111');wire('TP1','BP1','#e63946');wire('TN1','BN1','#111');
+    X.a=part('ic7476','f6');wire('j10','BP10','#e63946');wire('a9','TN9','#111');
+    X.b=part('ic7476','f22');wire('j26','BP26','#e63946');wire('a25','TN25','#111');
+    X.g=part('ic7408','f40');wire('a40','TP40','#e63946');wire('j46','BN46','#111');
+    wire('j9','BP9','#e63946');wire('a6','TP6','#e63946');
+    wire('b7','b10','#8338ec');wire('c10','c13','#8338ec');
+    wire('d7','i40','#2a9d3a');wire('d11','i41','#1d4ed8');
+    wire('j42','j25','#8338ec');wire('i25','b22','#8338ec');
+    wire('g42','g43','#8338ec');wire('d23','i44','#2a9d3a');wire('h45','d29','#8338ec');wire('c29','c26','#8338ec');
+    wire('Y:CLK','i6','#1d4ed8');wire('h6','h11','#1d4ed8');wire('g11','g22','#1d4ed8');wire('h22','h27','#1d4ed8');
+    wire('Y:A','i8','#f4a300');wire('h8','h13','#f4a300');wire('g13','g24','#f4a300');wire('h24','h29','#f4a300');
+    wire('a7','Y:L0','#2a9d3a');wire('a11','Y:L1','#2a9d3a');wire('a23','Y:L2','#2a9d3a');wire('a27','Y:L3','#2a9d3a');
+    wire('c7','Y:H1A','#64748b');wire('c11','Y:H1B','#64748b');wire('c23','Y:H1C','#64748b');wire('b27','Y:H1D','#64748b');
+  },
+  steps:[
+   {t:'Hex gösterge 0→F sayar. Her bit, kendinden önceki bütün bitler 1 iken bir sonraki saatte terslenir: 0111 → 1000 geçişinde dört bit aynı anda değişir.'},
+   {t:'Saati 10 Hz\'e çıkar ve sayımın düzgün sürdüğünü izle.',act(){Y16.freq=10;needBuild=true;VER++;},check:()=>Y16.freq>=5},
+   {t:'A (CLR̄)=0 yapıp sıfırla, sonra A=1 yap.',act(){Y16.sw[0]=0;VER++;setTimeout(()=>{Y16.sw[0]=1;VER++;},800);},check:()=>Y16.sw[0]===1},
+   {t:'Yorum: Mod-10 (BCD) senkron sayıcı yapmak için 1001\'den sonra 0000\'a dönülmelidir. Bunun için hangi FF\'lerin J-K girişlerini değiştirmek gerekir? (İpucu: FF1 J = Q0·Q̄3, FF3 J = Q0·Q1·Q2, K3 = Q0.)'}
   ]}
 ];
 function build555Circuit(powered){

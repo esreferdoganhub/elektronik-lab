@@ -345,11 +345,11 @@ function drawEl(el){
      s+=lead([x+104,y+78],pts[0],'#d62828')+lead([x+128,y+78],pts[1],'#222');break;}
    case 'trafo':{const [x,y]=el.body;body=`<g><rect x="${x}" y="${y}" width="150" height="74" rx="8" fill="#5b6470" stroke="#3a414a" stroke-width="2"/><rect x="${x+8}" y="${y+8}" width="60" height="58" rx="4" fill="#3a414a"/>${[0,1,2,3,4].map(k=>`<line x1="${x+12}" y1="${y+14+k*11}" x2="${x+64}" y2="${y+14+k*11}" stroke="#c98a3d" stroke-width="3"/>`).join('')}<text x="${x+110}" y="${y+22}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">230V ~</text><text x="${x+110}" y="${y+36}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${pr.Vrms}-0-${pr.Vrms} V</text><text x="${x+110}" y="${y+50}" font-size="8" fill="#ddd" text-anchor="middle">50 Hz · yalıtımlı</text>${[0,1,2].map(k=>`<circle cx="${x+86+k*24}" cy="${y+64}" r="5" fill="${k===1?'#222':'#e0b000'}"/><text x="${x+86+k*24}" y="${y+82}" font-size="7.5" fill="#333" text-anchor="middle">${['A','CT','B'][k]}</text>`).join('')}<path d="M${x} ${y+30} q-14 0 -14 -40" fill="none" stroke="#222" stroke-width="3"/></g>`;
      s+=[0,1,2].map(k=>lead([x+86+k*24,y+64],pts[k],k===1?'#222':'#e0b000')).join('');break;}
-   case 'wire':{const p=pts[0],q=pts[1],d=Math.hypot(q[0]-p[0],q[1]-p[1]),bow=Math.min(28,8+d*0.12),nx=(p[1]-q[1])/(d||1),ny=(q[0]-p[0])/(d||1),mx=(p[0]+q[0])/2-nx*bow,my=(p[1]+q[1])/2-ny*bow;
+   case 'wire':{const rp=routedPath(el);if(rp&&rp.length>1){const d=roundPath(rp);body=`<path d="${d}" fill="none" stroke="#00000035" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(.8 1.4)"/><path d="${d}" fill="none" stroke="${pr.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="${pr.color==='#ffffff'?0:.22}" stroke-width="1.2" stroke-linecap="round" transform="translate(-.6 -.8)"/>`;break;}const p=pts[0],q=pts[1],d=Math.hypot(q[0]-p[0],q[1]-p[1]),bow=Math.min(28,8+d*0.12),nx=(p[1]-q[1])/(d||1),ny=(q[0]-p[0])/(d||1),mx=(p[0]+q[0])/2-nx*bow,my=(p[1]+q[1])/2-ny*bow;
      body=`<path d="M${p[0]} ${p[1]} Q${mx} ${(p[1]+q[1])/2-Math.abs(ny*bow)-bow*0.2} ${q[0]} ${q[1]}" fill="none" stroke="#00000040" stroke-width="5.5" stroke-linecap="round" transform="translate(1 2)"/><path d="M${p[0]} ${p[1]} Q${mx} ${(p[1]+q[1])/2-Math.abs(ny*bow)-bow*0.2} ${q[0]} ${q[1]}" fill="none" stroke="${pr.color}" stroke-width="4.2" stroke-linecap="round"/>`;break;}
   }
   s+=`<g data-el="${el.id}" class="el${sel?' sel':''}">${body}</g>`;
-  if(!T.rigid){pts.forEach((p,i)=>{s+=`<g data-pin="${el.id}:${i}" style="cursor:grab"><circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${ok[i]?'#c8cdd2':'#ffb3b3'}" stroke="${ok[i]?'#555':'#e63946'}" stroke-width="1.5"/></g>`;});}
+  if(!T.rigid){const tw=el.type==='wire'&&WIREMODE==='tidy'&&ok.every(Boolean);pts.forEach((p,i)=>{s+=tw?`<g data-pin="${el.id}:${i}" style="cursor:grab"><circle cx="${p[0]}" cy="${p[1]}" r="6" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="3.3" fill="#d7dbe0" stroke="${pr.color==='#ffffff'?'#94a3b8':pr.color}" stroke-width="1.8"/></g>`:`<g data-pin="${el.id}:${i}" style="cursor:grab"><circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${ok[i]?'#c8cdd2':'#ffb3b3'}" stroke="${ok[i]?'#555':'#e63946'}" stroke-width="1.5"/></g>`;});}
   else pts.forEach((p,i)=>{s+=pinDot(p,ok[i]);});
   if(sel){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(el.body){xs.push(el.body[0],el.body[0]+150);ys.push(el.body[1],el.body[1]+90);}s+=`<rect x="${Math.min(...xs)-12}" y="${Math.min(...ys)-24}" width="${Math.max(...xs)-Math.min(...xs)+24}" height="${Math.max(...ys)-Math.min(...ys)+38}" rx="8" fill="none" stroke="#1d6fa5" stroke-width="1.6" stroke-dasharray="5 3" pointer-events="none"/>`;}
   return s;
@@ -363,6 +363,105 @@ function clipSvg(k){
   else if(k[0]==='g'||k[2]==='G') g=`<path d="M0 0 l-8 -10 h4 l2 -18 h4 l2 18 h4 z" fill="${col}" stroke="#000" stroke-width=".7"/><rect x="-4" y="-34" width="8" height="8" rx="2" fill="${col}"/>${k[0]==='g'?`<text y="-37" font-size="8" font-weight="800" text-anchor="middle" fill="#333">${k[1]}</text>`:''}`;
   else g=`<path d="M0 0 q-5 -6 0 -10 v-4" fill="none" stroke="#999" stroke-width="2"/><rect x="-5" y="-42" width="10" height="28" rx="4" fill="#3a3a3a"/><rect x="-5" y="-22" width="10" height="5" fill="${col}"/>`;
   return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${g}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
+}
+/* ---------- Düzenli kablo modu: dik açılı, şerit ayırmalı otomatik yönlendirme ----------
+   Izgara yarım delik aralığındadır (8 px). Entegre gövdeleri ve dolu delikler engeldir; kablolar
+   delik aralarındaki boşluklardan, birbirinin üstüne binmeden (ayrı şeritlerde) ve az dönüşle gider. */
+let WIREMODE='tidy';try{WIREMODE=localStorage.getItem('simWireMode')||'tidy';}catch(e){}
+const RT={key:'',paths:new Map()};
+const RG={gx0:-13,gx1:2*(NC-1)+2,gy0:-2,gy1:38};
+RG.nx=RG.gx1-RG.gx0+1;RG.ny=RG.gy1-RG.gy0+1;
+const rgX=gx=>X0+gx*P/2,rgY=gy=>Y0+gy*P/2;
+function routeKey(){
+  return ELS.map(e=>e.type==='wire'?'w'+e.id+':'+e.pins.map(p=>p.h?p.h.join(','):'x').join('|'):(TYPES[e.type].rigid?e.type+'@'+(e.at?e.at.join(','):'')+'r'+e.rot:e.type+':'+(e.pins||[]).map(p=>p.h?p.h.join(','):'x').join('|'))).join(';')+(Y16.show?'Y':'');
+}
+function routeAll(){
+  const {nx,ny,gx0,gy0}=RG,N=nx*ny;
+  const id=(gx,gy)=>(gx-gx0)*ny+(gy-gy0);
+  const inG=(gx,gy)=>gx>=gx0&&gx<=RG.gx1&&gy>=gy0&&gy<=RG.gy1;
+  const block=new Uint8Array(N),useH=new Uint8Array(N),useV=new Uint8Array(N);
+  const holeNode=h=>h&&h[0]!=='Y'?[2*h[0],2*h[1]]:null;
+  /* engeller: entegre gövdeleri + tüm dolu delikler */
+  const ends=new Map();
+  ELS.forEach(e=>{
+    const T=TYPES[e.type];
+    if(T.dip&&e.at){const K=T.np/2,c0=e.at[0],g0=14,g1=20;for(let gx=2*c0-1;gx<=2*(c0+K-1)+1;gx++)for(let gy=g0;gy<=g1;gy++)if(inG(gx,gy))block[id(gx,gy)]=1;}
+    if(T.rigid&&e.at){pinHoles(e).forEach(h=>{const n=holeNode(h);if(n&&inG(n[0],n[1]))block[id(n[0],n[1])]=2;});}
+    else if(e.pins)e.pins.forEach(p=>{const n=holeNode(p.h);if(n&&inG(n[0],n[1])){const k=id(n[0],n[1]);if(!block[k])block[k]=2;ends.set(k,(ends.get(k)||0)+1);}});
+  });
+  /* delik merkezleri (kablonun üstünden geçmesi hafif cezalı: boşluklardan gitsin) */
+  const isHole=(gx,gy)=>!(gx&1)&&!(gy&1)&&gx>=0&&gx<=2*(NC-1)&&ROWS.includes(gy/2);
+  const out=new Map();
+  const wires=ELS.filter(e=>e.type==='wire'&&e.pins[0].h&&e.pins[1].h);
+  const ep=h=>{if(h[0]==='Y'){const s=YSOCK_MAP[h[1]];if(!s)return null;const gx=Math.max(gx0,Math.min(RG.gx1,Math.round((s.x-X0)/(P/2))));return {y:true,gx,gy:RG.gy1,sx:s.x,sy:s.y};}const n=holeNode(h);return {y:false,gx:n[0],gy:n[1]};};
+  const len=w=>{const a=holeXY(w.pins[0].h),b=holeXY(w.pins[1].h);return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);};
+  wires.sort((a,b)=>(a.pins.some(p=>p.h[0]==='Y')-b.pins.some(p=>p.h[0]==='Y'))||len(a)-len(b)||a.id-b.id);
+  const DX=[1,0,-1,0],DY=[0,1,0,-1];
+  const dist=new Float64Array(N*4),prev=new Int32Array(N*4);
+  wires.forEach(w=>{
+    let A=ep(w.pins[0].h),B=ep(w.pins[1].h);if(!A||!B)return;
+    if(A.y&&!B.y){const t=A;A=B;B=t;}
+    const sK=id(A.gx,A.gy),tK=id(B.gx,B.gy);
+    dist.fill(Infinity);prev.fill(-1);
+    const heap=[];const push=(c,s)=>{heap.push([c,s]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+    const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+    const H0=(gx,gy)=>Math.abs(gx-B.gx)+Math.abs(gy-B.gy);
+    for(let d=0;d<4;d++){dist[sK*4+d]=0;push(H0(A.gx,A.gy),sK*4+d);}
+    let goal=-1,guard=0;
+    while(heap.length&&guard++<200000){
+      const [f,s]=pop();const k=s>>2,d=s&3,g=dist[s];
+      if(f-H0(Math.floor(k/ny)+gx0,k%ny+gy0)>g+1e-9)continue;
+      if(k===tK){goal=s;break;}
+      const gx=Math.floor(k/ny)+gx0,gy=k%ny+gy0;
+      for(let nd=0;nd<4;nd++){
+        if(nd===((d+2)&3)&&k!==sK)continue;
+        const ax=gx+DX[nd],ay=gy+DY[nd];if(!inG(ax,ay))continue;
+        const a=id(ax,ay);
+        if(block[a]&&a!==tK)continue;
+        if(B.y&&ay===RG.gy1&&a!==tK)continue;
+        const hz=nd===0||nd===2;
+        let c=1;
+        if(k!==sK&&nd!==d)c+=4;
+        if(hz){c+=useH[a]*30+useV[a]*2.5;}else{c+=useV[a]*30+useH[a]*2.5;}
+        if(isHole(ax,ay))c+=0.35;
+        if(ay>34&&!B.y)c+=0.6;
+        if(B.y&&hz&&ay<=34)c+=0.7;/* panele giden kablolar yatay yolu breadboard altındaki kanaldan alsın */
+        const ns=a*4+nd,ng=g+c;
+        if(ng<dist[ns]){dist[ns]=ng;prev[ns]=s;push(ng+H0(ax,ay),ns);}
+      }
+    }
+    if(goal<0)return;
+    const pts=[];for(let s=goal;s>=0;s=prev[s]){const k=s>>2;pts.push([Math.floor(k/ny)+gx0,k%ny+gy0]);if(prev[s]<0)break;}
+    pts.reverse();
+    for(let i=1;i<pts.length;i++){const [x1,y1]=pts[i-1],[x2,y2]=pts[i],k=id(x2,y2);if(y1===y2){useH[k]=Math.min(9,useH[k]+1);if(i===1)useH[id(x1,y1)]++;}else{useV[k]=Math.min(9,useV[k]+1);if(i===1)useV[id(x1,y1)]++;}}
+    let px=pts.map(([gx,gy])=>[rgX(gx),rgY(gy)]);
+    if(B.y){/* son dikey iniş soket hizasına kaydırılır */let i=px.length-1;const xl=px[i][0];while(i>0&&Math.abs(px[i-1][0]-xl)<0.1)i--;if(i>0)for(let j=i;j<px.length;j++)px[j][0]=B.sx;else px.forEach(p=>p[0]=B.sx);px.push([B.sx,B.sy]);}
+    /* doğrusal noktaları sadeleştir */
+    const simp=[px[0]];for(let i=1;i<px.length-1;i++){const a=simp[simp.length-1],b=px[i],c=px[i+1];if(!((Math.abs(a[0]-b[0])<.01&&Math.abs(b[0]-c[0])<.01)||(Math.abs(a[1]-b[1])<.01&&Math.abs(b[1]-c[1])<.01)))simp.push(b);}simp.push(px[px.length-1]);
+    const flip=w.pins[0].h[0]==='Y'&&w.pins[1].h[0]!=='Y';
+    out.set(w.id,flip?simp.reverse():simp);
+  });
+  return out;
+}
+const wSig=e=>e.pins.map(p=>p.h?p.h.join(','):'x').join('|');
+function routedPath(el){
+  if(WIREMODE!=='tidy')return null;
+  const key=routeKey();
+  if(key!==RT.key){
+    if(!(typeof DRAG!=='undefined'&&DRAG&&RT.key)){RT.paths=routeAll();RT.key=key;RT.sig=new Map(ELS.filter(e=>e.type==='wire').map(e=>[e.id,wSig(e)]));}
+  }
+  if(RT.sig&&RT.sig.get(el.id)!==wSig(el))return null;/* sürüklenen kablo geçici olarak kavisli */
+  return RT.paths.get(el.id)||null;
+}
+function roundPath(pts,r=5){
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length-1;i++){
+    const [ax,ay]=pts[i-1],[bx,by]=pts[i],[cx,cy]=pts[i+1];
+    const l1=Math.hypot(bx-ax,by-ay),l2=Math.hypot(cx-bx,cy-by),rr=Math.min(r,l1/2,l2/2);
+    const p1=[bx-(bx-ax)/l1*rr,by-(by-ay)/l1*rr],p2=[bx+(cx-bx)/l2*rr,by+(cy-by)/l2*rr];
+    d+=`L${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Q${bx} ${by} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  const z=pts[pts.length-1];return d+`L${z[0]} ${z[1]}`;
 }
 function renderBoard(){
   board.setAttribute('viewBox',Y16.show?'0 0 1230 606':'0 0 1230 444');

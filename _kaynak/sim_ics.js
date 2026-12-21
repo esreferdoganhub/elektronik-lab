@@ -322,6 +322,72 @@ const SPECS={
      st.outs={p15:q1,p14:qn1,p11:q2,p10:qn2};
    }
  },
+ ic74279:{
+   code:'74LS279',short:'4× S̄R̄ Mandal',name:'74LS279 · 4× S̄-R̄ Mandal (Latch)',pkg:'DIP-16',np:16,vcc:16,gnd:8,
+   supply:'4.75 – 5.25 V (TTL)',
+   summary:'Dört adet S̄-R̄ mandal içerir. Girişler aktif-düşüktür: S̄=0 çıkışı 1 yapar (kurma), R̄=0 çıkışı 0 yapar (sıfırlama), ikisi de 1 iken Q eski değerini saklar. 1. ve 3. mandalın iki S̄ girişi vardır (S̄1·S̄2: biri 0 olunca kurar).',
+   pins:[
+     P(1,'1R̄','in','1. mandal sıfırlama (aktif 0)'),P(2,'1S̄1','in','1. mandal kurma girişi 1 (aktif 0)'),P(3,'1S̄2','in','1. mandal kurma girişi 2 (aktif 0)'),
+     P(4,'1Q','out','1. mandal çıkışı'),P(5,'2R̄','in','2. mandal sıfırlama (aktif 0)'),P(6,'2S̄','in','2. mandal kurma (aktif 0)'),
+     P(7,'2Q','out','2. mandal çıkışı'),P(8,'GND','gnd','Toprak (0 V)'),
+     P(9,'3Q','out','3. mandal çıkışı'),P(10,'3R̄','in','3. mandal sıfırlama (aktif 0)'),P(11,'3S̄1','in','3. mandal kurma girişi 1 (aktif 0)'),
+     P(12,'3S̄2','in','3. mandal kurma girişi 2 (aktif 0)'),P(13,'4Q','out','4. mandal çıkışı'),P(14,'4R̄','in','4. mandal sıfırlama (aktif 0)'),
+     P(15,'4S̄','in','4. mandal kurma (aktif 0)'),P(16,'VCC','vcc','Besleme (+5 V)')
+   ],
+   truth:{h:['S̄','R̄','Q'],r:[['0','1','1 (Kur)'],['1','0','0 (Sıfırla)'],['1','1','Q₀ (Sakla)'],['0','0','1 (yasak durum: ikisi bırakılınca belirsiz)']],note:'Boş bırakılan TTL girişi 1 okunur. Saat girişi yoktur: çıkış girişlere anında tepki verir (seviye ile çalışır).'},
+   inner(px,pb,pt){
+     const yT=pt+20,yB=pb-22,hh=yB-yT,ym=(yT+yB)/2;
+     const bx=(x0,x1,l)=>`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${hh}" rx="5" fill="#fff7ed" stroke="#c2410c" stroke-width="1.3"/>
+      <text x="${(x0+x1)/2}" y="${ym-3}" font-size="8.6" font-weight="800" fill="#7c2d12" text-anchor="middle">${l}</text>
+      <text x="${(x0+x1)/2}" y="${ym+9}" font-size="7.4" fill="#475569" text-anchor="middle">S̄ R̄ → Q</text>`;
+     return bx(px(0.05),px(1.85),'Mandal 1')+bx(px(2.15),px(3.85),'Mandal 2')+bx(px(4.15),px(5.85),'Mandal 3')+bx(px(6.1),px(6.95),'4');
+   },
+   eval(x,vcc,gnd,st,first){
+     const b=n=>rdBit(x,n,gnd);
+     if(st.q===undefined)st.q=[0,0,0,0];
+     const L=[[1,[2,3],4],[5,[6],7],[10,[11,12],9],[14,[15],13]];
+     const o={};
+     L.forEach(([r,ss,q],k)=>{
+       if(!first){const s=ss.every(n=>b(st.n[n]))?1:0,rr=b(st.n[r]);
+         if(!s)st.q[k]=1;else if(!rr)st.q[k]=0;}
+       o['p'+q]=st.q[k];
+     });
+     st.outs=o;
+   }
+ },
+ ic7475:{
+   code:'74LS75',short:'4-Bit D Mandal',name:'74LS75 · 4-Bit D Mandal (Seviye Tetiklemeli)',pkg:'DIP-16',np:16,vcc:5,gnd:12,
+   supply:'4.75 – 5.25 V (TTL) · DİKKAT: Pin 5 = VCC, Pin 12 = GND!',
+   summary:'Dört adet D mandal içerir. Yetki (C / EN) girişi 1 iken mandal geçirgendir: Q, D\'yi anında izler. C 0\'a düştüğü anda D\'nin son değeri saklanır. 1-2C (Pin 13) ilk iki, 3-4C (Pin 4) son iki mandalı yönetir.',
+   pins:[
+     P(1,'1Q̄','out','1. mandal tümleyen çıkışı'),P(2,'1D','in','1. mandal veri girişi'),P(3,'2D','in','2. mandal veri girişi'),
+     P(4,'3-4C','in','3. ve 4. mandal yetki (1: geçirgen, 0: sakla)'),P(5,'VCC','vcc','Besleme (+5 V) — Pin 5!'),
+     P(6,'3D','in','3. mandal veri girişi'),P(7,'4D','in','4. mandal veri girişi'),P(8,'4Q̄','out','4. mandal tümleyen çıkışı'),
+     P(9,'4Q','out','4. mandal çıkışı'),P(10,'3Q̄','out','3. mandal tümleyen çıkışı'),P(11,'3Q','out','3. mandal çıkışı'),
+     P(12,'GND','gnd','Toprak (0 V) — Pin 12!'),P(13,'1-2C','in','1. ve 2. mandal yetki (1: geçirgen, 0: sakla)'),
+     P(14,'2Q̄','out','2. mandal tümleyen çıkışı'),P(15,'2Q','out','2. mandal çıkışı'),P(16,'1Q','out','1. mandal çıkışı')
+   ],
+   truth:{h:['C (EN)','D','Q','Q̄'],r:[['1','0','0','1'],['1','1','1','0'],['0','X','Q₀ (sakla)','Q̄₀']],note:'Kenar tetiklemeli 74LS74\'ten farkı: C=1 olduğu sürece çıkış girişi izler (geçirgen). Boş bırakılan C girişi 1 okunur, yani mandal hep geçirgen kalır.'},
+   inner(px,pb,pt){
+     const yT=pt+20,yB=pb-28,hh=yB-yT,ym=(yT+yB)/2;
+     const bx=(x0,x1,l)=>`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${hh}" rx="5" fill="#ecfeff" stroke="#0e7490" stroke-width="1.3"/>
+      <text x="${(x0+x1)/2}" y="${ym-3}" font-size="9" font-weight="800" fill="#164e63" text-anchor="middle">${l}</text>
+      <text x="${(x0+x1)/2}" y="${ym+9}" font-size="7.4" fill="#475569" text-anchor="middle">C=1: Q=D · C=0: sakla</text>`;
+     return bx(px(0.1),px(3.35),'D mandal 1–2')+bx(px(3.65),px(6.9),'D mandal 3–4')+
+      `<text x="${px(3.5)}" y="${pb-17}" font-size="7.8" font-weight="700" fill="#9b1c1c" text-anchor="middle">Seviye tetiklemeli · Pin 5: VCC · Pin 12: GND</text>`;
+   },
+   eval(x,vcc,gnd,st,first){
+     const b=n=>rdBit(x,n,gnd);
+     if(st.q===undefined)st.q=[0,0,0,0];
+     const L=[[2,13,16,1],[3,13,15,14],[6,4,11,10],[7,4,9,8]];
+     const o={};
+     L.forEach(([d,c,q,qn],k)=>{
+       if(!first&&b(st.n[c]))st.q[k]=b(st.n[d]);
+       o['p'+q]=st.q[k];o['p'+qn]=st.q[k]^1;
+     });
+     st.outs=o;
+   }
+ },
  ic7448:{
    code:'74LS48',short:'BCD→7Seg',name:'74LS48 · BCD–7 Segment Kod Çözücü',pkg:'DIP-16',np:16,vcc:16,gnd:8,
    supply:'4.75 – 5.25 V (TTL) · Ortak Katot 7-Segment içindir',
