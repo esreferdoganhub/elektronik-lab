@@ -1,0 +1,156 @@
+/**
+ * ================= Google Sheets Sınav Sunucusu (Google Apps Script) =================
+ *
+ * Kurulum (2 dakika):
+ * 1. Yeni bir Google E-Tablolar (Google Sheets) açın.
+ * 2. Üst menüden "Uzantılar > Apps Script" seçin.
+ * 3. İçindeki kodu silip bu dosyanın tamamını yapıştırın.
+ * 4. Aşağıdaki HOCA_SIFRESI değerini yalnızca sizin bileceğiniz güçlü bir şifreyle değiştirin!
+ * 5. Sağ üstten "Dağıt (Deploy) > Yeni dağıtım (New deployment)" seçin:
+ *    - Tür: "Web uygulaması (Web app)"
+ *    - Şunun olarak çalıştır (Execute as): "Ben (Me)"
+ *    - Erişimi olanlar (Who has access): "Herkes (Anyone)"  <-- Öğrenci PC'lerinin Google hesabı açmadan teslim gönderebilmesi için şarttır; okuma işlemi HOCA_SIFRESI ile korunur!
+ * 6. Verilen "https://script.google.com/macros/s/.../exec" adresini kopyalayıp
+ *    `_kaynak/sinav_sorulari.js` içindeki `scriptUrl` alanına yapıştırın ve `python3 _kaynak/build_sinav.py` çalıştırın.
+ */
+
+const HOCA_SIFRESI = 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN';
+const SAYFA_ADI = 'Teslimler';
+
+const BASLIKLAR = [
+  'TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup',
+  'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam',
+  'Hoca_Puani', 'Hoca_Notu',
+  'Sure_Sn', 'Odak_Kaybi',
+  'Soru1_Detay', 'Soru2_Detay',
+  'Devre_Paketi_JSON'
+];
+
+function getOrCreateSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SAYFA_ADI);
+  if (!sh) {
+    sh = ss.insertSheet(SAYFA_ADI);
+    sh.appendRow(BASLIKLAR);
+    sh.getRange(1, 1, 1, BASLIKLAR.length).setFontWeight('bold').setBackground('#e3f0f9');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function summarizeReport_(qObj) {
+  if (!qObj || !qObj.report) return '';
+  const r = qObj.report;
+  const lines = [
+    qObj.title + ' => ' + r.totalPts + '/' + r.maxPts + 'p',
+    'Tablo: ' + (r.table ? r.table.pts + '/' + r.table.maxPts : '0'),
+    'Kurulum: ' + (r.setup ? r.setup.pts + '/' + r.setup.maxPts : '0'),
+    'Çalıştırma: ' + (r.run ? r.run.pts + '/' + r.run.maxPts : '0')
+  ];
+  return lines.join(' | ');
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = body.action || 'submit';
+    const sh = getOrCreateSheet_();
+
+    /* 1) ÖĞRENCİ SINAV TESLİMİ (Şifre istemez, sadece yeni satır ekler, hiçbir veri döndürmez) */
+    if (action === 'submit') {
+      const qs = body.questions || [];
+      const s1Detay = summarizeReport_(qs[0]);
+      const s2Detay = summarizeReport_(qs[1]);
+
+      sh.appendRow([
+        body.teslimId || ('TSL-' + new Date().getTime()),
+        body.tarih || new Date().toISOString(),
+        body.ogrenciNo || '',
+        body.adSoyad || '',
+        body.grup || '',
+        body.s1Puan || 0,
+        body.s2Puan || 0,
+        body.otomatikToplamPuan || 0,
+        body.otomatikToplamPuan || 0,
+        '',
+        body.gecenSureSn || 0,
+        body.odakKaybi || 0,
+        s1Detay,
+        s2Detay,
+        JSON.stringify(body)
+      ]);
+      return jsonOut_({ ok: true, teslimId: body.teslimId });
+    }
+
+    /* 2) ÖĞRETİM ELEMANI YETKİ KONTROLÜ (Bundan sonraki işlemler sadece hoca şifresiyle çalışır!) */
+    if (!body.password || body.password !== HOCA_SIFRESI || HOCA_SIFRESI === 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN') {
+      return jsonOut_({
+        ok: false,
+        error: HOCA_SIFRESI === 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN'
+          ? 'Güvenlik uyarısı: Lütfen Apps Script kodundaki HOCA_SIFRESI değerini değiştirip yeniden dağıtın.'
+          : 'Öğretim elemanı şifresi hatalı!'
+      });
+    }
+
+    /* 3) ÖĞRENCİ KAYITLARINI VE CANLI DEVRE VERİLERİNİ LİSTELE */
+    if (action === 'list') {
+      const lastRow = sh.getLastRow();
+      if (lastRow < 2) return jsonOut_({ ok: true, submissions: [] });
+      const vals = sh.getRange(2, 1, lastRow - 1, BASLIKLAR.length).getValues();
+      const submissions = vals.map(function (r, i) {
+        return {
+          rowIndex: i + 2,
+          teslimId: r[0],
+          tarih: r[1],
+          ogrenciNo: r[2],
+          adSoyad: r[3],
+          grup: r[4],
+          s1Puan: r[5],
+          s2Puan: r[6],
+          otomatikToplamPuan: r[7],
+          hocaPuani: r[8],
+          hocaNotu: r[9],
+          gecenSureSn: r[10],
+          odakKaybi: r[11],
+          payloadJson: r[14]
+        };
+      });
+      return jsonOut_({ ok: true, submissions: submissions });
+    }
+
+    /* 4) ÖĞRETİM ELEMANI PUAN VE AÇIKLAMA GÜNCELLEMESİ */
+    if (action === 'grade') {
+      const targetId = String(body.teslimId || '');
+      const lastRow = sh.getLastRow();
+      if (lastRow >= 2) {
+        const ids = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (let i = 0; i < ids.length; i++) {
+          if (String(ids[i][0]) === targetId) {
+            sh.getRange(i + 2, 9).setValue(body.hocaPuani);
+            sh.getRange(i + 2, 10).setValue(body.hocaNotu || '');
+            return jsonOut_({ ok: true });
+          }
+        }
+      }
+      return jsonOut_({ ok: false, error: 'Teslim kaydı bulunamadı: ' + targetId });
+    }
+
+    return jsonOut_({ ok: false, error: 'Bilinmeyen işlem: ' + action });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: String(err && err.message || err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet() {
+  return jsonOut_({ ok: true, service: 'Sayısal Tasarım Sınav Sunucusu Çalışıyor' });
+}

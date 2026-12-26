@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""
+Safe Exam Browser (.seb) Yapılandırma Üreticisi (Windows 10 + macOS Uyumlu)
+
+Kullanım:
+  python3 _kaynak/build_seb.py --sifre "CikisSifrem2026"
+  (veya aşağıdaki VARSAYILAN_CIKIS_SIFRESI değerini değiştirip doğrudan çalıştırın)
+
+Üretilen dosya:
+  sinav/seb/Sayisal_Tasarim_Sinav.seb
+
+Not: SEB şifresiz XML plist formatındaki .seb dosyalarını hem Windows 10 (SEB 3.x) hem macOS'ta doğrudan açar.
+Çıkış şifresi dosya içinde düz metin olarak DEĞİL, SHA-256 özeti (hashedQuitPassword) olarak saklanır.
+"""
+
+import argparse
+import hashlib
+import os
+import plistlib
+
+VARSAYILAN_BASLANGIC_URL = "https://lab.academictranslate.com/sinav/sayisal-tasarim.html"
+VARSAYILAN_CIKIS_SIFRESI = "SinavCikis2026!"  # Sınav öncesi kendi çıkış şifrenizle değiştirin!
+
+
+def sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest().upper()
+
+
+def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) -> dict:
+    quit_hash = sha256_hex(quit_password)
+
+    # URL Beyaz Listesi: Yalnızca sınav sayfası ve Google Sheets Web App teslim adresi açık, diğer her yer kapalı!
+    url_filter_rules = [
+        {
+            "action": 1,  # 1 = Allow (İzin ver)
+            "active": True,
+            "expression": "lab.academictranslate.com/sinav/*",
+            "regex": False,
+        },
+        {
+            "action": 1,  # Google Apps Script teslimat isteği için zorunlu
+            "active": True,
+            "expression": "script.google.com/*",
+            "regex": False,
+        },
+        {
+            "action": 1,  # Google Apps Script yönlendirme yanıtı için zorunlu
+            "active": True,
+            "expression": "script.googleusercontent.com/*",
+            "regex": False,
+        },
+        {
+            "action": 0,  # 0 = Block (Diğer tüm internet sitelerini engelle)
+            "active": True,
+            "expression": "*",
+            "regex": False,
+        },
+    ]
+
+    return {
+        "originatorVersion": "SEB_Win_3.7.0",
+        "startURL": start_url,
+        "startURLAllowDeepLink": False,
+        "sebConfigPurpose": 0,  # 0 = Sınav başlatma (Starting an exam)
+        "allowQuit": allow_quit,
+        "ignoreExitKeys": True,  # Ctrl+Q / Cmd+Q tek başına çıkamasın, şifre istesin
+        "hashedQuitPassword": quit_hash,
+
+        # --- Kiosk, Alt+Tab, Görev Yöneticisi ve Ekran Görüntüsü Kilitleri (Win10 + macOS) ---
+        "browserViewMode": 1,  # 1 = Tam ekran (Fullscreen Kiosk)
+        "mainBrowserWindowWidth": "100%",
+        "mainBrowserWindowHeight": "100%",
+        "enableBrowserWindowToolbar": False,
+        "hideBrowserWindowToolbar": True,
+        "showMenuBar": False,
+        "showTaskBar": False,          # Alt görev çubuğu gizli
+        "showReloadButton": True,      # Ağ takılırsa sayfayı yenileyebilsin (localStorage taslağı korur)
+        "showTime": True,
+        "showInputLanguage": False,
+        "allowWlan": False,            # SEB içinden Wi-Fi ağı değiştirilemesin!
+
+        # Ekran Alıntısı / Ekran Kaydı / Kopyala-Yapıştır / Sağ Tık / F12 Engelleri
+        "enableScreenCapture": False,          # macOS + Windows ekran görüntüsü / kaydı engeli
+        "enablePrintScreen": False,            # PrintScreen tuşu kapalı
+        "allowScreenSharing": False,           # Ekran paylaşımı kapalı
+        "enableRightMouse": False,             # Sağ tık kapalı
+        "allowDeveloperTools": False,          # F12 / DevTools kapalı
+        "enablePrivateClipboard": True,        # Dışarıdan pano (kopyala-yapıştır) izole!
+        "allowSpellCheck": False,
+        "allowDictionaryLookup": False,
+        "allowPDFPlugIn": False,
+        "allowDownUploads": False,             # Dosya indirme / yükleme kapalı
+
+        # Windows 10 Tuş Kancaları (Alt+Tab, Win tuşu, Ctrl+Alt+Del içinden Task Manager vb.)
+        "hookKeys": True,
+        "enableAltTab": False,
+        "enableAltEsc": False,
+        "enableCtrlEsc": False,
+        "enableStartMenu": False,
+        "enableEsc": False,
+        "enableF1": False,
+        "enableF2": False,
+        "enableF3": False,
+        "enableF4": False,
+        "enableF5": True,   # Yalnızca sayfa yenileme (localStorage korur)
+        "enableF6": False,
+        "enableF7": False,
+        "enableF8": False,
+        "enableF9": False,
+        "enableF10": False,
+        "enableF11": False,
+        "enableF12": False,
+        "enableAltF4": False,
+        "insideSebastianEnableSwitchUser": False,
+        "insideSebastianEnableLockThisComputer": False,
+        "insideSebastianEnableChangeAPassword": False,
+        "insideSebastianEnableStartTaskManager": False,
+        "insideSebastianEnableLogOff": False,
+        "insideSebastianEnableShutDown": False,
+        "insideSebastianEnableVmwareClientShade": False,
+
+        # macOS Ek Kilitleri
+        "allowSwitchToApplications": False,
+        "allowFlashFullscreen": False,
+        "allowSiri": False,
+        "allowDictation": False,
+        "detectStoppedProcess": True,
+        "allowVirtualMachine": False,          # Sanal makine içinde açılmasın
+
+        # Yeni Pencere / Sekme Kilitleri
+        "newBrowserWindowByLinkPolicy": 0,     # 0 = Engelle (yeni pencere açma, varsa aynı pencerede veya filtrele)
+        "newBrowserWindowByScriptPolicy": 0,
+        "newBrowserWindowByLinkBlockForeign": True,
+
+        # URL Beyaz Listesi (Sadece Sınav Sayfası + Google Sheets Teslimi)
+        "URLFilterEnable": True,
+        "URLFilterEnableContentFilter": False,
+        "URLFilterRules": url_filter_rules,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Safe Exam Browser (.seb) dosyası üretir.")
+    parser.add_argument("--url", default=VARSAYILAN_BASLANGIC_URL, help="Sınav başlangıç URL'si")
+    parser.add_argument("--sifre", default=VARSAYILAN_CIKIS_SIFRESI, help="SEB sınavdan çıkış (gözetmen) şifresi")
+    parser.add_argument("--sanal-makine-izin", action="store_true", help="Test için sanal makinede açmaya izin ver")
+    args = parser.parse_args()
+
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = os.path.join(base, "sinav", "seb")
+    os.makedirs(out_dir, exist_ok=True)
+    out_file = os.path.join(out_dir, "Sayisal_Tasarim_Sinav.seb")
+
+    cfg = build_seb_dict(args.url, args.sifre)
+    if args.sanal_makine_izin:
+        cfg["allowVirtualMachine"] = True
+
+    with open(out_file, "wb") as f:
+        plistlib.dump(cfg, f, fmt=plistlib.FMT_XML, sort_keys=True)
+
+    print("ok", out_file)
+    print("Baslangic URL :", args.url)
+    print("Cikis Sifresi : [SHA-256 hash olarak kaydedildi]")
+
+
+if __name__ == "__main__":
+    main()
