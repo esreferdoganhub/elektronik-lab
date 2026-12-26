@@ -29,7 +29,9 @@ def sha256_hex(text: str) -> str:
 def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) -> dict:
     quit_hash = sha256_hex(quit_password)
 
-    # URL Beyaz Listesi: Yalnızca sınav sayfası ve Google Sheets Web App teslim adresi açık, diğer her yer kapalı!
+    # URL Beyaz Listesi: URLFilterEnable=True iken yalnızca action=1 (Allow) kurallarına izin verilir,
+    # geri kalan tüm internet siteleri SEB tarafından otomatik engellenir.
+    # (Not: action=0 "*" kuralı SEB'de Allow kurallarını ezdiği için KOYULMAMALIDIR!)
     url_filter_rules = [
         {
             "action": 1,  # 1 = Allow (İzin ver)
@@ -47,12 +49,6 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
             "action": 1,  # Google Apps Script yönlendirme yanıtı için zorunlu
             "active": True,
             "expression": "script.googleusercontent.com/*",
-            "regex": False,
-        },
-        {
-            "action": 0,  # 0 = Block (Diğer tüm internet sitelerini engelle)
-            "active": True,
-            "expression": "*",
             "regex": False,
         },
     ]

@@ -38,16 +38,6 @@
 			<key>regex</key>
 			<false/>
 		</dict>
-		<dict>
-			<key>action</key>
-			<integer>0</integer>
-			<key>active</key>
-			<true/>
-			<key>expression</key>
-			<string>*</string>
-			<key>regex</key>
-			<false/>
-		</dict>
 	</array>
 	<key>allowDeveloperTools</key>
 	<false/>
