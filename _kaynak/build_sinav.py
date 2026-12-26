@@ -208,9 +208,11 @@ exam_css = build_sim.css + r"""
     padding:2px 8px;border-radius:6px;letter-spacing:.04em;}
   .ex-rubric-hint{font-size:.75rem;color:var(--sub);margin-left:8px;font-weight:600;}
   .ex-qdesc{margin:4px 0 8px;font-size:.9rem;color:var(--ink);}
-  .ex-qgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;}
-  .ex-pinbox,.ex-rulebox{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:.82rem;}
-  .ex-pinbox h4,.ex-rulebox h4{margin:0 0 5px;font-size:.78rem;text-transform:uppercase;color:var(--accent);letter-spacing:.03em;}
+  .ex-qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.85fr);gap:10px;align-items:stretch;}
+  .ex-pinbox,.ex-rulebox,.ex-schembox{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:.82rem;}
+  .ex-pinbox h4,.ex-rulebox h4,.ex-schembox h4{margin:0 0 5px;font-size:.78rem;text-transform:uppercase;color:var(--accent);letter-spacing:.03em;}
+  .ex-schembox .schbox{margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 6px;display:flex;align-items:center;justify-content:center;}
+  .ex-schembox .schem{max-height:178px;width:100%;height:auto;}
   .ex-pinbox table{width:100%;border-collapse:collapse;}
   .ex-pinbox td{padding:2px 5px;border-bottom:1px dashed #e2e8f0;vertical-align:top;}
   .ex-pinbox tr:last-child td{border-bottom:none;}

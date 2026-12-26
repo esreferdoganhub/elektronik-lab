@@ -434,6 +434,10 @@ function renderQuestionPanel() {
           ${q.pins.map(([pin, desc]) => `<tr><td><code>${pin}</code></td><td>${desc}</td></tr>`).join('')}
         </table>
       </div>
+      ${(typeof EX_SCHEM !== 'undefined' && EX_SCHEM[qId]) ? `<div class="ex-schembox">
+        <h4>Devre Şeması</h4>
+        <div class="schbox">${EX_SCHEM[qId]}</div>
+      </div>` : ''}
       <div class="ex-rulebox">
         <h4>Kurulum Kuralları</h4>
         <ul>${q.rules.map(r => `<li>${r}</li>`).join('')}</ul>

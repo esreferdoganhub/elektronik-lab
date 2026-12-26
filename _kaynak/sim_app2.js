@@ -812,8 +812,67 @@ const SCHX={
     `<path d="M${x} ${y+32}l9 6-9 6" class="sw sa"/><circle cx="${x-3.5}" cy="${y+38}" r="3.4" class="sc"/>`+
     SCH.t(x+28,y+44,l,'middle','sp')+`<circle cx="${x+28}" cy="${y+79.5}" r="3.4" class="sc"/>`,
   /* 2 girişli kapı: çıkış (x,y), girişler (x-44,y∓8) */
-  g:(x,y,nand)=>`<path d="M${x-44} ${y-8}H${x-32}M${x-44} ${y+8}H${x-32}${nand?'':`M${x-6} ${y}H${x}`}" class="sw"/><path d="M${x-32} ${y-13}H${x-19}A13 13 0 0 1 ${x-19} ${y+13}H${x-32}Z" class="sc"/>`+(nand?`<circle cx="${x-3}" cy="${y}" r="3" class="sc"/>`:'')
+  g:(x,y,nand)=>`<path d="M${x-44} ${y-8}H${x-32}M${x-44} ${y+8}H${x-32}${nand?'':`M${x-6} ${y}H${x}`}" class="sw"/><path d="M${x-32} ${y-13}H${x-19}A13 13 0 0 1 ${x-19} ${y+13}H${x-32}Z" class="sc"/>`+(nand?`<circle cx="${x-3}" cy="${y}" r="3" class="sc"/>`:''),
+  /* 2 girişli OR / NOR kapısı: çıkış (x,y), girişler (x-44,y∓8) */
+  or:(x,y,nor)=>`<path d="M${x-44} ${y-8}H${x-30}M${x-44} ${y+8}H${x-30}${nor?'':`M${x-6} ${y}H${x}`}" class="sw"/><path d="M${x-34} ${y-13}Q${x-20} ${y-13} ${x-6} ${y}Q${x-20} ${y+13} ${x-34} ${y+13}Q${x-26} ${y} ${x-34} ${y-13}Z" class="sc"/>`+(nor?`<circle cx="${x-3}" cy="${y}" r="3" class="sc"/>`:''),
+  /* NOT kapısı: giriş (x-34,y), çıkış (x,y) */
+  not:(x,y)=>`<path d="M${x-34} ${y}H${x-24}" class="sw"/><path d="M${x-24} ${y-10}L${x-6} ${y}L${x-24} ${y+10}Z" class="sc"/><circle cx="${x-3}" cy="${y}" r="3" class="sc"/>`,
+  /* PRE ve CLR uçlu J-K FF kutusu */
+  ffpc:(x,y,l)=>`<rect x="${x}" y="${y}" width="66" height="84" rx="5" class="sc" style="fill:#f5f3ff"/>`+
+    SCH.t(x+6,y+20,'J','start','sv')+SCH.t(x+6,y+70,'K','start','sv')+SCH.t(x+60,y+20,'Q','end','sv')+SCH.t(x+60,y+70,'Q̄','end','sv')+
+    `<path d="M${x} ${y+36}l9 6-9 6" class="sw sa"/><circle cx="${x-3.5}" cy="${y+42}" r="3.4" class="sc"/>`+
+    SCH.t(x+33,y+46,l,'middle','sp')+
+    `<circle cx="${x+33}" cy="${y-3.5}" r="3.4" class="sc"/><circle cx="${x+33}" cy="${y+87.5}" r="3.4" class="sc"/>`+
+    SCH.t(x+33,y+12,'PRE','middle','sv')+SCH.t(x+33,y+78,'CLR','middle','sv')
 };
+const SCHEM_GATES=SCH.svg(440,156,
+  SCHX.g(240,46,0)+SCHX.g(240,108,1)+
+  SCH.w(66,38,196,38)+SCH.w(66,54,196,54)+
+  SCH.w(116,38,116,100,196,100)+SCH.w(136,54,136,116,196,116)+
+  SCH.dot(116,38)+SCH.dot(136,54)+
+  SCH.w(240,46,340,46)+SCH.w(240,108,340,108)+
+  SCH.t(58,42,'A','end','sp')+SCH.t(58,58,'B','end','sp')+
+  SCH.t(348,50,'L0 (A·B)','start','sp')+SCH.t(348,112,'L1 (A·B)′','start','sp')+
+  SCH.t(214,24,'74LS08 (AND)','middle','sv')+SCH.t(214,86,'74LS00 (NAND)','middle','sv')+
+  SCH.t(220,146,'Pin 14 = +5 V · Pin 7 = GND','middle','sv'));
+const SCHEM_SR_NOR=SCH.svg(440,210,
+  SCHX.or(240,60,1)+SCHX.or(240,150,1)+
+  SCH.w(196,52,66,52)+SCH.w(196,158,66,158)+
+  SCH.w(240,60,334,60)+SCH.w(240,150,334,150)+
+  SCH.w(282,60,282,96,170,114,170,142,196,142)+SCH.w(282,150,282,124,170,96,170,68,196,68)+
+  SCH.dot(282,60)+SCH.dot(282,150)+
+  SCH.t(60,56,'R (B)','end','sp')+SCH.t(60,162,'S (A)','end','sp')+SCH.t(340,64,'Q → L0')+SCH.t(340,154,'Q̄ → L1')+
+  SCH.t(214,36,'74LS02 kapı 1','middle','sv')+SCH.t(214,186,'74LS02 kapı 2','middle','sv')+
+  SCH.t(220,204,'S=1 → Q=1 · R=1 → Q=0 · S=R=0 → sakla · S=R=1 → yasak','middle','sv'));
+const SCHEM_SR_EN=SCH.svg(460,210,
+  SCHX.g(168,60,1)+SCHX.g(168,150,1)+SCHX.g(304,60,1)+SCHX.g(304,150,1)+
+  SCH.w(54,52,124,52)+SCH.w(54,158,124,158)+
+  SCH.w(54,105,102,105)+SCH.w(102,68,102,142)+SCH.w(102,68,124,68)+SCH.w(102,142,124,142)+SCH.dot(102,105)+
+  SCH.w(168,60,260,52)+SCH.w(168,150,260,158)+
+  SCH.w(304,60,390,60)+SCH.w(304,150,390,150)+
+  SCH.w(340,60,340,94,234,116,234,142,260,142)+SCH.w(340,150,340,126,234,94,234,68,260,68)+
+  SCH.dot(340,60)+SCH.dot(340,150)+
+  SCH.t(48,56,'S (A)','end','sp')+SCH.t(48,109,'EN (C)','end','sp')+SCH.t(48,162,'R (B)','end','sp')+
+  SCH.t(396,64,'Q → L0')+SCH.t(396,154,'Q̄ → L1')+
+  SCH.t(230,202,'Tek 74LS00 (4× NAND): EN=0 → kilitli · EN=1 → S/R aktif','middle','sv'));
+const SCHEM_JK=SCH.svg(420,196,
+  SCHX.ffpc(176,50,'74LS76')+
+  SCH.w(84,70,176,70)+SCH.w(84,92,169,92)+SCH.w(84,120,176,120)+
+  SCH.w(242,70,326,70)+SCH.w(242,120,326,120)+
+  SCH.w(209,43,209,22)+SCH.w(209,141,209,162)+
+  SCH.t(76,74,'J (A)','end','sp')+SCH.t(76,96,'PULSE (↓)','end','sp')+SCH.t(76,124,'K (B)','end','sp')+
+  SCH.t(332,74,'Q → L0')+SCH.t(332,124,'Q̄ → L1')+
+  SCH.t(209,16,'~PRE → +5 V','middle','sv')+SCH.t(209,176,'~CLR → +5 V','middle','sv')+
+  SCH.t(210,192,'J=K=0 Tut · 0,1 Reset · 1,0 Set · 1,1 Toggle (↓ kenar)','middle','sv'));
+const SCHEM_JK_PC=SCH.svg(420,196,
+  SCHX.ffpc(176,50,'74LS76')+
+  SCH.w(84,70,176,70)+SCH.w(84,92,169,92)+SCH.w(84,120,176,120)+
+  SCH.w(242,70,326,70)+SCH.w(242,120,326,120)+
+  SCH.w(209,43,209,22)+SCH.w(209,141,209,162)+
+  SCH.t(76,74,'J (A)','end','sp')+SCH.t(76,96,'PULSE (↓)','end','sp')+SCH.t(76,124,'K (B)','end','sp')+
+  SCH.t(332,74,'Q → L0')+SCH.t(332,124,'Q̄ → L1')+
+  SCH.t(209,16,'~PRE (C) · aktif 0','middle','sp')+SCH.t(209,176,'~CLR (D) · aktif 0','middle','sp')+
+  SCH.t(210,192,'~PRE=0 → Q=1 · ~CLR=0 → Q=0 (saatten bağımsız öncelikli)','middle','sv'));
 const SCHEM_SR=SCH.svg(440,210,
   SCHX.g(240,60,1)+SCHX.g(240,150,1)+
   SCH.w(196,52,60,52)+SCH.w(196,158,60,158)+
@@ -1008,7 +1067,7 @@ const EXPS=[
    {t:`<b>Föy Deney 5b · Serbest geçiş diyodu.</b> Bobinin uçlarına ters yönde 1N5819 (anot savakta, 16 → 12) eklendi. Bobin akımı artık diyot üzerinden döner; savak gerilimi en fazla ≈12.4 V olur. Ama bobin akımı yavaş söner (enerji bobinin direncinde harcanır).`,act(){setMosVar('D');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>11&&v<15;}},
    {t:`<b>Föy Deney 5c · Diyot + zener kenetlemesi.</b> 1N5819 (16 → 20) ile seri 24 V zener (katot 20, anot 24 → 12). Savak, 12 + 0.4 + 24 ≈ 36 V'ta tutulur ve bobin akımı hızla söner. SMPS'te aynı iş D3 (FR106) + D1 (P6KE200A, 200 V) ile yapılır: drain 700 V sınırının altında tutulur.`,act(){setMosVar('E');sAuto();},check:()=>{const v=sM(1,'vmax');return v!==null&&v>32&&v<40;}}
   ]},
- {tab:'14 Temel kapılar (7408/7400)',cat:'dig',title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
+ {tab:'14 Temel kapılar (7408/7400)',cat:'dig',schem:SCHEM_GATES,title:'74LS08 (AND) ve 74LS00 (NAND) entegrelerini breadboardda kurma',
   intro:'14 bacaklı (DIP-14) TTL entegreler breadboardun orta kanalının üzerine oturtulur: alt sıra 1–7, üst sıra sağdan sola 8–14 nolu bacaklardır. Standart besleme: Pin 14 = +5 V, Pin 7 = GND. Alt şeritteki Y-0016 Mini panelinden +5 V, GND, A–H giriş anahtarları ve L0–L7 lojik LEDleri kabloyla bağlanır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -1282,7 +1341,7 @@ const EXPS=[
    {t:'A (CLR̄)=0 yapıp sıfırla, sonra A=1 yap.',act(){Y16.sw[0]=0;VER++;setTimeout(()=>{Y16.sw[0]=1;VER++;},800);},check:()=>Y16.sw[0]===1},
    {t:'Yorum: Mod-10 (BCD) senkron sayıcı yapmak için 1001\'den sonra 0000\'a dönülmelidir. Bunun için hangi FF\'lerin J-K girişlerini değiştirmek gerekir? (İpucu: FF1 J = Q0·Q̄3, FF3 J = Q0·Q1·Q2, K3 = Q0.)'}
   ]},
- {tab:'27 SR mandal (NOR 7402)',cat:'dig',title:'74LS02 (NOR) ile Aktif-HIGH S-R Mandal',
+ {tab:'27 SR mandal (NOR 7402)',cat:'dig',schem:SCHEM_SR_NOR,title:'74LS02 (NOR) ile Aktif-HIGH S-R Mandal',
   intro:'Çapraz bağlı iki NOR kapısıyla kurulan S-R mandal aktif-yüksek (HIGH) çalışır: S=1 kurar (Q=1), R=1 sıfırlar (Q=0), S=R=0 iken son değer saklanır, S=R=1 yasak durumdur (Q=Q̄=0). Devrede 74LS02 kullanılmıştır (DİKKAT: çıkışlar soldadır — Pin 1=1Y, Pin 4=2Y). A=S, B=R; L0=Q, L1=Q̄.',
   setup(){
     Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[0,1,0,0,0,0,0,0]);
@@ -1299,7 +1358,7 @@ const EXPS=[
    {t:'RESET (Sıfırla): B (R)=1 yap. Q=0, Q̄=1 olur (L0 söner, L1 yanar).',act(){Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===0&&Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
    {t:'YASAK DURUM: A=1 ve B=1 yap. İki çıkış da 0 olur (L0 ve L1 ikisi de söner). İkisi birden 0\'a çekilirse sonraki durum belirsizleşir.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&!yLedOn(1)}
   ]},
- {tab:'28 Enable SR mandal (7400)',cat:'dig',title:'74LS00 (4× NAND) ile Enable (Yetki) Girişli S-R Mandal',
+ {tab:'28 Enable SR mandal (7400)',cat:'dig',schem:SCHEM_SR_EN,title:'74LS00 (4× NAND) ile Enable (Yetki) Girişli S-R Mandal',
   intro:'Tek bir 74LS00 içindeki dört NAND kapısıyla yetki (EN) girişli S-R mandal kurulmuştur. Girişteki iki NAND kapısı S ve R\'yi EN ile kapılar; çıkıştaki iki NAND çapraz bağlı mandaldır. EN=1 iken S=1 kurar, R=1 sıfırlar; EN=0 iken S ve R değişse bile çıkış kilitli kalır. A=S, B=R, C=EN; L0=Q, L1=Q̄.',
   setup(){
     Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[0,1,1,0,0,0,0,0]);
@@ -1318,7 +1377,7 @@ const EXPS=[
    {t:'SAKLA: B=0 yap (EN=1, S=0, R=0). Çıkış değişmez, Q=0 korunur.',act(){Y16.sw[1]=0;VER++;},check:()=>Y16.sw[2]===1&&Y16.sw[0]===0&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)},
    {t:'YASAK DURUM: EN=1 iken A=1 ve B=1 yap. Q ve Q̄ ikisi de 1 olur (L0 ve L1 birlikte yanar).',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[2]===1&&Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)&&yLedOn(1)}
   ]},
- {tab:'29 J-K flip-flop (7476)',cat:'dig',title:'74LS76 J-K Flip-Flop · Düşen Kenar Tetikleme ve Toggle',
+ {tab:'29 J-K flip-flop (7476)',cat:'dig',schem:SCHEM_JK,title:'74LS76 J-K Flip-Flop · Düşen Kenar Tetikleme ve Toggle',
   intro:'74LS76 düşen saat kenarında (↓, 1→0 geçişi) tetiklenen ikili J-K flip-floptur. ~PRE ve ~CLR +5 V\'a bağlanarak pasif tutulmuştur. J=0,K=0 tutar; J=0,K=1 sıfırlar; J=1,K=0 kurar; J=1,K=1 her düşen saat kenarında çıkışı tersler (toggle). A=J, B=K, PULSE=CLK; L0=Q, L1=Q̄. DİKKAT: Pin 5=VCC, Pin 13=GND.',
   setup(){
     Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[1,0,0,0,0,0,0,0]);
@@ -1334,7 +1393,7 @@ const EXPS=[
    {t:'RESET (J=0, K=1): B=1 yap ve PULSE\'a basıp bırak. Düşen kenarda Q=0 olur (L0 söner, L1 yanar).',act(){Y16.sw[0]=0;Y16.sw[1]=1;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
    {t:'TOGGLE (J=1, K=1): A=1, B=1 yap ve PULSE\'a basıp bırak: Q terslenir (0→1). Bir kez daha basarsan 1→0 olur; sayıcıların temel çalışma ilkesi budur.',act(){Y16.sw[0]=1;Y16.sw[1]=1;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)}
   ]},
- {tab:'30 PRE/CLR J-K FF (7476)',cat:'dig',title:'74LS76 · Preset (~PRE) ve Clear (~CLR) Girişli J-K Flip-Flop',
+ {tab:'30 PRE/CLR J-K FF (7476)',cat:'dig',schem:SCHEM_JK_PC,title:'74LS76 · Preset (~PRE) ve Clear (~CLR) Girişli J-K Flip-Flop',
   intro:'74LS76 üzerindeki ~PRE (Pin 2) ve ~CLR (Pin 3) aktif-düşük (0 iken etkin) asenkron girişlerdir: saat palsi beklemeden çıkışı anında kurar veya sıfırlar ve J, K, CLK girişlerine önceliklidir. Normal çalışma için ~PRE=1 ve ~CLR=1 tutulur. A=J, B=K, C=~PRE, D=~CLR, PULSE=CLK; L0=Q, L1=Q̄.',
   setup(){
     Y16.show=true;Y16.on=true;Object.assign(Y16.sw,[0,0,1,1,0,0,0,0]);

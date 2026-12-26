@@ -31,6 +31,108 @@ const TT_OPTS = {
   ff: ['Seç…', '0', '1', 'Değişiklik yok', 'Toggle', 'Yasak / Belirsiz']
 };
 
+/* ---------- Sınav Soruları İçin Kopyasız Mantık Devre Şemaları (SVG) ---------- */
+const EX_SCHEM = (() => {
+  const svg = (w, h, b) => `<svg viewBox="0 0 ${w} ${h}" class="schem" xmlns="http://www.w3.org/2000/svg" role="img">${b}</svg>`;
+  const w = (...p) => { let d = `M${p[0]} ${p[1]}`; for (let i = 2; i < p.length; i += 2) d += `L${p[i]} ${p[i + 1]}`; return `<path d="${d}" class="sw"/>`; };
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" class="sd"/>`;
+  const t = (x, y, s, a = 'start', c = 'st') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+  const gAnd = (x, y, nand) => `<path d="M${x - 42} ${y - 8}H${x - 30}M${x - 42} ${y + 8}H${x - 30}${nand ? '' : `M${x - 6} ${y}H${x}`}" class="sw"/><path d="M${x - 30} ${y - 12}H${x - 18}A12 12 0 0 1 ${x - 18} ${y + 12}H${x - 30}Z" class="sc"/>` + (nand ? `<circle cx="${x - 3}" cy="${y}" r="3" class="sc"/>` : '');
+  const gOr = (x, y, nor) => `<path d="M${x - 42} ${y - 8}H${x - 28}M${x - 42} ${y + 8}H${x - 28}${nor ? '' : `M${x - 6} ${y}H${x}`}" class="sw"/><path d="M${x - 32} ${y - 12}Q${x - 18} ${y - 12} ${x - 6} ${y}Q${x - 18} ${y + 12} ${x - 32} ${y + 12}Q${x - 24} ${y} ${x - 32} ${y - 12}Z" class="sc"/>` + (nor ? `<circle cx="${x - 3}" cy="${y}" r="3" class="sc"/>` : '');
+  const gNot = (x, y) => `<path d="M${x - 34} ${y}H${x - 24}" class="sw"/><path d="M${x - 24} ${y - 10}L${x - 6} ${y}L${x - 24} ${y + 10}Z" class="sc"/><circle cx="${x - 3}" cy="${y}" r="3" class="sc"/>`;
+  const ff = (x, y, l, pc) => `<rect x="${x}" y="${y}" width="58" height="76" rx="4" class="sc" style="fill:#f5f3ff"/>` +
+    t(x + 5, y + 18, 'J', 'start', 'sv') + t(x + 5, y + 66, 'K', 'start', 'sv') + t(x + 53, y + 18, 'Q', 'end', 'sv') + t(x + 53, y + 66, 'Q̄', 'end', 'sv') +
+    `<path d="M${x} ${y + 32}l8 6-8 6" class="sw sa"/><circle cx="${x - 3.4}" cy="${y + 38}" r="3.2" class="sc"/>` +
+    t(x + 29, y + 43, l, 'middle', 'sp') +
+    (pc ? `<circle cx="${x + 29}" cy="${y - 3.4}" r="3.2" class="sc"/>` + t(x + 29, y + 11, 'PRE', 'middle', 'sv') : '') +
+    `<circle cx="${x + 29}" cy="${y + 79.4}" r="3.2" class="sc"/>` + t(x + 29, y + 72, 'CLR', 'middle', 'sv');
+
+  const asyncCnt = n => {
+    const W = 54 + n * 102;
+    let s = w(26, 20, W, 20) + t(26, 14, '+5 V (J = K = 1)', 'start', 'sv') + w(10, 86, 48, 86) + t(12, 80, 'CLK', 'start', 'sp');
+    for (let i = 0; i < n; i++) {
+      const x = 54 + i * 102, y = 48;
+      s += ff(x, y, 'FF' + i, false) + w(x, 62, x - 12, 62, x - 12, 110, x, 110) + w(x - 12, 62, x - 12, 20) + dot(x - 12, 20);
+      s += t(x + 62, y + 10, 'Q' + i + ' (L' + i + ')', 'start', 'sv');
+      if (i < n - 1) s += w(x + 58, 62, x + 76, 62, x + 76, 86, x + 95, 86);
+      s += w(x + 29, 130, x + 29, 144);
+    }
+    s += w(83, 144, 54 + (n - 1) * 102 + 29, 144) + t(60, 158, '~CLR (A)', 'start', 'sp');
+    return svg(W + 46, 168, s);
+  };
+  const syncCnt = n => {
+    const W = 56 + n * 116;
+    let s = w(10, 156, W, 156) + t(10, 150, 'CLK (Ortak)', 'start', 'sp');
+    for (let i = 0; i < n; i++) {
+      const x = 58 + i * 116, y = 52;
+      s += ff(x, y, 'FF' + i, false) + w(x, 66, x - 12, 66, x - 12, 114, x, 114) + w(x - 7, 90, x - 22, 90, x - 22, 156) + dot(x - 22, 156);
+      s += t(x + 62, y + 12, 'Q' + i + ' (L' + i + ')', 'start', 'sv');
+      if (i === 0) s += w(x - 12, 66, x - 12, 34) + t(x - 12, 28, '+5 V', 'middle', 'sv');
+      else if (i === 1) s += w(x - 12, 66, x - 12, 34) + t(x - 12, 28, 'Q0', 'middle', 'sv');
+      else s += w(x - 12, 66, x - 12, 26) + gAnd(x - 12, 26, 0) + t(x - 58, 22, i === 2 ? 'Q0' : 'Q0·Q1', 'end', 'sv') + t(x - 58, 38, 'Q' + (i - 1), 'end', 'sv');
+    }
+    return svg(W + 46, 168, s);
+  };
+
+  return {
+    kapilar: svg(400, 178,
+      gAnd(218, 34, 0) + gOr(218, 90, 0) + gNot(218, 146) +
+      w(58, 26, 176, 26) + w(58, 42, 176, 42) +
+      w(104, 26, 104, 82, 176, 82) + w(124, 42, 124, 98, 176, 98) +
+      w(104, 82, 104, 146, 184, 146) + dot(104, 26) + dot(124, 42) + dot(104, 82) +
+      w(218, 34, 304, 34) + w(218, 90, 304, 90) + w(218, 146, 304, 146) +
+      t(50, 30, 'A', 'end', 'sp') + t(50, 46, 'B', 'end', 'sp') +
+      t(312, 38, 'L0 (AND)', 'start', 'sp') + t(312, 94, 'L1 (OR)', 'start', 'sp') + t(312, 150, 'L2 (NOT A)', 'start', 'sp') +
+      t(196, 16, '74LS08', 'middle', 'sv') + t(196, 72, '74LS32', 'middle', 'sv') + t(202, 130, '74LS04', 'middle', 'sv')),
+    sr_mandal: svg(400, 172,
+      gOr(218, 46, 1) + gOr(218, 126, 1) +
+      w(176, 38, 62, 38) + w(176, 134, 62, 134) +
+      w(218, 46, 308, 46) + w(218, 126, 308, 126) +
+      w(258, 46, 258, 78, 150, 96, 150, 118, 176, 118) + w(258, 126, 258, 102, 150, 78, 150, 54, 176, 54) +
+      dot(258, 46) + dot(258, 126) +
+      t(54, 42, 'R (B)', 'end', 'sp') + t(54, 138, 'S (A)', 'end', 'sp') + t(314, 50, 'Q (L0)', 'start', 'sp') + t(314, 130, 'Q̄ (L1)', 'start', 'sp') +
+      t(196, 24, '74LS02 NOR 1', 'middle', 'sv') + t(196, 158, '74LS02 NOR 2', 'middle', 'sv')),
+    sr_enable: svg(430, 172,
+      gAnd(156, 46, 1) + gAnd(156, 126, 1) + gAnd(286, 46, 1) + gAnd(286, 126, 1) +
+      w(54, 38, 114, 38) + w(54, 134, 114, 134) +
+      w(54, 86, 94, 86) + w(94, 54, 94, 118) + w(94, 54, 114, 54) + w(94, 118, 114, 118) + dot(94, 86) +
+      w(156, 46, 244, 38) + w(156, 126, 244, 134) +
+      w(286, 46, 362, 46) + w(286, 126, 362, 126) +
+      w(318, 46, 318, 76, 218, 96, 218, 118, 244, 118) + w(318, 126, 318, 102, 218, 76, 218, 54, 244, 54) +
+      dot(318, 46) + dot(318, 126) +
+      t(48, 42, 'S (A)', 'end', 'sp') + t(48, 90, 'EN (C)', 'end', 'sp') + t(48, 138, 'R (B)', 'end', 'sp') +
+      t(368, 50, 'Q (L0)', 'start', 'sp') + t(368, 130, 'Q̄ (L1)', 'start', 'sp') +
+      t(220, 162, '74LS00 (4× NAND)', 'middle', 'sv')),
+    d_mandal: svg(380, 146,
+      `<rect x="136" y="28" width="108" height="84" rx="5" class="sc" style="fill:#ecfeff"/>` +
+      t(190, 66, '74LS75', 'middle', 'sp') + t(190, 82, 'D Mandal', 'middle', 'sv') +
+      w(62, 48, 136, 48) + w(62, 92, 136, 92) + w(244, 48, 316, 48) + w(244, 92, 316, 92) +
+      t(144, 52, 'D', 'start', 'sv') + t(144, 96, 'C (EN)', 'start', 'sv') + t(236, 52, 'Q', 'end', 'sv') + t(236, 96, 'Q̄', 'end', 'sv') +
+      t(54, 52, 'D (A)', 'end', 'sp') + t(54, 96, 'EN (B)', 'end', 'sp') +
+      t(322, 52, 'Q (L0)', 'start', 'sp') + t(322, 96, 'Q̄ (L1)', 'start', 'sp')),
+    jk_ff: svg(390, 168,
+      ff(166, 44, '74LS76', true) +
+      w(80, 62, 166, 62) + w(80, 82, 159, 82) + w(80, 110, 166, 110) +
+      w(224, 62, 304, 62) + w(224, 110, 304, 110) +
+      w(195, 37, 195, 20) + w(195, 127, 195, 146) +
+      t(72, 66, 'J (A)', 'end', 'sp') + t(72, 86, 'PULSE (↓)', 'end', 'sp') + t(72, 114, 'K (B)', 'end', 'sp') +
+      t(310, 66, 'Q (L0)', 'start', 'sp') + t(310, 114, 'Q̄ (L1)', 'start', 'sp') +
+      t(195, 14, '~PRE → +5 V', 'middle', 'sv') + t(195, 160, '~CLR → +5 V', 'middle', 'sv')),
+    jk_pre_clr: svg(390, 168,
+      ff(166, 44, '74LS76', true) +
+      w(80, 62, 166, 62) + w(80, 82, 159, 82) + w(80, 110, 166, 110) +
+      w(224, 62, 304, 62) + w(224, 110, 304, 110) +
+      w(195, 37, 195, 20) + w(195, 127, 195, 146) +
+      t(72, 66, 'J (A)', 'end', 'sp') + t(72, 86, 'PULSE (↓)', 'end', 'sp') + t(72, 114, 'K (B)', 'end', 'sp') +
+      t(310, 66, 'Q (L0)', 'start', 'sp') + t(310, 114, 'Q̄ (L1)', 'start', 'sp') +
+      t(195, 14, '~PRE (C)', 'middle', 'sp') + t(195, 160, '~CLR (D)', 'middle', 'sp')),
+    sayici_3bit_asenkron: asyncCnt(3),
+    sayici_4bit_asenkron: asyncCnt(4),
+    sayici_3bit_senkron: syncCnt(3),
+    sayici_4bit_senkron: syncCnt(4)
+  };
+})();
+
 /* ---------- Simülasyon Test Yardımcıları ---------- */
 const SinavGrader = (() => {
   /* Y-0016 durumunu kaydet / geri yükle ve kontrollü adım koştur */
