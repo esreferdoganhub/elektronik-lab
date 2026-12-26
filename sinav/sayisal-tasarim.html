@@ -5454,7 +5454,152 @@ const EXAM = {
   warned5: false,
   warned1: false,
   sentOk: false,
-  blurAt: 0
+  blurAt: 0,
+  colorMap: null    // öğrenciye özel otomatik kablo renk haritası (+5V kırmızı, GND siyah sabit)
+};
+
+/* ---------- Öğrenciye Özel Otomatik Kablo Renklendirme (Kopya Önleme) ---------- */
+/* +5 V her zaman kırmızı, GND her zaman siyah; giriş/çıkış rolleri her öğrencide farklı renklenir */
+const EXAM_SIG_PALETTE = [
+  '#1d4ed8', // Mavi
+  '#15803d', // Yeşil
+  '#d97706', // Turuncu
+  '#7c3aed', // Mor
+  '#0891b2', // Camgöbeği
+  '#db2777', // Pembe
+  '#65a30d', // Zeytin
+  '#4338ca'  // İndigo
+];
+
+function buildStudentColorMap(seedStr) {
+  let h = 2166136261 >>> 0;
+  const s = String(seedStr || '0');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const arr = EXAM_SIG_PALETTE.slice();
+  let x = (h || 135792468) >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    x ^= (x << 13) >>> 0;
+    x ^= (x >>> 17) >>> 0;
+    x ^= (x << 5) >>> 0;
+    const j = (x >>> 0) % (i + 1);
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return {
+    vcc: '#e63946',
+    gnd: '#111',
+    set: arr[0],
+    reset: arr[1],
+    pre: arr[2],
+    clr: arr[3],
+    clk: arr[4],
+    q: arr[5],
+    qn: arr[6],
+    mid: arr[7]
+  };
+}
+
+const EXAM_ROLE_PRIO = { vcc: 100, gnd: 95, clk: 80, pre: 75, clr: 70, set: 65, reset: 60, q: 50, qn: 45, mid: 10 };
+
+function autoColorExamWires() {
+  if (!EXAM.started) return;
+  if (!EXAM.colorMap) {
+    EXAM.colorMap = buildStudentColorMap((EXAM.student.no || '') + '|' + (EXAM.student.name || ''));
+  }
+  const cm = EXAM.colorMap;
+  const curQId = EXAM.qIds[EXAM.curIdx] || '';
+  const isCounter = curQId.startsWith('sayici_');
+
+  /* Kablolar üzerinden bağlı elektrik ağlarını (Union-Find) kur */
+  const parent = new Map();
+  const find = k => {
+    if (!parent.has(k)) parent.set(k, k);
+    let r = k;
+    while (parent.get(r) !== r) r = parent.get(r);
+    while (parent.get(k) !== r) { const nx = parent.get(k); parent.set(k, r); k = nx; }
+    return r;
+  };
+  const unite = (a, b) => { if (a && b) parent.set(find(a), find(b)); };
+
+  const wires = ELS.filter(e => e.type === 'wire' && !e.burnt && e.pins && e.pins.length >= 2);
+  if (!wires.length) return;
+  wires.forEach(w => {
+    const n0 = netOf(w.pins[0].h), n1 = netOf(w.pins[1].h);
+    if (n0 && n1) unite(n0, n1);
+  });
+
+  const bestRole = new Map();
+  const mark = (net, role) => {
+    if (!net || !role) return;
+    const root = find(net);
+    const prev = bestRole.get(root);
+    if (!prev || EXAM_ROLE_PRIO[role] > EXAM_ROLE_PRIO[prev]) bestRole.set(root, role);
+  };
+
+  /* 1) Sabit güç rayları ve Y-0016 soketleri */
+  const netRole = net => {
+    if (!net) return null;
+    if (net === 'RT+' || net === 'RB+' || net === 'Y_P5') return 'vcc';
+    if (net === 'RT-' || net === 'RB-' || net === 'Y_GND') return 'gnd';
+    if (net === 'Y_CLK' || net === 'Y_PLSP' || net === 'Y_PLSN') return 'clk';
+    if (net === 'Y_SW_0') return isCounter ? 'clr' : 'set';
+    if (net === 'Y_SW_1') return 'reset';
+    if (net === 'Y_SW_2') return 'pre';
+    if (net === 'Y_SW_3') return 'clr';
+    if (/^Y_L[0246]$/.test(net) || /^Y_H[12][AC]$/.test(net)) return 'q';
+    if (/^Y_L[1357]$/.test(net) || /^Y_H[12][BD]$/.test(net)) return 'qn';
+    return null;
+  };
+  wires.forEach(w => {
+    w.pins.forEach(p => {
+      const n = netOf(p.h);
+      const r = netRole(n);
+      if (r) mark(n, r);
+    });
+  });
+
+  /* 2) Breadboard üzerindeki entegre pin rollerini de ağa işle */
+  ELS.forEach(el => {
+    if (!TYPES[el.type] || !TYPES[el.type].dip) return;
+    const sp = IC_LIB.SPECS[el.type];
+    if (!sp || !sp.pins) return;
+    const hs = pinHoles(el);
+    sp.pins.forEach((pin, idx) => {
+      const n = netOf(hs[idx]);
+      if (!n) return;
+      if (pin.dir === 'vcc') { mark(n, 'vcc'); return; }
+      if (pin.dir === 'gnd') { mark(n, 'gnd'); return; }
+      const nm = pin.name || '';
+      if (/CLK|CKA|CKB/i.test(nm)) mark(n, 'clk');
+      else if (/PRE|1-2C|3-4C/i.test(nm)) mark(n, 'pre');
+      else if (/CLR|R0/i.test(nm)) mark(n, 'clr');
+      else if (/^[1-4](J|D)|S̄/i.test(nm)) mark(n, 'set');
+      else if (/^[1-4]K|R̄/i.test(nm)) mark(n, 'reset');
+      else if (/~[1-4]Q|[1-4]Q̄/i.test(nm)) mark(n, 'qn');
+      else if (/^[1-4]Q$|^Q[A-D]$/i.test(nm)) mark(n, 'q');
+    });
+  });
+
+  /* 3) Her kabloya bileşeninin rol rengini uygula */
+  let changed = false;
+  wires.forEach(w => {
+    const n0 = netOf(w.pins[0].h), n1 = netOf(w.pins[1].h);
+    const role = (n0 && bestRole.get(find(n0))) || (n1 && bestRole.get(find(n1))) || 'mid';
+    const col = cm[role] || cm.mid;
+    if (w.props.color !== col) {
+      w.props.color = col;
+      changed = true;
+    }
+  });
+  if (changed) VER++;
+}
+
+const _origExamBuild = build;
+build = function examAutoColorBuild() {
+  autoColorExamWires();
+  return _origExamBuild();
 };
 const EXAM_BEAT_KEY = 'sayisalSinavNabiz_v1';
 const KESINTI_ESIK_MS = 15000;
@@ -5662,7 +5807,8 @@ function persistDraft() {
       events: EXAM.events,
       warned5: EXAM.warned5,
       warned1: EXAM.warned1,
-      sentOk: EXAM.sentOk
+      sentOk: EXAM.sentOk,
+      colorMap: EXAM.colorMap
     }));
   } catch (e) {}
 }
@@ -6133,6 +6279,7 @@ function showStartModal() {
       }
     }
     EXAM.student = { name, no, group: pickedGroup };
+    EXAM.colorMap = buildStudentColorMap(no + '|' + name);
     EXAM.qIds = (SINAV_AYARLARI.gruplar[pickedGroup] || SINAV_AYARLARI.gruplar.A).slice();
     EXAM.started = true;
     EXAM.submitted = false;
