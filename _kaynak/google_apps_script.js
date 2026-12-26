@@ -23,7 +23,8 @@ const BASLIKLAR = [
   'Hoca_Puani', 'Hoca_Notu',
   'Sure_Sn', 'Odak_Kaybi',
   'Soru1_Detay', 'Soru2_Detay',
-  'Devre_Paketi_JSON'
+  'Devre_Paketi_JSON',
+  'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn', 'Olay_Gunlugu'
 ];
 
 function getOrCreateSheet_() {
@@ -85,7 +86,13 @@ function doPost(e) {
         body.odakKaybi || 0,
         s1Detay,
         s2Detay,
-        JSON.stringify(body)
+        JSON.stringify(body),
+        body.ekSureDk || 0,
+        body.kesintiSn || 0,
+        body.telafiSn || 0,
+        (body.olaylar || []).map(function (ev) {
+          return String(ev.t || '').slice(11, 19) + ' ' + (ev.detay || ev.tip);
+        }).join('\n')
       ]);
       return jsonOut_({ ok: true, teslimId: body.teslimId });
     }

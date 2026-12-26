@@ -292,6 +292,7 @@ function renderStudentReviewPanels() {
         <span class="ex-badge">ÖĞRENCİ KAYDI · GRUP ${escapeHtml(sub.grup)}</span>
         <h2 style="margin:4px 0 2px">${escapeHtml(sub.adSoyad)} · <span style="color:var(--accent)">${escapeHtml(sub.ogrenciNo)}</span></h2>
         <div style="font-size:.8rem;color:var(--sub)">Teslim: <b>${dateStr}</b> · Süre: <b>${minUsed}</b> · Odak kaybı: <b style="color:${sub.odakKaybi > 0 ? 'var(--bad)' : 'var(--ok)'}">${sub.odakKaybi || 0}</b> · Kod: <code>${escapeHtml(sub.teslimId || '')}</code></div>
+        <div style="font-size:.8rem;color:var(--sub);margin-top:2px">Ek süre: <b style="color:${sub.ekSureDk > 0 ? 'var(--warn)' : 'inherit'}">${sub.ekSureDk || 0} dk</b> · Kesinti: <b>${sub.kesintiSn || 0} sn</b> (otomatik telafi ${sub.telafiSn || 0} sn) · ${sub.sureDolduMu ? '<b style="color:var(--bad)">Süre dolunca otomatik teslim</b>' : 'Öğrenci kendisi teslim etti'}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${qTabs}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -371,6 +372,12 @@ function renderStudentReviewPanels() {
       </details>
     ` : ''}
     <div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)">
+      <details>
+        <summary style="font-weight:700;font-size:.84rem;cursor:pointer">Olay Günlüğü (${(sub.olaylar || []).length} kayıt)</summary>
+        <div class="ev-list">${(sub.olaylar || []).map(ev => `<div class="ev-${escapeHtml(ev.tip)}"><span class="ev-t">${ev.t ? new Date(ev.t).toLocaleTimeString('tr-TR') : ''}</span><span>${escapeHtml(ev.detay || ev.tip)}</span></div>`).join('') || '<div><span></span><span>Kayıt yok</span></div>'}</div>
+      </details>
+    </div>
+    <div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)">
       <div class="stepno">Öğretim Elemanı Değerlendirmesi (Toplam 100 Üzerinden)</div>
       <div style="font-size:.8rem;color:var(--sub);margin:3px 0 8px">Simülatör Otomatik Toplam: <b>${sub.otomatikToplamPuan} / 100</b> (S1: ${sub.s1Puan}p + S2: ${sub.s2Puan}p)</div>
       <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center">
@@ -447,14 +454,14 @@ async function refreshSubmissionsFromServer() {
 
 function exportCsv() {
   if (!REV.submissions.length) { alert('İndirilecek kayıt yok.'); return; }
-  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi'];
+  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi', 'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn'];
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [headers.join(';')];
   REV.submissions.forEach(s => {
     lines.push([
       s.teslimId, s.tarih, s.ogrenciNo, s.adSoyad, s.grup,
       s.s1Puan, s.s2Puan, s.otomatikToplamPuan, s.hocaPuani, s.hocaNotu,
-      s.gecenSureSn, s.odakKaybi
+      s.gecenSureSn, s.odakKaybi, s.ekSureDk || 0, s.kesintiSn || 0, s.telafiSn || 0
     ].map(esc).join(';'));
   });
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });

@@ -92,8 +92,181 @@ const EXAM = {
   tables: {},       // qId -> { "row_col": "değer" }
   y16States: {},    // qId -> sw dizisi
   timerId: null,
-  lastPayload: null
+  lastPayload: null,
+  /* Süre telafisi ve olay günlüğü */
+  compMs: 0,        // kesinti nedeniyle otomatik geri verilen süre
+  lostMs: 0,        // telafi edilmeyen kesinti süresi (üst sınır aşıldığında)
+  extraMs: 0,       // gözetmenin verdiği ek süre
+  events: [],       // olay günlüğü
+  warned5: false,
+  warned1: false,
+  sentOk: false,
+  blurAt: 0
 };
+const EXAM_BEAT_KEY = 'sayisalSinavNabiz_v1';
+const KESINTI_ESIK_MS = 15000;
+const OTO_TELAFI_MAX_MS = (SINAV_AYARLARI.otomatikTelafiDk || 10) * 60 * 1000;
+let hiddenDuringGap = false;
+let lastBeat = 0;
+let retryTimer = null;
+
+/* ---------- Zaman hesapları ---------- */
+function elapsedMs() {
+  return Math.max(0, Date.now() - EXAM.startTime - EXAM.compMs);
+}
+function remainingMs() {
+  return EXAM.durationMs + EXAM.extraMs - elapsedMs();
+}
+function fmtDk(ms) {
+  const sn = Math.round(ms / 1000);
+  const m = Math.floor(sn / 60), s = sn % 60;
+  return m ? `${m} dk ${s} sn` : `${s} sn`;
+}
+
+/* ---------- Olay günlüğü ---------- */
+function logEvent(tip, detay) {
+  EXAM.events.push({ t: new Date().toISOString(), tip, detay: detay || '' });
+  if (EXAM.events.length > 300) EXAM.events.splice(0, EXAM.events.length - 300);
+}
+
+/* Kesinti algılama: sayfa açıkken 15 sn'den uzun nabız boşluğu = elektrik, uyku, donma ya da kapanma */
+function handleGap(gapMs, kaynak) {
+  if (gapMs < KESINTI_ESIK_MS) return;
+  if (kaynak === 'gizli') {
+    logEvent('gizli_sekme', `Sayfa ${fmtDk(gapMs)} görünmez durumdaydı (telafi verilmedi)`);
+    return;
+  }
+  const kalan = Math.max(0, OTO_TELAFI_MAX_MS - EXAM.compMs);
+  const telafi = Math.min(gapMs, kalan);
+  EXAM.compMs += telafi;
+  EXAM.lostMs += gapMs - telafi;
+  logEvent('kesinti', `${kaynak === 'acilis' ? 'Sayfa kapalıydı' : 'Sayfa yanıt vermedi'}: ${fmtDk(gapMs)} · otomatik telafi ${fmtDk(telafi)}${gapMs > telafi ? ' · telafi edilmeyen ' + fmtDk(gapMs - telafi) : ''}`);
+  persistDraft();
+  if (telafi > 0) showBanner(`Kesinti algılandı (${fmtDk(gapMs)}). ${fmtDk(telafi)} süre otomatik geri verildi.${gapMs > telafi ? ' Kalan kayıp için gözetmene başvurun.' : ''}`, 'info', 9000);
+  else showBanner(`Kesinti algılandı (${fmtDk(gapMs)}). Otomatik telafi sınırı doldu; ek süre için gözetmene başvurun.`, 'warn', 12000);
+}
+
+function beat() {
+  lastBeat = Date.now();
+  try { localStorage.setItem(EXAM_BEAT_KEY, String(lastBeat)); } catch (e) {}
+}
+
+/* ---------- Uyarı bandı ve ses ---------- */
+function showBanner(msg, kind, ms) {
+  let b = document.getElementById('examBanner');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'examBanner';
+    document.body.appendChild(b);
+  }
+  b.className = 'ex-banner ' + (kind || 'info');
+  b.textContent = msg;
+  b.hidden = false;
+  clearTimeout(showBanner.t);
+  if (ms) showBanner.t = setTimeout(() => { b.hidden = true; }, ms);
+}
+function examBeep(n) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    examBeep.ctx = examBeep.ctx || new AC();
+    const ctx = examBeep.ctx;
+    if (ctx.state !== 'running') ctx.resume();
+    for (let i = 0; i < (n || 1); i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880;
+      const t0 = ctx.currentTime + i * 0.35;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + 0.27);
+    }
+  } catch (e) {}
+}
+
+/* ---------- Gözetmen ek süre paneli (PIN yalnızca SHA-256 özeti olarak gömülüdür) ---------- */
+async function sha256Hex(text) {
+  if (!(window.crypto && crypto.subtle)) throw new Error('Bu tarayıcı güvenli şifre doğrulamayı desteklemiyor.');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+let pinFails = 0, pinLockUntil = 0;
+function showProctorModal() {
+  if (!EXAM.started || EXAM.submitted) return;
+  const m = $('#examModal');
+  m.hidden = false;
+  const hasPin = !!SINAV_AYARLARI.gozetmenPinHash;
+  m.innerHTML = `<div class="ex-modal-card" style="max-width:460px;text-align:left">
+    <div class="ex-badge">GÖZETMEN İŞLEMİ</div>
+    <h2 style="text-align:left">🛡 Ek Süre Ver</h2>
+    <p style="font-size:.84rem;color:var(--sub);margin:2px 0 10px">Öğrenci: <b>${escapeHtml(EXAM.student.name)}</b> (${escapeHtml(EXAM.student.no)}) · Kalan: <b>${formatRemaining(remainingMs())}</b><br>
+    Otomatik telafi: <b>${fmtDk(EXAM.compMs)}</b> · Telafi edilmeyen kesinti: <b>${fmtDk(EXAM.lostMs)}</b> · Verilen ek süre: <b>${fmtDk(EXAM.extraMs)}</b></p>
+    ${hasPin ? '' : '<div class="ex-err">Gözetmen PIN tanımlı değil. Sınav sayfası <code>build_sinav.py --gozetmen-pin</code> ile derlenmelidir.</div>'}
+    <div class="ex-form">
+      <label>Ek süre
+        <div class="ex-grp-pick" style="grid-template-columns:repeat(4,1fr)">
+          ${[5, 10, 15, 20].map((d, i) => `<button type="button" class="grp-btn${i === 0 ? ' on' : ''}" data-dk="${d}">+${d} dk</button>`).join('')}
+        </div>
+      </label>
+      <label>Neden
+        <select id="pxReason" style="padding:8px;border:1.5px solid var(--line);border-radius:9px;font-size:.9rem">
+          <option>Elektrik kesintisi / PC kapandı</option>
+          <option>Bilgisayar değiştirildi / donanım arızası</option>
+          <option>Simülatör veya tarayıcı donması</option>
+          <option>İnternet / ağ sorunu</option>
+          <option>Engel durumu / sağlık</option>
+          <option>Diğer</option>
+        </select>
+      </label>
+      <label>Açıklama (isteğe bağlı)
+        <input id="pxNote" type="text" placeholder="Örn: 12 numaralı PC'den 7'ye taşındı" autocomplete="off">
+      </label>
+      <label>Gözetmen PIN
+        <input id="pxPin" type="password" autocomplete="off" ${hasPin ? '' : 'disabled'}>
+      </label>
+      <div id="pxErr" class="ex-err" hidden></div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button type="button" class="b" id="pxCancel" style="flex:1">Vazgeç</button>
+        <button type="button" class="ex-btn-pri" id="pxOk" style="flex:2" ${hasPin ? '' : 'disabled'}>Ek Süreyi Onayla</button>
+      </div>
+    </div>
+  </div>`;
+  let dk = 5;
+  m.querySelectorAll('[data-dk]').forEach(b => {
+    b.onclick = () => { dk = +b.dataset.dk; m.querySelectorAll('[data-dk]').forEach(x => x.classList.toggle('on', x === b)); };
+  });
+  $('#pxCancel').onclick = () => { m.hidden = true; m.innerHTML = ''; };
+  const err = $('#pxErr');
+  const ok = async () => {
+    if (Date.now() < pinLockUntil) { err.hidden = false; err.textContent = `Çok fazla hatalı deneme. ${Math.ceil((pinLockUntil - Date.now()) / 1000)} sn bekleyin.`; return; }
+    const pin = ($('#pxPin').value || '').trim();
+    let h = '';
+    try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+    catch (e) { err.hidden = false; err.textContent = e.message; return; }
+    if (h !== SINAV_AYARLARI.gozetmenPinHash) {
+      pinFails++;
+      logEvent('pin_hatali', `Hatalı gözetmen PIN denemesi (${pinFails})`);
+      if (pinFails >= 3) { pinLockUntil = Date.now() + 60000; pinFails = 0; }
+      persistDraft();
+      err.hidden = false; err.textContent = 'PIN hatalı.';
+      return;
+    }
+    pinFails = 0;
+    const reason = $('#pxReason').value, note = ($('#pxNote').value || '').trim();
+    EXAM.extraMs += dk * 60000;
+    if (remainingMs() > 5 * 60000) EXAM.warned5 = false;
+    if (remainingMs() > 60000) EXAM.warned1 = false;
+    logEvent('ek_sure', `+${dk} dk · ${reason}${note ? ' · ' + note : ''}`);
+    persistDraft();
+    m.hidden = true; m.innerHTML = '';
+    renderExamHeader();
+    showBanner(`Gözetmen tarafından +${dk} dakika ek süre verildi.`, 'ok', 8000);
+  };
+  $('#pxOk').onclick = ok;
+  $('#pxPin').addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+  if (hasPin) $('#pxPin').focus();
+}
 
 function isSEBBrowser() {
   return /SEB\//i.test(navigator.userAgent || '') || typeof window.SafeExamBrowser !== 'undefined';
@@ -129,7 +302,14 @@ function persistDraft() {
       boards: EXAM.boards,
       tables: EXAM.tables,
       y16States: EXAM.y16States,
-      lastPayload: EXAM.lastPayload
+      lastPayload: EXAM.lastPayload,
+      compMs: EXAM.compMs,
+      lostMs: EXAM.lostMs,
+      extraMs: EXAM.extraMs,
+      events: EXAM.events,
+      warned5: EXAM.warned5,
+      warned1: EXAM.warned1,
+      sentOk: EXAM.sentOk
     }));
   } catch (e) {}
 }
@@ -190,8 +370,10 @@ function renderExamHeader() {
   const bar = $('#examTopBar');
   if (!bar) return;
   if (!EXAM.started) { bar.innerHTML = ''; return; }
-  const rem = Math.max(0, EXAM.durationMs - (Date.now() - EXAM.startTime));
+  const rem = Math.max(0, remainingMs());
   const timerCls = rem <= 60000 ? 'ex-timer danger' : rem <= 300000 ? 'ex-timer warn' : 'ex-timer';
+  const bonus = EXAM.extraMs + EXAM.compMs;
+  const bonusTxt = bonus >= 1000 ? `<span class="ex-bonus" title="Kesinti telafisi: ${fmtDk(EXAM.compMs)} · Gözetmen ek süresi: ${fmtDk(EXAM.extraMs)}">+${Math.round(bonus / 60000)} dk</span>` : '';
 
   const tabsHtml = EXAM.qIds.map((qId, i) => {
     const q = SORU_BANKASI[qId];
@@ -211,7 +393,8 @@ function renderExamHeader() {
     </div>
     <div class="ex-qtabs">${tabsHtml}</div>
     <div class="ex-actions">
-      <div class="${timerCls}" id="examTimer" title="Kalan sınav süresi">⏱ ${formatRemaining(rem)}</div>
+      <div class="${timerCls}" id="examTimer" title="Kalan sınav süresi">⏱ ${formatRemaining(rem)}</div>${bonusTxt}
+      <button class="ex-proctor" id="btnProctor" title="Yalnızca gözetmen: ek süre ver">🛡 Gözetmen</button>
       <button class="ex-submit" id="btnFinishExam" ${EXAM.submitted ? 'disabled' : ''}>✓ Sınavı Bitir ve Teslim Et</button>
     </div>`;
 
@@ -223,6 +406,8 @@ function renderExamHeader() {
   });
   const fin = $('#btnFinishExam');
   if (fin) fin.onclick = () => confirmAndSubmitExam(false);
+  const px = $('#btnProctor');
+  if (px) px.onclick = showProctorModal;
 }
 
 function renderQuestionPanel() {
@@ -297,20 +482,40 @@ function escapeHtml(s) {
 /* ---------- Geri Sayım ve Otomatik Kayıt ---------- */
 function startExamTimer() {
   if (EXAM.timerId) clearInterval(EXAM.timerId);
-  EXAM.timerId = setInterval(() => {
+  if (!lastBeat) beat();
+  const tick = () => {
     if (!EXAM.started || EXAM.submitted) return;
-    const rem = EXAM.durationMs - (Date.now() - EXAM.startTime);
+    const now = Date.now();
+    const gap = now - lastBeat;
+    if (gap >= KESINTI_ESIK_MS) handleGap(gap, (document.hidden || hiddenDuringGap) ? 'gizli' : 'donma');
+    if (!document.hidden) hiddenDuringGap = false;
+    beat();
+    const rem = remainingMs();
     const el = $('#examTimer');
     if (el) {
       el.textContent = '⏱ ' + formatRemaining(rem);
       el.className = rem <= 60000 ? 'ex-timer danger' : rem <= 300000 ? 'ex-timer warn' : 'ex-timer';
     }
+    if (!EXAM.warned5 && rem <= 5 * 60000 && rem > 60000) {
+      EXAM.warned5 = true; logEvent('uyari', 'Son 5 dakika uyarısı'); persistDraft();
+      showBanner('⚠ Son 5 dakika! Tablolarınızı ve devrelerinizi kontrol ediniz.', 'warn', 10000); examBeep(2);
+    }
+    if (!EXAM.warned1 && rem <= 60000 && rem > 0) {
+      EXAM.warned1 = true; logEvent('uyari', 'Son 1 dakika uyarısı'); persistDraft();
+      showBanner('⚠ Son 1 dakika! Süre bitince sınav otomatik teslim edilecek.', 'bad', 15000); examBeep(3);
+    }
     if (rem <= 0) {
       clearInterval(EXAM.timerId);
+      logEvent('sure_doldu', 'Süre doldu, otomatik teslim');
       submitExamNow(true);
     }
-  }, 1000);
+  };
+  EXAM.timerId = setInterval(tick, 1000);
+  tick();
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenDuringGap = true;
+});
 
 /* Breadboard değişikliklerini otomatik taslağa yaz */
 let lastSavedVer = -1;
@@ -364,9 +569,13 @@ function buildSubmissionPayload(autoTimeUp) {
     adSoyad: EXAM.student.name,
     ogrenciNo: EXAM.student.no,
     grup: EXAM.student.group,
-    gecenSureSn: Math.round((Date.now() - EXAM.startTime) / 1000),
+    gecenSureSn: Math.round(elapsedMs() / 1000),
     sureDolduMu: !!autoTimeUp,
     odakKaybi: EXAM.blurCount,
+    ekSureDk: Math.round(EXAM.extraMs / 60000),
+    telafiSn: Math.round(EXAM.compMs / 1000),
+    kesintiSn: Math.round((EXAM.compMs + EXAM.lostMs) / 1000),
+    olaylar: EXAM.events.slice(),
     userAgent: navigator.userAgent,
     s1Puan: s1,
     s2Puan: s2,
@@ -381,6 +590,7 @@ async function submitExamNow(autoTimeUp) {
   paused = true;
 
   if (!EXAM.lastPayload) {
+    logEvent('teslim', autoTimeUp ? 'Süre dolduğu için otomatik teslim' : 'Öğrenci teslim etti');
     EXAM.lastPayload = buildSubmissionPayload(autoTimeUp);
     /* Yerel arşive de mutlaka kaydet (internet kopsa bile bilgisayarda durur) */
     try {
@@ -409,16 +619,32 @@ async function submitExamNow(autoTimeUp) {
     const data = await resp.json();
     EXAM.sending = false;
     if (data && data.ok) {
-      try { localStorage.removeItem(EXAM_STORAGE_KEY); } catch (e) {}
+      EXAM.sentOk = true;
+      if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
+      persistDraft();
       showFinishModal('ok', autoTimeUp);
     } else {
+      scheduleRetry(autoTimeUp);
       showFinishModal('error', autoTimeUp, (data && data.error) || 'Sunucu yanıtı geçersiz.');
     }
   } catch (err) {
     EXAM.sending = false;
+    scheduleRetry(autoTimeUp);
     showFinishModal('error', autoTimeUp, String(err && err.message || err));
   }
 }
+
+/* İnternet kopuksa 30 sn'de bir ve bağlantı geri gelince hemen yeniden gönder */
+function scheduleRetry(autoTimeUp) {
+  if (retryTimer) return;
+  retryTimer = setInterval(() => {
+    if (EXAM.sentOk) { clearInterval(retryTimer); retryTimer = null; return; }
+    if (!EXAM.sending) submitExamNow(autoTimeUp);
+  }, 30000);
+}
+window.addEventListener('online', () => {
+  if (EXAM.submitted && !EXAM.sentOk && !EXAM.sending && EXAM.lastPayload) submitExamNow(EXAM.lastPayload.sureDolduMu);
+});
 
 function showFinishModal(state, autoTimeUp, errMsg) {
   const m = $('#examModal');
@@ -447,11 +673,12 @@ function showFinishModal(state, autoTimeUp, errMsg) {
     <h2>⚠ Sunucuya Gönderim Bekleniyor</h2>
     <p>${state === 'no_url'
       ? 'Google Sheets bağlantı adresi henüz tanımlanmamış (Test modu). Kaydınız bu bilgisayara güvenli şekilde yedeklendi.'
-      : 'İnternet bağlantısı nedeniyle sunucuya ulaşılamadı (' + escapeHtml(errMsg) + '). Kaydınız bu bilgisayarda güvende.'}</p>
+      : 'İnternet bağlantısı nedeniyle sunucuya ulaşılamadı (' + escapeHtml(errMsg) + '). Kaydınız bu bilgisayarda güvende; bağlantı gelince 30 saniyede bir otomatik yeniden gönderilecek. Pencereyi kapatmayınız.'}</p>
     <div class="ex-receipt">Teslim Kodu: <b>${p.teslimId}</b></div>
-    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0">
+    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap">
       <button class="ex-btn-pri" id="btnRetrySend">↻ Tekrar Gönder</button>
       <button class="b" id="btnToggleRescue">Gözetmen Yedek Kodu</button>
+      ${state === 'no_url' ? '<button class="b" id="btnNewTrial">Yeni Deneme Başlat</button>' : ''}
     </div>
     <div id="rescueBox" hidden style="text-align:left;margin-top:10px">
       <p style="font-size:.78rem;color:var(--sub);margin:0 0 4px">Gözetmen bu kodu kopyalayıp İnceleme Ekranına yapıştırarak teslimi açabilir:</p>
@@ -460,6 +687,12 @@ function showFinishModal(state, autoTimeUp, errMsg) {
   </div>`;
   $('#btnRetrySend').onclick = () => submitExamNow(autoTimeUp);
   $('#btnToggleRescue').onclick = () => { const rb = $('#rescueBox'); rb.hidden = !rb.hidden; };
+  if ($('#btnNewTrial')) {
+    $('#btnNewTrial').onclick = () => {
+      try { localStorage.removeItem(EXAM_STORAGE_KEY); } catch (e) {}
+      location.reload();
+    };
+  }
 }
 
 /* ---------- Başlangıç (Giriş) Ekranı ---------- */
@@ -520,6 +753,10 @@ function showStartModal() {
     EXAM.started = true;
     EXAM.submitted = false;
     EXAM.startTime = Date.now();
+    EXAM.compMs = 0; EXAM.lostMs = 0; EXAM.extraMs = 0;
+    EXAM.events = []; EXAM.warned5 = false; EXAM.warned1 = false; EXAM.sentOk = false;
+    logEvent('basla', `Sınav başladı · Grup ${pickedGroup} · ${isSEBBrowser() ? 'SEB' : 'normal tarayıcı'}`);
+    beat();
     EXAM.boards = {};
     EXAM.tables = {};
     EXAM.y16States = {};
@@ -546,7 +783,19 @@ document.addEventListener('keydown', e => {
   }
 }, true);
 window.addEventListener('blur', () => {
-  if (EXAM.started && !EXAM.submitted) { EXAM.blurCount++; persistDraft(); }
+  if (EXAM.started && !EXAM.submitted) {
+    EXAM.blurCount++;
+    EXAM.blurAt = Date.now();
+    logEvent('odak_kaybi', `Pencereden çıkıldı (${EXAM.blurCount}. kez)`);
+    persistDraft();
+  }
+});
+window.addEventListener('focus', () => {
+  if (EXAM.started && !EXAM.submitted && EXAM.blurAt) {
+    logEvent('odak_geri', `Pencereye dönüldü · dışarıda ${fmtDk(Date.now() - EXAM.blurAt)}`);
+    EXAM.blurAt = 0;
+    persistDraft();
+  }
 });
 window.addEventListener('beforeunload', e => {
   if (EXAM.started && !EXAM.submitted) {
@@ -570,11 +819,19 @@ renderICCard();
 
 (function initExamSession() {
   try {
+    if (location.search.includes('yeni=1')) {
+      localStorage.removeItem(EXAM_STORAGE_KEY);
+    }
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw);
       if (saved && saved.started && !saved.submitted && Array.isArray(saved.qIds) && saved.qIds.length) {
         Object.assign(EXAM, saved);
+        EXAM.events = EXAM.events || [];
+        const prevBeat = +(localStorage.getItem(EXAM_BEAT_KEY) || 0);
+        logEvent('devam', 'Sayfa yeniden açıldı, oturum kaldığı yerden yüklendi');
+        if (prevBeat) handleGap(Date.now() - prevBeat, 'acilis');
+        beat();
         $('#examModal').hidden = true;
         loadQuestionToBoard(EXAM.curIdx || 0);
         startExamTimer();
@@ -583,7 +840,12 @@ renderICCard();
       }
       if (saved && saved.submitted && saved.lastPayload) {
         Object.assign(EXAM, saved);
-        showFinishModal('ok', false);
+        if (EXAM.sentOk) {
+          showFinishModal('ok', saved.lastPayload.sureDolduMu);
+        } else {
+          EXAM.sending = false;
+          submitExamNow(saved.lastPayload.sureDolduMu);
+        }
         return;
       }
     }

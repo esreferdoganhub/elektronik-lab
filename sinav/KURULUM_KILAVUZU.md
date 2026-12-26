@@ -54,6 +54,18 @@ gruplar: {
 
 ---
 
+## Adım 2.5: Gözetmen Ek Süre PIN'ini Belirleme
+
+Elektrik kesintisi, PC kapanması veya tarayıcı donması durumlarında sistem en fazla **10 dakikaya kadar** kayıp süreyi otomatik geri verir. Daha uzun kesintilerde, PC değişiminde veya özel durumlarda üst çubuktaki **🛡 Gözetmen** düğmesinden (+5 / +10 / +15 / +20 dk) ek süre verebilmek için kendi PIN'inizle derleyin:
+
+```bash
+python3 _kaynak/build_sinav.py --gozetmen-pin "SizinGozetmenPIN2026"
+```
+
+*(PIN açık metin olarak kaydedilmez; yalnızca SHA-256 özeti sayfaya gömülür ve `_kaynak/.gozetmen_pin_hash` dosyası `.gitignore` ile gizli tutulur.)*
+
+---
+
 ## Adım 3: Safe Exam Browser (`.seb`) Dosyasını Üretme (Windows 10 & macOS)
 
 Kendi çıkış (gözetmen) şifrenizle `.seb` dosyasını üretmek için:

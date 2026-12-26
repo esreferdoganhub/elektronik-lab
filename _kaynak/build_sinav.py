@@ -1,9 +1,25 @@
 import os
 import sys
+import argparse
+import hashlib
 
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sp = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, sp)
+
+# Gözetmen PIN'i: --gozetmen-pin ile verilirse özeti _kaynak/.gozetmen_pin_hash dosyasına (git'e gönderilmez) yazılır,
+# sonraki derlemelerde oradan okunur. PIN'in kendisi hiçbir dosyada saklanmaz.
+_ap = argparse.ArgumentParser(description="Sınav sayfalarını derler.")
+_ap.add_argument("--gozetmen-pin", default=None, help="Gözetmen ek süre PIN'i (en az 6 karakter, harf+rakam önerilir)")
+_args, _ = _ap.parse_known_args()
+PIN_TUZ = "sayisal-sinav-2026|"
+PIN_FILE = os.path.join(sp, ".gozetmen_pin_hash")
+if _args.gozetmen_pin:
+    if len(_args.gozetmen_pin) < 6:
+        raise SystemExit("Gözetmen PIN'i en az 6 karakter olmalı.")
+    with open(PIN_FILE, "w", encoding="utf-8") as f:
+        f.write(hashlib.sha256((PIN_TUZ + _args.gozetmen_pin).encode("utf-8")).hexdigest())
+PIN_HASH = open(PIN_FILE, encoding="utf-8").read().strip() if os.path.exists(PIN_FILE) else ""
 
 import cihazlar
 import build_sim
@@ -24,8 +40,7 @@ if marker not in app2_full:
     raise RuntimeError("sim_app2.js icinde beklenen bolum isaretcisi bulunamadi!")
 app2_editor = app2_full.split(marker, 1)[0]
 
-# renderICCard'ın sınavda ezilebilmesi için function bildirimi let'e dönüştürülmezse bile JS'de function ezilebilir,
-# ayrıca gizli jeneratör/osiloskop kablolarının (0,0)'a çizilmemesi için drawOverlay sadece görünür cihazları çizsin:
+# gizli jeneratör/osiloskop kablolarının (0,0)'a çizilmemesi ve sol KAYNAKLAR alanında tıklanabilir Kablo kutusu:
 overlay_patch = r"""
 drawOverlay = function drawExamOverlay(){
   overlay.style.opacity=CABLEMODE==='trans'?'0.22':'1';
@@ -41,12 +56,104 @@ drawOverlay = function drawExamOverlay(){
   }
   overlay.innerHTML=s;
 };
+
+/* Sol boş KAYNAKLAR alanına tıklanabilir Jumper Kablo Seçim Kutusu */
+const _origBuildStatic = buildStatic;
+buildStatic = function buildExamStatic(){
+  _origBuildStatic();
+  BOARD_STATIC = BOARD_STATIC.replace('>KAYNAKLAR<', '><');
+};
+
+function drawExamWireBox(){
+  const active = TOOL === 'wire';
+  const curCol = WIRECOL || '#e63946';
+  const strokeCol = curCol === '#ffffff' ? '#64748b' : curCol;
+  const cols = [
+    ['#e63946','Kırmızı'],
+    ['#111','Siyah'],
+    ['#1d4ed8','Mavi'],
+    ['#2a9d3a','Yeşil'],
+    ['#f4a300','Turuncu'],
+    ['#8338ec','Mor']
+  ];
+  let s = `<g id="examWireBox">
+    <rect x="12" y="110" width="154" height="324" rx="10" fill="#ffffff" stroke="${active?'#1d6fa5':'#cbd5e1'}" stroke-width="${active?2.4:1.4}"/>
+    <text x="89" y="130" font-size="10.5" font-weight="800" fill="#1e293b" text-anchor="middle" letter-spacing=".04em">BAĞLANTI KABLOSU</text>
+
+    <!-- Ana Tıklanabilir Kablo Kartı -->
+    <g data-wbox="toggle" style="cursor:pointer">
+      <rect x="20" y="138" width="138" height="122" rx="9" fill="${active?'#e3f0f9':'#f8fafc'}" stroke="${active?'#1d6fa5':'#cbd5e1'}" stroke-width="${active?2:1.2}"/>
+      <!-- Metal iğne uçlu Dupont Jumper Kablo çizimi -->
+      <line x1="34" y1="214" x2="48" y2="214" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      <rect x="47" y="208" width="14" height="12" rx="2" fill="#1e293b"/>
+      <path d="M61 214 C 82 214, 70 162, 92 162 C 114 162, 96 196, 117 196" fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round"/>
+      <rect x="117" y="190" width="14" height="12" rx="2" fill="#1e293b"/>
+      <line x1="131" y1="196" x2="145" y2="196" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+
+      <rect x="30" y="228" width="118" height="24" rx="6" fill="${active?'#1d6fa5':'#ffffff'}" stroke="#1d6fa5" stroke-width="1.3"/>
+      <text x="89" y="244" font-size="10" font-weight="800" fill="${active?'#ffffff':'#1d6fa5'}" text-anchor="middle">${active?'✓ KABLO SEÇİLİ':'✎ KABLO SEÇ'}</text>
+    </g>
+
+    <text x="89" y="278" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">KABLO RENGİ (TIKLA &amp; ÇİZ)</text>`;
+
+  cols.forEach(([c, name], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 20 + col * 71, y = 286 + row * 40;
+    const isSel = active && WIRECOL === c;
+    s += `<g data-wcol="${c}" style="cursor:pointer">
+      <rect x="${x}" y="${y}" width="67" height="34" rx="7" fill="${isSel?'#eef6fc':'#f8fafc'}" stroke="${isSel?c:'#cbd5e1'}" stroke-width="${isSel?2.2:1}"/>
+      <line x1="${x+8}" y1="${y+13}" x2="${x+14}" y2="${y+13}" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="${x+14}" y="${y+10}" width="6" height="6" rx="1" fill="#1e293b"/>
+      <line x1="${x+20}" y1="${y+13}" x2="${x+47}" y2="${y+13}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+      <rect x="${x+47}" y="${y+10}" width="6" height="6" rx="1" fill="#1e293b"/>
+      <line x1="${x+53}" y1="${y+13}" x2="${x+59}" y2="${y+13}" stroke="#94a3b8" stroke-width="2"/>
+      <text x="${x+33.5}" y="${y+28}" font-size="8.2" font-weight="700" fill="#334155" text-anchor="middle">${name}</text>
+    </g>`;
+  });
+
+  s += `<text x="89" y="421" font-size="8" fill="#64748b" text-anchor="middle">${active?'2 deliğe sırayla tıkla (Esc: çık)':'Kabloya tıkla → deliklere bağla'}</text>
+  </g>`;
+  return s;
+}
+
+const _origRenderBoard = renderBoard;
+renderBoard = function renderExamBoard(){
+  _origRenderBoard();
+  const bd = $('#bdyn');
+  if(bd) bd.insertAdjacentHTML('afterbegin', drawExamWireBox());
+};
+
+const _origRenderTools = renderTools;
+renderTools = function renderExamTools(){
+  _origRenderTools();
+  VER++;
+};
+
+board.addEventListener('pointerdown', e => {
+  const wb = e.target.closest && e.target.closest('[data-wbox]');
+  const wc = e.target.closest && e.target.closest('[data-wcol]');
+  if(!wb && !wc) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if(wc){
+    WIRECOL = wc.dataset.wcol;
+    TOOL = 'wire';
+  } else {
+    TOOL = TOOL === 'wire' ? null : 'wire';
+  }
+  PLACE = null; WIRE0 = null; ghost('');
+  SFX.click();
+  renderTools();
+  renderBoard();
+  if(TOOL === 'wire') say('Kablo modu aktif: önce birinci deliğe (veya Y-0016 soketine), sonra ikinci deliğe tıklayın. (Esc: çık)', 'info');
+  else say('Kablo modu kapatıldı.', 'info');
+}, true);
 """
 
 sorular_js = rd(sp + "/sinav_sorulari.js").replace(
     "if (typeof module !== 'undefined') {\n  module.exports = { SINAV_AYARLARI, TT_OPTS, SORU_BANKASI, SinavGrader };\n}",
     ""
-)
+).replace("gozetmenPinHash: '',", "gozetmenPinHash: '" + PIN_HASH + "',")
 sinav_app_js = rd(sp + "/sinav_app.js")
 sinav_incele_js = rd(sp + "/sinav_incele.js")
 
@@ -54,7 +161,7 @@ exam_css = build_sim.css + r"""
   /* ---------- Sınav ve İnceleme Modu Ek Stilleri ---------- */
   body{user-select:none;-webkit-user-select:none;}
   input,textarea,select{user-select:text;-webkit-user-select:text;}
-  .app{max-width:1820px;padding:10px 14px 36px;}
+  .app{max-width:100%;width:100%;margin:0;padding:10px 14px 36px;}
   .ex-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
     background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:10px;
     box-shadow:0 2px 6px rgba(16,42,67,.06);position:sticky;top:6px;z-index:30;}
@@ -102,8 +209,26 @@ exam_css = build_sim.css + r"""
   .ex-rulebox ul{margin:0;padding-left:17px;}
   .ex-rulebox li{margin-bottom:3px;}
 
-  .row2{grid-template-columns:160px minmax(0,1fr) 226px 365px;}
-  .row2.pcol{grid-template-columns:160px minmax(0,1fr) 44px 365px;}
+  /* Tam genişlik ızgara düzeni: sağda boş sütun kalmasını engeller */
+  .row2{grid-template-columns:156px minmax(0,1fr) 220px 350px;}
+  .row2.pcol{grid-template-columns:156px minmax(0,1fr) 44px 350px;}
+  .row2 .side{grid-column:auto;display:flex;flex-direction:column;}
+  .row2.wideb{grid-template-columns:156px minmax(0,1fr) 220px;}
+  .row2.wideb.pcol{grid-template-columns:156px minmax(0,1fr) 44px;}
+  .row2.wideb .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start;}
+  @media (max-width:1280px){
+    .row2{grid-template-columns:152px minmax(0,1fr) 210px;}
+    .row2.pcol{grid-template-columns:152px minmax(0,1fr) 44px;}
+    .row2 .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;}
+  }
+  @media (max-width:960px){
+    .ex-qgrid{grid-template-columns:1fr;}
+    .row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:144px minmax(0,1fr);}
+    .parts{grid-column:1 / -1;position:static;max-height:none;}
+  }
+  @media (max-width:720px){
+    .row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:1fr;}
+  }
 
   .tt-wrap{overflow-x:auto;}
   .ex-tt{width:100%;border-collapse:collapse;font-size:.8rem;}
@@ -145,7 +270,23 @@ exam_css = build_sim.css + r"""
   .rub-item.ok{background:var(--okbg);color:#14532d;}
   .rub-item.bad{background:var(--badbg);color:#7f1d1d;}
   .rub-item b{white-space:nowrap;font-family:Menlo,Consolas,monospace;}
-  @media (max-width:960px){.ex-qgrid{grid-template-columns:1fr;}}
+  /* Süre telafisi, gözetmen ve uyarı bandı */
+  .ex-bonus{font-size:.74rem;font-weight:800;color:#1f7a45;background:var(--okbg);border:1px solid #9fd5b3;border-radius:7px;padding:3px 7px;white-space:nowrap;}
+  .ex-proctor{border:1px solid var(--line);background:#fff;color:var(--sub);font-size:.78rem;font-weight:700;padding:7px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+  .ex-proctor:hover{border-color:var(--accent);color:var(--accent);}
+  .ex-banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:120;max-width:min(720px,92vw);
+    padding:11px 18px;border-radius:11px;font-weight:700;font-size:.95rem;box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:center;}
+  .ex-banner[hidden]{display:none;}
+  .ex-banner.info{background:#eaf2f8;color:#1d4e75;border:1.5px solid #9cc3e2;}
+  .ex-banner.ok{background:var(--okbg);color:var(--ok);border:1.5px solid #9fd5b3;}
+  .ex-banner.warn{background:#fff6e5;color:#8a5a00;border:1.5px solid #f0c36d;}
+  .ex-banner.bad{background:#fdeaea;color:#9b1c1c;border:1.5px solid #e88b8b;}
+  .ev-list{max-height:220px;overflow-y:auto;font-size:.76rem;border:1px solid var(--line);border-radius:7px;margin-top:6px;}
+  .ev-list div{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:4px 7px;border-bottom:1px solid #eef1f5;}
+  .ev-list div:last-child{border-bottom:none;}
+  .ev-list .ev-t{font-family:Menlo,Consolas,monospace;color:var(--sub);}
+  .ev-list .ev-kesinti,.ev-list .ev-ek_sure{background:#fff6e5;}
+  .ev-list .ev-odak_kaybi,.ev-list .ev-pin_hatali,.ev-list .ev-gizli_sekme{background:#fdeaea;}
 """
 
 def build_page(title, extra_js, out_rel_path):

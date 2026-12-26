@@ -213,7 +213,7 @@
   /* ---------- Sınav ve İnceleme Modu Ek Stilleri ---------- */
   body{user-select:none;-webkit-user-select:none;}
   input,textarea,select{user-select:text;-webkit-user-select:text;}
-  .app{max-width:1820px;padding:10px 14px 36px;}
+  .app{max-width:100%;width:100%;margin:0;padding:10px 14px 36px;}
   .ex-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
     background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:10px;
     box-shadow:0 2px 6px rgba(16,42,67,.06);position:sticky;top:6px;z-index:30;}
@@ -261,8 +261,26 @@
   .ex-rulebox ul{margin:0;padding-left:17px;}
   .ex-rulebox li{margin-bottom:3px;}
 
-  .row2{grid-template-columns:160px minmax(0,1fr) 226px 365px;}
-  .row2.pcol{grid-template-columns:160px minmax(0,1fr) 44px 365px;}
+  /* Tam genişlik ızgara düzeni: sağda boş sütun kalmasını engeller */
+  .row2{grid-template-columns:156px minmax(0,1fr) 220px 350px;}
+  .row2.pcol{grid-template-columns:156px minmax(0,1fr) 44px 350px;}
+  .row2 .side{grid-column:auto;display:flex;flex-direction:column;}
+  .row2.wideb{grid-template-columns:156px minmax(0,1fr) 220px;}
+  .row2.wideb.pcol{grid-template-columns:156px minmax(0,1fr) 44px;}
+  .row2.wideb .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start;}
+  @media (max-width:1280px){
+    .row2{grid-template-columns:152px minmax(0,1fr) 210px;}
+    .row2.pcol{grid-template-columns:152px minmax(0,1fr) 44px;}
+    .row2 .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;}
+  }
+  @media (max-width:960px){
+    .ex-qgrid{grid-template-columns:1fr;}
+    .row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:144px minmax(0,1fr);}
+    .parts{grid-column:1 / -1;position:static;max-height:none;}
+  }
+  @media (max-width:720px){
+    .row2,.row2.pcol,.row2.wideb,.row2.wideb.pcol{grid-template-columns:1fr;}
+  }
 
   .tt-wrap{overflow-x:auto;}
   .ex-tt{width:100%;border-collapse:collapse;font-size:.8rem;}
@@ -304,7 +322,23 @@
   .rub-item.ok{background:var(--okbg);color:#14532d;}
   .rub-item.bad{background:var(--badbg);color:#7f1d1d;}
   .rub-item b{white-space:nowrap;font-family:Menlo,Consolas,monospace;}
-  @media (max-width:960px){.ex-qgrid{grid-template-columns:1fr;}}
+  /* Süre telafisi, gözetmen ve uyarı bandı */
+  .ex-bonus{font-size:.74rem;font-weight:800;color:#1f7a45;background:var(--okbg);border:1px solid #9fd5b3;border-radius:7px;padding:3px 7px;white-space:nowrap;}
+  .ex-proctor{border:1px solid var(--line);background:#fff;color:var(--sub);font-size:.78rem;font-weight:700;padding:7px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+  .ex-proctor:hover{border-color:var(--accent);color:var(--accent);}
+  .ex-banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:120;max-width:min(720px,92vw);
+    padding:11px 18px;border-radius:11px;font-weight:700;font-size:.95rem;box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:center;}
+  .ex-banner[hidden]{display:none;}
+  .ex-banner.info{background:#eaf2f8;color:#1d4e75;border:1.5px solid #9cc3e2;}
+  .ex-banner.ok{background:var(--okbg);color:var(--ok);border:1.5px solid #9fd5b3;}
+  .ex-banner.warn{background:#fff6e5;color:#8a5a00;border:1.5px solid #f0c36d;}
+  .ex-banner.bad{background:#fdeaea;color:#9b1c1c;border:1.5px solid #e88b8b;}
+  .ev-list{max-height:220px;overflow-y:auto;font-size:.76rem;border:1px solid var(--line);border-radius:7px;margin-top:6px;}
+  .ev-list div{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:4px 7px;border-bottom:1px solid #eef1f5;}
+  .ev-list div:last-child{border-bottom:none;}
+  .ev-list .ev-t{font-family:Menlo,Consolas,monospace;color:var(--sub);}
+  .ev-list .ev-kesinti,.ev-list .ev-ek_sure{background:#fff6e5;}
+  .ev-list .ev-odak_kaybi,.ev-list .ev-pin_hatali,.ev-list .ev-gizli_sekme{background:#fdeaea;}
 </style>
 </head>
 <body>
@@ -4068,6 +4102,98 @@ drawOverlay = function drawExamOverlay(){
   overlay.innerHTML=s;
 };
 
+/* Sol boş KAYNAKLAR alanına tıklanabilir Jumper Kablo Seçim Kutusu */
+const _origBuildStatic = buildStatic;
+buildStatic = function buildExamStatic(){
+  _origBuildStatic();
+  BOARD_STATIC = BOARD_STATIC.replace('>KAYNAKLAR<', '><');
+};
+
+function drawExamWireBox(){
+  const active = TOOL === 'wire';
+  const curCol = WIRECOL || '#e63946';
+  const strokeCol = curCol === '#ffffff' ? '#64748b' : curCol;
+  const cols = [
+    ['#e63946','Kırmızı'],
+    ['#111','Siyah'],
+    ['#1d4ed8','Mavi'],
+    ['#2a9d3a','Yeşil'],
+    ['#f4a300','Turuncu'],
+    ['#8338ec','Mor']
+  ];
+  let s = `<g id="examWireBox">
+    <rect x="12" y="110" width="154" height="324" rx="10" fill="#ffffff" stroke="${active?'#1d6fa5':'#cbd5e1'}" stroke-width="${active?2.4:1.4}"/>
+    <text x="89" y="130" font-size="10.5" font-weight="800" fill="#1e293b" text-anchor="middle" letter-spacing=".04em">BAĞLANTI KABLOSU</text>
+
+    <!-- Ana Tıklanabilir Kablo Kartı -->
+    <g data-wbox="toggle" style="cursor:pointer">
+      <rect x="20" y="138" width="138" height="122" rx="9" fill="${active?'#e3f0f9':'#f8fafc'}" stroke="${active?'#1d6fa5':'#cbd5e1'}" stroke-width="${active?2:1.2}"/>
+      <!-- Metal iğne uçlu Dupont Jumper Kablo çizimi -->
+      <line x1="34" y1="214" x2="48" y2="214" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      <rect x="47" y="208" width="14" height="12" rx="2" fill="#1e293b"/>
+      <path d="M61 214 C 82 214, 70 162, 92 162 C 114 162, 96 196, 117 196" fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round"/>
+      <rect x="117" y="190" width="14" height="12" rx="2" fill="#1e293b"/>
+      <line x1="131" y1="196" x2="145" y2="196" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+
+      <rect x="30" y="228" width="118" height="24" rx="6" fill="${active?'#1d6fa5':'#ffffff'}" stroke="#1d6fa5" stroke-width="1.3"/>
+      <text x="89" y="244" font-size="10" font-weight="800" fill="${active?'#ffffff':'#1d6fa5'}" text-anchor="middle">${active?'✓ KABLO SEÇİLİ':'✎ KABLO SEÇ'}</text>
+    </g>
+
+    <text x="89" y="278" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">KABLO RENGİ (TIKLA &amp; ÇİZ)</text>`;
+
+  cols.forEach(([c, name], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 20 + col * 71, y = 286 + row * 40;
+    const isSel = active && WIRECOL === c;
+    s += `<g data-wcol="${c}" style="cursor:pointer">
+      <rect x="${x}" y="${y}" width="67" height="34" rx="7" fill="${isSel?'#eef6fc':'#f8fafc'}" stroke="${isSel?c:'#cbd5e1'}" stroke-width="${isSel?2.2:1}"/>
+      <line x1="${x+8}" y1="${y+13}" x2="${x+14}" y2="${y+13}" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="${x+14}" y="${y+10}" width="6" height="6" rx="1" fill="#1e293b"/>
+      <line x1="${x+20}" y1="${y+13}" x2="${x+47}" y2="${y+13}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+      <rect x="${x+47}" y="${y+10}" width="6" height="6" rx="1" fill="#1e293b"/>
+      <line x1="${x+53}" y1="${y+13}" x2="${x+59}" y2="${y+13}" stroke="#94a3b8" stroke-width="2"/>
+      <text x="${x+33.5}" y="${y+28}" font-size="8.2" font-weight="700" fill="#334155" text-anchor="middle">${name}</text>
+    </g>`;
+  });
+
+  s += `<text x="89" y="421" font-size="8" fill="#64748b" text-anchor="middle">${active?'2 deliğe sırayla tıkla (Esc: çık)':'Kabloya tıkla → deliklere bağla'}</text>
+  </g>`;
+  return s;
+}
+
+const _origRenderBoard = renderBoard;
+renderBoard = function renderExamBoard(){
+  _origRenderBoard();
+  const bd = $('#bdyn');
+  if(bd) bd.insertAdjacentHTML('afterbegin', drawExamWireBox());
+};
+
+const _origRenderTools = renderTools;
+renderTools = function renderExamTools(){
+  _origRenderTools();
+  VER++;
+};
+
+board.addEventListener('pointerdown', e => {
+  const wb = e.target.closest && e.target.closest('[data-wbox]');
+  const wc = e.target.closest && e.target.closest('[data-wcol]');
+  if(!wb && !wc) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if(wc){
+    WIRECOL = wc.dataset.wcol;
+    TOOL = 'wire';
+  } else {
+    TOOL = TOOL === 'wire' ? null : 'wire';
+  }
+  PLACE = null; WIRE0 = null; ghost('');
+  SFX.click();
+  renderTools();
+  renderBoard();
+  if(TOOL === 'wire') say('Kablo modu aktif: önce birinci deliğe (veya Y-0016 soketine), sonra ikinci deliğe tıklayın. (Esc: çık)', 'info');
+  else say('Kablo modu kapatıldı.', 'info');
+}, true);
+
 /* ================= Sayısal Tasarım Uygulama Sınavı: Soru Bankası ve Otomatik Puanlayıcı ================= */
 /*
   Bu dosya hem öğrenci sınav sayfasında (soru metni + boş doğruluk tablosu + teslim anında gizli puanlama)
@@ -4079,6 +4205,10 @@ const SINAV_AYARLARI = {
   baslik: 'Sayısal Tasarım · Breadboard Uygulama Sınavı',
   sureDakika: 40,
   sebKontrol: false, // true yapılırsa normal tarayıcıdan giriş engellenir, yalnızca Safe Exam Browser (SEB) kabul edilir
+  otomatikTelafiDk: 10, // elektrik kesintisi, PC kapanması, donma gibi durumlarda en fazla bu kadar süre otomatik geri verilir
+  /* Gözetmen PIN'i burada açık yazılmaz: `python3 _kaynak/build_sinav.py --gozetmen-pin "..."` derleme sırasında özetini gömer */
+  gozetmenPinTuz: 'sayisal-sinav-2026|',
+  gozetmenPinHash: '454d964853d4777d5e671490bd519d101f73e05773248643d784e4ec8b819869',
   /* Google Apps Script Web App URL'si (sinav/KURULUM_KILAVUZU.md adım 1'de oluşturup buraya yapıştırın) */
   scriptUrl: 'https://script.google.com/macros/s/BURAYA_SCRIPT_ID_YAPISTIRIN/exec',
   /* Gruplara göre aktif 2 soru (her biri 50 puan, toplam 100 puan). Aşağıdaki SORU_BANKASI anahtarlarından seçilir. */
@@ -4091,8 +4221,8 @@ const SINAV_AYARLARI = {
 /* Doğruluk tablosu hücre seçenekleri */
 const TT_OPTS = {
   bit: ['Seç…', '0', '1'],
-  latch: ['Seç…', '0', '1', 'Q₀ / Q̄₀ (Sakla)', 'Yasak / Belirsiz'],
-  ff: ['Seç…', '0', '1', 'Q₀ (Sakla)', 'Q₀′ (Tersle)', 'Yasak / Belirsiz']
+  latch: ['Seç…', '0', '1', 'Değişiklik yok', 'Toggle', 'Yasak / Belirsiz'],
+  ff: ['Seç…', '0', '1', 'Değişiklik yok', 'Toggle', 'Yasak / Belirsiz']
 };
 
 /* ---------- Simülasyon Test Yardımcıları ---------- */
@@ -4246,11 +4376,11 @@ const SinavGrader = (() => {
 
   function normalizeTT(s) {
     if (!s || s === 'Seç…') return '';
-    const t = s.toLowerCase();
+    const t = s.toLocaleLowerCase('tr');
     if (t === '0') return '0';
     if (t === '1') return '1';
-    if (t.includes('sakla') || t.includes('q₀') && !t.includes('′') && !t.includes("'")) return 'hold';
-    if (t.includes('ters') || t.includes('toggle') || t.includes('q₀′') || t.includes("q0'")) return 'toggle';
+    if (t.includes('değişiklik yok') || t.includes('degisiklik yok') || t.includes('sakla') || (t.includes('q₀') && !t.includes('′') && !t.includes("'"))) return 'hold';
+    if (t.includes('toggle') || t.includes('ters') || t.includes('q₀′') || t.includes("q0'")) return 'toggle';
     if (t.includes('yasak') || t.includes('belirsiz') || t.includes('tanımsız')) return 'invalid';
     return t;
   }
@@ -4412,7 +4542,7 @@ const SORU_BANKASI = {
       type: 'latch',
       headers: ['S (A)', 'R (B)', 'Q₊ (L0)', 'Q̄₊ (L1)'],
       rows: [
-        { ins: ['0', '0'], ans: ['Q₀ / Q̄₀ (Sakla)', 'Q₀ / Q̄₀ (Sakla)'], desc: 'S=0, R=0 (Saklama durumu)' },
+        { ins: ['0', '0'], ans: ['Değişiklik yok', 'Değişiklik yok'], desc: 'S=0, R=0 (Değişiklik yok)' },
         { ins: ['0', '1'], ans: ['0', '1'], desc: 'S=0, R=1 (Reset / Sıfırlama)' },
         { ins: ['1', '0'], ans: ['1', '0'], desc: 'S=1, R=0 (Set / Kurma)' },
         { ins: ['1', '1'], ans: ['Yasak / Belirsiz', 'Yasak / Belirsiz'], desc: 'S=1, R=1 (Yasak durum)' }
@@ -4494,8 +4624,8 @@ const SORU_BANKASI = {
       type: 'latch',
       headers: ['EN (C)', 'S (A)', 'R (B)', 'Q₊ (L0)'],
       rows: [
-        { ins: ['0', 'X', 'X'], ans: ['Q₀ (Sakla)'], desc: 'EN=0 (Yetki yok / Kilitli)' },
-        { ins: ['1', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'EN=1, S=0, R=0 (Saklama)' },
+        { ins: ['0', 'X', 'X'], ans: ['Değişiklik yok'], desc: 'EN=0 (Yetki yok / Değişiklik yok)' },
+        { ins: ['1', '0', '0'], ans: ['Değişiklik yok'], desc: 'EN=1, S=0, R=0 (Değişiklik yok)' },
         { ins: ['1', '0', '1'], ans: ['0'], desc: 'EN=1, S=0, R=1 (Reset)' },
         { ins: ['1', '1', '0'], ans: ['1'], desc: 'EN=1, S=1, R=0 (Set)' },
         { ins: ['1', '1', '1'], ans: ['Yasak / Belirsiz'], desc: 'EN=1, S=1, R=1 (Yasak durum)' }
@@ -4588,7 +4718,7 @@ const SORU_BANKASI = {
       rows: [
         { ins: ['1', '0'], ans: ['0'], desc: 'EN=1, D=0 (Geçirgen → 0)' },
         { ins: ['1', '1'], ans: ['1'], desc: 'EN=1, D=1 (Geçirgen → 1)' },
-        { ins: ['0', 'X'], ans: ['Q₀ (Sakla)'], desc: 'EN=0, D=X (Saklama / Kilitli)' }
+        { ins: ['0', 'X'], ans: ['Değişiklik yok'], desc: 'EN=0, D=X (Değişiklik yok)' }
       ]
     },
     evaluate(H) {
@@ -4665,11 +4795,11 @@ const SORU_BANKASI = {
       type: 'ff',
       headers: ['CLK', 'J (A)', 'K (B)', 'Q₊ (L0)'],
       rows: [
-        { ins: ['0 / 1 (Kenar yok)', 'X', 'X'], ans: ['Q₀ (Sakla)'], desc: 'Saat kenarı yok' },
-        { ins: ['↓', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'J=0, K=0 (Saklama)' },
+        { ins: ['0 / 1 (Kenar yok)', 'X', 'X'], ans: ['Değişiklik yok'], desc: 'Saat kenarı yok' },
+        { ins: ['↓', '0', '0'], ans: ['Değişiklik yok'], desc: 'J=0, K=0 (Değişiklik yok)' },
         { ins: ['↓', '0', '1'], ans: ['0'], desc: 'J=0, K=1 (Reset)' },
         { ins: ['↓', '1', '0'], ans: ['1'], desc: 'J=1, K=0 (Set)' },
-        { ins: ['↓', '1', '1'], ans: ['Q₀′ (Tersle)'], desc: 'J=1, K=1 (Tersleme / Toggle)' }
+        { ins: ['↓', '1', '1'], ans: ['Toggle'], desc: 'J=1, K=1 (Toggle)' }
       ]
     },
     evaluate(H) {
@@ -4769,9 +4899,9 @@ const SORU_BANKASI = {
         { ins: ['0', '1', 'X', 'X', 'X'], ans: ['1'], desc: 'Asenkron Preset (~PRE=0, ~CLR=1)' },
         { ins: ['1', '0', 'X', 'X', 'X'], ans: ['0'], desc: 'Asenkron Clear (~PRE=1, ~CLR=0)' },
         { ins: ['0', '0', 'X', 'X', 'X'], ans: ['Yasak / Belirsiz'], desc: '~PRE=0 ve ~CLR=0 (Yasak durum)' },
-        { ins: ['1', '1', '↓', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'Senkron Saklama (J=0, K=0)' },
+        { ins: ['1', '1', '↓', '0', '0'], ans: ['Değişiklik yok'], desc: 'Senkron Değişiklik Yok (J=0, K=0)' },
         { ins: ['1', '1', '↓', '1', '0'], ans: ['1'], desc: 'Senkron Set (J=1, K=0)' },
-        { ins: ['1', '1', '↓', '1', '1'], ans: ['Q₀′ (Tersle)'], desc: 'Senkron Toggle (J=1, K=1)' }
+        { ins: ['1', '1', '↓', '1', '1'], ans: ['Toggle'], desc: 'Senkron Toggle (J=1, K=1)' }
       ]
     },
     evaluate(H) {
@@ -5401,6 +5531,7 @@ function renderStudentReviewPanels() {
         <span class="ex-badge">ÖĞRENCİ KAYDI · GRUP ${escapeHtml(sub.grup)}</span>
         <h2 style="margin:4px 0 2px">${escapeHtml(sub.adSoyad)} · <span style="color:var(--accent)">${escapeHtml(sub.ogrenciNo)}</span></h2>
         <div style="font-size:.8rem;color:var(--sub)">Teslim: <b>${dateStr}</b> · Süre: <b>${minUsed}</b> · Odak kaybı: <b style="color:${sub.odakKaybi > 0 ? 'var(--bad)' : 'var(--ok)'}">${sub.odakKaybi || 0}</b> · Kod: <code>${escapeHtml(sub.teslimId || '')}</code></div>
+        <div style="font-size:.8rem;color:var(--sub);margin-top:2px">Ek süre: <b style="color:${sub.ekSureDk > 0 ? 'var(--warn)' : 'inherit'}">${sub.ekSureDk || 0} dk</b> · Kesinti: <b>${sub.kesintiSn || 0} sn</b> (otomatik telafi ${sub.telafiSn || 0} sn) · ${sub.sureDolduMu ? '<b style="color:var(--bad)">Süre dolunca otomatik teslim</b>' : 'Öğrenci kendisi teslim etti'}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${qTabs}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -5480,6 +5611,12 @@ function renderStudentReviewPanels() {
       </details>
     ` : ''}
     <div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)">
+      <details>
+        <summary style="font-weight:700;font-size:.84rem;cursor:pointer">Olay Günlüğü (${(sub.olaylar || []).length} kayıt)</summary>
+        <div class="ev-list">${(sub.olaylar || []).map(ev => `<div class="ev-${escapeHtml(ev.tip)}"><span class="ev-t">${ev.t ? new Date(ev.t).toLocaleTimeString('tr-TR') : ''}</span><span>${escapeHtml(ev.detay || ev.tip)}</span></div>`).join('') || '<div><span></span><span>Kayıt yok</span></div>'}</div>
+      </details>
+    </div>
+    <div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)">
       <div class="stepno">Öğretim Elemanı Değerlendirmesi (Toplam 100 Üzerinden)</div>
       <div style="font-size:.8rem;color:var(--sub);margin:3px 0 8px">Simülatör Otomatik Toplam: <b>${sub.otomatikToplamPuan} / 100</b> (S1: ${sub.s1Puan}p + S2: ${sub.s2Puan}p)</div>
       <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center">
@@ -5556,14 +5693,14 @@ async function refreshSubmissionsFromServer() {
 
 function exportCsv() {
   if (!REV.submissions.length) { alert('İndirilecek kayıt yok.'); return; }
-  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi'];
+  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi', 'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn'];
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [headers.join(';')];
   REV.submissions.forEach(s => {
     lines.push([
       s.teslimId, s.tarih, s.ogrenciNo, s.adSoyad, s.grup,
       s.s1Puan, s.s2Puan, s.otomatikToplamPuan, s.hocaPuani, s.hocaNotu,
-      s.gecenSureSn, s.odakKaybi
+      s.gecenSureSn, s.odakKaybi, s.ekSureDk || 0, s.kesintiSn || 0, s.telafiSn || 0
     ].map(esc).join(';'));
   });
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });

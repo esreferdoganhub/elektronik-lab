@@ -9,6 +9,10 @@ const SINAV_AYARLARI = {
   baslik: 'Sayısal Tasarım · Breadboard Uygulama Sınavı',
   sureDakika: 40,
   sebKontrol: false, // true yapılırsa normal tarayıcıdan giriş engellenir, yalnızca Safe Exam Browser (SEB) kabul edilir
+  otomatikTelafiDk: 10, // elektrik kesintisi, PC kapanması, donma gibi durumlarda en fazla bu kadar süre otomatik geri verilir
+  /* Gözetmen PIN'i burada açık yazılmaz: `python3 _kaynak/build_sinav.py --gozetmen-pin "..."` derleme sırasında özetini gömer */
+  gozetmenPinTuz: 'sayisal-sinav-2026|',
+  gozetmenPinHash: '',
   /* Google Apps Script Web App URL'si (sinav/KURULUM_KILAVUZU.md adım 1'de oluşturup buraya yapıştırın) */
   scriptUrl: 'https://script.google.com/macros/s/BURAYA_SCRIPT_ID_YAPISTIRIN/exec',
   /* Gruplara göre aktif 2 soru (her biri 50 puan, toplam 100 puan). Aşağıdaki SORU_BANKASI anahtarlarından seçilir. */
@@ -21,8 +25,8 @@ const SINAV_AYARLARI = {
 /* Doğruluk tablosu hücre seçenekleri */
 const TT_OPTS = {
   bit: ['Seç…', '0', '1'],
-  latch: ['Seç…', '0', '1', 'Q₀ / Q̄₀ (Sakla)', 'Yasak / Belirsiz'],
-  ff: ['Seç…', '0', '1', 'Q₀ (Sakla)', 'Q₀′ (Tersle)', 'Yasak / Belirsiz']
+  latch: ['Seç…', '0', '1', 'Değişiklik yok', 'Toggle', 'Yasak / Belirsiz'],
+  ff: ['Seç…', '0', '1', 'Değişiklik yok', 'Toggle', 'Yasak / Belirsiz']
 };
 
 /* ---------- Simülasyon Test Yardımcıları ---------- */
@@ -176,11 +180,11 @@ const SinavGrader = (() => {
 
   function normalizeTT(s) {
     if (!s || s === 'Seç…') return '';
-    const t = s.toLowerCase();
+    const t = s.toLocaleLowerCase('tr');
     if (t === '0') return '0';
     if (t === '1') return '1';
-    if (t.includes('sakla') || t.includes('q₀') && !t.includes('′') && !t.includes("'")) return 'hold';
-    if (t.includes('ters') || t.includes('toggle') || t.includes('q₀′') || t.includes("q0'")) return 'toggle';
+    if (t.includes('değişiklik yok') || t.includes('degisiklik yok') || t.includes('sakla') || (t.includes('q₀') && !t.includes('′') && !t.includes("'"))) return 'hold';
+    if (t.includes('toggle') || t.includes('ters') || t.includes('q₀′') || t.includes("q0'")) return 'toggle';
     if (t.includes('yasak') || t.includes('belirsiz') || t.includes('tanımsız')) return 'invalid';
     return t;
   }
@@ -342,7 +346,7 @@ const SORU_BANKASI = {
       type: 'latch',
       headers: ['S (A)', 'R (B)', 'Q₊ (L0)', 'Q̄₊ (L1)'],
       rows: [
-        { ins: ['0', '0'], ans: ['Q₀ / Q̄₀ (Sakla)', 'Q₀ / Q̄₀ (Sakla)'], desc: 'S=0, R=0 (Saklama durumu)' },
+        { ins: ['0', '0'], ans: ['Değişiklik yok', 'Değişiklik yok'], desc: 'S=0, R=0 (Değişiklik yok)' },
         { ins: ['0', '1'], ans: ['0', '1'], desc: 'S=0, R=1 (Reset / Sıfırlama)' },
         { ins: ['1', '0'], ans: ['1', '0'], desc: 'S=1, R=0 (Set / Kurma)' },
         { ins: ['1', '1'], ans: ['Yasak / Belirsiz', 'Yasak / Belirsiz'], desc: 'S=1, R=1 (Yasak durum)' }
@@ -424,8 +428,8 @@ const SORU_BANKASI = {
       type: 'latch',
       headers: ['EN (C)', 'S (A)', 'R (B)', 'Q₊ (L0)'],
       rows: [
-        { ins: ['0', 'X', 'X'], ans: ['Q₀ (Sakla)'], desc: 'EN=0 (Yetki yok / Kilitli)' },
-        { ins: ['1', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'EN=1, S=0, R=0 (Saklama)' },
+        { ins: ['0', 'X', 'X'], ans: ['Değişiklik yok'], desc: 'EN=0 (Yetki yok / Değişiklik yok)' },
+        { ins: ['1', '0', '0'], ans: ['Değişiklik yok'], desc: 'EN=1, S=0, R=0 (Değişiklik yok)' },
         { ins: ['1', '0', '1'], ans: ['0'], desc: 'EN=1, S=0, R=1 (Reset)' },
         { ins: ['1', '1', '0'], ans: ['1'], desc: 'EN=1, S=1, R=0 (Set)' },
         { ins: ['1', '1', '1'], ans: ['Yasak / Belirsiz'], desc: 'EN=1, S=1, R=1 (Yasak durum)' }
@@ -518,7 +522,7 @@ const SORU_BANKASI = {
       rows: [
         { ins: ['1', '0'], ans: ['0'], desc: 'EN=1, D=0 (Geçirgen → 0)' },
         { ins: ['1', '1'], ans: ['1'], desc: 'EN=1, D=1 (Geçirgen → 1)' },
-        { ins: ['0', 'X'], ans: ['Q₀ (Sakla)'], desc: 'EN=0, D=X (Saklama / Kilitli)' }
+        { ins: ['0', 'X'], ans: ['Değişiklik yok'], desc: 'EN=0, D=X (Değişiklik yok)' }
       ]
     },
     evaluate(H) {
@@ -595,11 +599,11 @@ const SORU_BANKASI = {
       type: 'ff',
       headers: ['CLK', 'J (A)', 'K (B)', 'Q₊ (L0)'],
       rows: [
-        { ins: ['0 / 1 (Kenar yok)', 'X', 'X'], ans: ['Q₀ (Sakla)'], desc: 'Saat kenarı yok' },
-        { ins: ['↓', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'J=0, K=0 (Saklama)' },
+        { ins: ['0 / 1 (Kenar yok)', 'X', 'X'], ans: ['Değişiklik yok'], desc: 'Saat kenarı yok' },
+        { ins: ['↓', '0', '0'], ans: ['Değişiklik yok'], desc: 'J=0, K=0 (Değişiklik yok)' },
         { ins: ['↓', '0', '1'], ans: ['0'], desc: 'J=0, K=1 (Reset)' },
         { ins: ['↓', '1', '0'], ans: ['1'], desc: 'J=1, K=0 (Set)' },
-        { ins: ['↓', '1', '1'], ans: ['Q₀′ (Tersle)'], desc: 'J=1, K=1 (Tersleme / Toggle)' }
+        { ins: ['↓', '1', '1'], ans: ['Toggle'], desc: 'J=1, K=1 (Toggle)' }
       ]
     },
     evaluate(H) {
@@ -699,9 +703,9 @@ const SORU_BANKASI = {
         { ins: ['0', '1', 'X', 'X', 'X'], ans: ['1'], desc: 'Asenkron Preset (~PRE=0, ~CLR=1)' },
         { ins: ['1', '0', 'X', 'X', 'X'], ans: ['0'], desc: 'Asenkron Clear (~PRE=1, ~CLR=0)' },
         { ins: ['0', '0', 'X', 'X', 'X'], ans: ['Yasak / Belirsiz'], desc: '~PRE=0 ve ~CLR=0 (Yasak durum)' },
-        { ins: ['1', '1', '↓', '0', '0'], ans: ['Q₀ (Sakla)'], desc: 'Senkron Saklama (J=0, K=0)' },
+        { ins: ['1', '1', '↓', '0', '0'], ans: ['Değişiklik yok'], desc: 'Senkron Değişiklik Yok (J=0, K=0)' },
         { ins: ['1', '1', '↓', '1', '0'], ans: ['1'], desc: 'Senkron Set (J=1, K=0)' },
-        { ins: ['1', '1', '↓', '1', '1'], ans: ['Q₀′ (Tersle)'], desc: 'Senkron Toggle (J=1, K=1)' }
+        { ins: ['1', '1', '↓', '1', '1'], ans: ['Toggle'], desc: 'Senkron Toggle (J=1, K=1)' }
       ]
     },
     evaluate(H) {
