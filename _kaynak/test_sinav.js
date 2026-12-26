@@ -320,4 +320,40 @@ function buildSyncCounter(bits) {
   console.log('✓ sayici_4bit_senkron (74LS76 + 74LS08): 50 / 50 puan');
 }
 
+/* 10) Sahte / Eksik Devre Regresyon Testleri (Tek kapı veya boş LED ile bedava çalışma puanı alınmamalı!) */
+{
+  // a) sr_enable: sadece 1 NAND kapısı (A, B, L0 bağlı; C ve L1 boşta) -> run.pts === 0!
+  resetTestBoard();
+  const u = placeIC('ic7400', 22); powerIC(u, 14, 7, 22);
+  w('Y:A', icPin(u, 1));
+  w('Y:B', icPin(u, 2));
+  w(icPin(u, 3), 'Y:L0');
+  const rFakeSr = SinavGrader.evaluateQuestion('sr_enable', snapState(), {});
+  assert.strictEqual(rFakeSr.run.pts, 0, 'Tek NAND kapısı sr_enable çalışma puanı 0 olmalı: ' + JSON.stringify(rFakeSr.run));
+  console.log('✓ Sahte tek-kapı sr_enable engellendi (Çalıştırma puanı: 0/20)');
+
+  // b) sr_enable: tüm soketler bağlı ama sadece tek NAND (sabit/kombinasyonel, Reset Q=0,Q̄=1 yok) -> Saklama/Kilitleme 0!
+  w('Y:C', icPin(u, 4));
+  w(icPin(u, 6), 'Y:L1');
+  const rFakeSr2 = SinavGrader.evaluateQuestion('sr_enable', snapState(), {});
+  assert.strictEqual(rFakeSr2.run.items[1].pts, 0, 'Reset çalışmadan Saklama puanı 0 olmalı');
+  assert.strictEqual(rFakeSr2.run.items[2].pts, 0, 'Reset çalışmadan Enable=0 kilitleme puanı 0 olmalı');
+  console.log('✓ Sahte sabit-çıkış sr_enable Saklama/Kilitleme engellendi');
+
+  // c) sayici_3bit_asenkron: sadece besleme var, LED/CLK yok -> run.pts === 0 (bedava sıfırlama puanı yok!)
+  resetTestBoard();
+  const c1 = placeIC('ic7476', 10); powerIC(c1, 5, 13, 10);
+  const c2 = placeIC('ic7476', 24); powerIC(c2, 5, 13, 24);
+  const rFakeCnt = SinavGrader.evaluateQuestion('sayici_3bit_asenkron', snapState(), {});
+  assert.strictEqual(rFakeCnt.run.pts, 0, 'Boş sayıcı sıfırlama dahil 0 çalışma puanı almalı: ' + JSON.stringify(rFakeCnt.run));
+  console.log('✓ Boş sayıcı sahte sıfırlama puanı engellendi (Çalıştırma puanı: 0/20)');
+
+  // d) kapilar: L0 bağlanmadan bedava F=0 puanı alınmamalı
+  resetTestBoard();
+  const g = placeIC('ic7408', 12); powerIC(g, 14, 7, 12);
+  const rFakeGate = SinavGrader.evaluateQuestion('kapilar', snapState(), {});
+  assert.strictEqual(rFakeGate.run.pts, 0, 'Bağlantısız kapı 0 çalışma puanı almalı: ' + JSON.stringify(rFakeGate.run));
+  console.log('✓ Bağlantısız kapı sahte 0-çıkış puanı engellendi (Çalıştırma puanı: 0/20)');
+}
+
 console.log('\nTÜM SINAV SORULARI VE RUBRİK KONTROLLERİ BAŞARIYLA GEÇTİ!');

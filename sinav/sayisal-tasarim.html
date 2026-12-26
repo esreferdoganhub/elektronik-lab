@@ -4616,6 +4616,7 @@ const SORU_BANKASI = {
 
       const runItems = [];
       let runPts = 0;
+      const okBase = icOk && pwrOk && B.sockHits === 4;
       const vecs = [
         [0,0,0,1],[0,0,1,0],[0,1,0,1],[0,1,1,0],
         [1,0,0,1],[1,0,1,0],[1,1,0,1],[1,1,1,1]
@@ -4623,7 +4624,7 @@ const SORU_BANKASI = {
       vecs.forEach(([a,b,c,exp]) => {
         H.setSw({ A: a, B: b, C: c });
         const got = H.readLed(0);
-        const ok = icOk && pwrOk && got === exp;
+        const ok = okBase && got === exp;
         const p = ok ? 2.5 : 0;
         runPts += p;
         runItems.push({ name: `Durum (${a}${b}${c}) → Beklenen F=${exp}, Ölçülen L0=${got}`, ok, pts: p, max: 2.5 });
@@ -4685,25 +4686,28 @@ const SORU_BANKASI = {
 
       const runItems = [];
       let runPts = 0;
-      const okBase = icOk && pwrOk;
+      const okBase = icOk && pwrOk && B.sockHits === 4;
 
       H.setSw({ A: 1, B: 0 });
       const s1 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Set durumu (S=1, R=0 → Q=1, Q̄=0)', ok: s1, pts: s1 ? 5 : 0, max: 5 });
-      runPts += s1 ? 5 : 0;
-
       H.setSw({ A: 0, B: 0 });
-      const h1 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Set sonrası Saklama (S=0, R=0 → Q=1 korunur)', ok: h1, pts: h1 ? 5 : 0, max: 5 });
-      runPts += h1 ? 5 : 0;
-
+      const h1Raw = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
       H.setSw({ A: 0, B: 1 });
       const r1 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+      H.setSw({ A: 0, B: 0 });
+      const h2Raw = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+
+      // Gerçek bellek davranışı: devre hem Q=1 hem Q=0 durumuna geçebilmeli
+      const bothStates = s1 && r1;
+      const h1 = h1Raw && bothStates;
+      const h2 = h2Raw && bothStates;
+
+      runItems.push({ name: 'Set durumu (S=1, R=0 → Q=1, Q̄=0)', ok: s1, pts: s1 ? 5 : 0, max: 5 });
+      runPts += s1 ? 5 : 0;
+      runItems.push({ name: 'Set sonrası Saklama (S=0, R=0 → Q=1 korunur)', ok: h1, pts: h1 ? 5 : 0, max: 5 });
+      runPts += h1 ? 5 : 0;
       runItems.push({ name: 'Reset durumu (S=0, R=1 → Q=0, Q̄=1)', ok: r1, pts: r1 ? 5 : 0, max: 5 });
       runPts += r1 ? 5 : 0;
-
-      H.setSw({ A: 0, B: 0 });
-      const h2 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
       runItems.push({ name: 'Reset sonrası Saklama (S=0, R=0 → Q=0 korunur)', ok: h2, pts: h2 ? 5 : 0, max: 5 });
       runPts += h2 ? 5 : 0;
 
@@ -4768,35 +4772,42 @@ const SORU_BANKASI = {
 
       const runItems = [];
       let runPts = 0;
-      const okBase = icOk && pwrOk;
+      const okBase = icOk && pwrOk && B.sockHits === 5;
 
       // 1. Set (EN=1, S=1, R=0)
       H.setSw({ C: 1, A: 1, B: 0 });
       const t1 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Set durumu (EN=1, S=1, R=0 → Q=1, Q̄=0)', ok: t1, pts: t1 ? 4 : 0, max: 4 });
-      runPts += t1 ? 4 : 0;
 
       // 2. EN=1 Saklama (EN=1, S=0, R=0)
       H.setSw({ C: 1, A: 0, B: 0 });
-      const t2 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Saklama durumu (EN=1, S=0, R=0 → Q=1 korunur)', ok: t2, pts: t2 ? 4 : 0, max: 4 });
-      runPts += t2 ? 4 : 0;
+      const t2Raw = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
 
       // 3. EN=0 Kilitleme (EN=0 iken R=1 yapılsa bile sıfırlanmamalı)
       H.setSw({ C: 0, A: 0, B: 1 });
-      const t3 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Enable=0 kilitleme (EN=0, S=0, R=1 → Q=1 değişmez)', ok: t3, pts: t3 ? 4 : 0, max: 4 });
-      runPts += t3 ? 4 : 0;
+      const t3Raw = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
 
       // 4. Reset (EN=1, S=0, R=1)
       H.setSw({ C: 1, A: 0, B: 1 });
       const t4 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
-      runItems.push({ name: 'Reset durumu (EN=1, S=0, R=1 → Q=0, Q̄=1)', ok: t4, pts: t4 ? 4 : 0, max: 4 });
-      runPts += t4 ? 4 : 0;
 
       // 5. Reset sonrası EN=0 kilitleme (EN=0 iken S=1 yapılsa bile kurulmamalı)
       H.setSw({ C: 0, A: 1, B: 0 });
-      const t5 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+      const t5Raw = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+
+      // Tek kapı/sabit çıkış tuzağını önle: hem Set hem Reset çalışmadan Saklama/Kilitleme puanı verilmez
+      const bothStates = t1 && t4;
+      const t2 = t2Raw && bothStates;
+      const t3 = t3Raw && bothStates;
+      const t5 = t5Raw && bothStates;
+
+      runItems.push({ name: 'Set durumu (EN=1, S=1, R=0 → Q=1, Q̄=0)', ok: t1, pts: t1 ? 4 : 0, max: 4 });
+      runPts += t1 ? 4 : 0;
+      runItems.push({ name: 'Saklama durumu (EN=1, S=0, R=0 → Q=1 korunur)', ok: t2, pts: t2 ? 4 : 0, max: 4 });
+      runPts += t2 ? 4 : 0;
+      runItems.push({ name: 'Enable=0 kilitleme (EN=0, S=0, R=1 → Q=1 değişmez)', ok: t3, pts: t3 ? 4 : 0, max: 4 });
+      runPts += t3 ? 4 : 0;
+      runItems.push({ name: 'Reset durumu (EN=1, S=0, R=1 → Q=0, Q̄=1)', ok: t4, pts: t4 ? 4 : 0, max: 4 });
+      runPts += t4 ? 4 : 0;
       runItems.push({ name: 'Reset sonrası Enable=0 kilitleme (EN=0, S=1, R=0 → Q=0 korunur)', ok: t5, pts: t5 ? 4 : 0, max: 4 });
       runPts += t5 ? 4 : 0;
 
@@ -4857,26 +4868,27 @@ const SORU_BANKASI = {
 
       const runItems = [];
       let runPts = 0;
-      const okBase = icOk && pwrOk;
+      const okBase = icOk && pwrOk && B.sockHits === 4;
 
       H.setSw({ B: 1, A: 1 });
       const t1 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-      runItems.push({ name: 'Geçirgen mod D=1 (EN=1, D=1 → saat gerekmeden Q=1, Q̄=0)', ok: t1, pts: t1 ? 5 : 0, max: 5 });
-      runPts += t1 ? 5 : 0;
-
       H.setSw({ B: 1, A: 0 });
       const t2 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
-      runItems.push({ name: 'Geçirgen mod D=0 (EN=1, D=0 → anında Q=0, Q̄=1)', ok: t2, pts: t2 ? 5 : 0, max: 5 });
-      runPts += t2 ? 5 : 0;
+      const bothStates = t1 && t2;
 
       H.setSw({ B: 0, A: 1 });
-      const t3 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
-      runItems.push({ name: 'Saklama 0 (EN=0 iken D=1 yapılsa da Q=0 kalır)', ok: t3, pts: t3 ? 5 : 0, max: 5 });
-      runPts += t3 ? 5 : 0;
+      const t3 = bothStates && H.readLed(0) === 0 && H.readLed(1) === 1;
 
       H.setSw({ B: 1, A: 1 });
       H.setSw({ B: 0, A: 0 });
-      const t4 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
+      const t4 = bothStates && H.readLed(0) === 1 && H.readLed(1) === 0;
+
+      runItems.push({ name: 'Geçirgen mod D=1 (EN=1, D=1 → saat gerekmeden Q=1, Q̄=0)', ok: t1, pts: t1 ? 5 : 0, max: 5 });
+      runPts += t1 ? 5 : 0;
+      runItems.push({ name: 'Geçirgen mod D=0 (EN=1, D=0 → anında Q=0, Q̄=1)', ok: t2, pts: t2 ? 5 : 0, max: 5 });
+      runPts += t2 ? 5 : 0;
+      runItems.push({ name: 'Saklama 0 (EN=0 iken D=1 yapılsa da Q=0 kalır)', ok: t3, pts: t3 ? 5 : 0, max: 5 });
+      runPts += t3 ? 5 : 0;
       runItems.push({ name: 'Saklama 1 (Q=1 iken EN=0, D=0 yapılsa da Q=1 korunur)', ok: t4, pts: t4 ? 5 : 0, max: 5 });
       runPts += t4 ? 5 : 0;
 
@@ -4941,29 +4953,34 @@ const SORU_BANKASI = {
 
         const runItems = [];
         let runPts = 0;
-        const okBase = icOk && pwrOk;
+        const okBase = icOk && pwrOk && B.sockHits === 5;
 
         // 1. Set
         H.setSw({ A: 1, B: 0 }); H.clockPulse();
         const t1 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-        runItems.push({ name: 'Set durumu (J=1, K=0 + ↓ saat → Q=1, Q̄=0)', ok: t1, pts: t1 ? 4 : 0, max: 4 });
-        runPts += t1 ? 4 : 0;
 
         // 2. Kenar olmadan değişmeme
         H.setSw({ A: 0, B: 1 });
-        const t2 = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
-        runItems.push({ name: 'Kenar tetikleme (Saat gelmeden J=0, K=1 yapıldığında Q=1 korunur)', ok: t2, pts: t2 ? 4 : 0, max: 4 });
-        runPts += t2 ? 4 : 0;
+        const t2Raw = okBase && H.readLed(0) === 1 && H.readLed(1) === 0;
 
         // 3. Reset
         H.clockPulse();
         const t3 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
-        runItems.push({ name: 'Reset durumu (J=0, K=1 + ↓ saat → Q=0, Q̄=1)', ok: t3, pts: t3 ? 4 : 0, max: 4 });
-        runPts += t3 ? 4 : 0;
 
         // 4. Saklama
         H.setSw({ A: 0, B: 0 }); H.clockPulse();
-        const t4 = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+        const t4Raw = okBase && H.readLed(0) === 0 && H.readLed(1) === 1;
+
+        const bothStates = t1 && t3;
+        const t2 = t2Raw && bothStates;
+        const t4 = t4Raw && bothStates;
+
+        runItems.push({ name: 'Set durumu (J=1, K=0 + ↓ saat → Q=1, Q̄=0)', ok: t1, pts: t1 ? 4 : 0, max: 4 });
+        runPts += t1 ? 4 : 0;
+        runItems.push({ name: 'Kenar tetikleme (Saat gelmeden J=0, K=1 yapıldığında Q=1 korunur)', ok: t2, pts: t2 ? 4 : 0, max: 4 });
+        runPts += t2 ? 4 : 0;
+        runItems.push({ name: 'Reset durumu (J=0, K=1 + ↓ saat → Q=0, Q̄=1)', ok: t3, pts: t3 ? 4 : 0, max: 4 });
+        runPts += t3 ? 4 : 0;
         runItems.push({ name: 'Saklama durumu (J=0, K=0 + ↓ saat → Q=0 kalır)', ok: t4, pts: t4 ? 4 : 0, max: 4 });
         runPts += t4 ? 4 : 0;
 
@@ -5043,7 +5060,7 @@ const SORU_BANKASI = {
 
         const runItems = [];
         let runPts = 0;
-        const okBase = icOk && pwrOk;
+        const okBase = icOk && pwrOk && B.sockHits === 7;
 
         // 1. Asenkron Clear (saat vermeden!)
         H.setSw({ A: 1, B: 0, C: 1, D: 0 });
@@ -5302,21 +5319,19 @@ function evaluateCounter(H, { bits, sync }) {
 
     const runItems = [];
     let runPts = 0;
-    const okBase = icOk && pwrOk && (!sync || H.checkCommonClock(bits));
+    const allSocks = B.sockHits === ledSockets.length + 2;
+    const topOk = sync ? H.checkCommonClock(bits) : !H.checkCommonClock(bits);
+    const okBase = icOk && pwrOk && allSocks && topOk;
 
-    // 1. Asenkron Sıfırlama (~CLR = A = 0) -> 5p
+    // 1. Asenkron Sıfırlama (~CLR = A = 0) ön testi
     H.setSw({ A: 0 });
     const clrZero = H.readNumber(bits) === 0;
     H.clockPulse(); // ~CLR=0 iken saat gelse bile 0 kalmalı
     const clrHold = H.readNumber(bits) === 0;
-    const clrOk = okBase && clrZero && clrHold;
-    runItems.push({ name: `Sıfırlama durumu (A=~CLR=0 iken çıkış 0 ve saat gelse de saymaz)`, ok: clrOk, pts: clrOk ? 5 : 0, max: 5 });
-    runPts += clrOk ? 5 : 0;
 
-    // Eğer öğrenci ~CLR bağlamadıysa ama devresi sayıyorsa, mevcut değerden veya sıfırdan itibaren de kontrol edelim:
+    // 2. Yukarı sayma testi (A = 1)
     H.setSw({ A: 1 });
     let startVal = H.readNumber(bits);
-    // Eğer ~CLR çalıştıysa startVal=0 olmalı; çalışmadıysa bile adım adım +1 artışını ölçelim:
     let stepHits = 0;
     const seqObserved = [startVal];
     for (let step = 1; step <= maxVal; step++) {
@@ -5326,6 +5341,12 @@ function evaluateCounter(H, { bits, sync }) {
       const expected = clrZero ? step : ((startVal + step) & maxVal);
       if (okBase && v === expected) stepHits++;
     }
+
+    // Hep 0 duran bozuk devreye sıfırlama puanı verilmez: en az 1 adım sayabiliyor olmalı
+    const clrOk = okBase && clrZero && clrHold && stepHits >= 1;
+    runItems.push({ name: `Sıfırlama durumu (A=~CLR=0 iken çıkış 0 ve saat gelse de saymaz)`, ok: clrOk, pts: clrOk ? 5 : 0, max: 5 });
+    runPts += clrOk ? 5 : 0;
+
     const countPts = Math.round((stepHits / maxVal) * 10 * 10) / 10;
     runItems.push({
       name: `Yukarı sayma dizisi (0 → ${maxVal}): ${stepHits}/${maxVal} adım doğru [Gözlenen: ${seqObserved.join('→')}]`,
