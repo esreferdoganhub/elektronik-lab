@@ -4214,7 +4214,7 @@ board.addEventListener('pointerdown', e => {
 const SINAV_AYARLARI = {
   baslik: 'Sayısal Tasarım · Breadboard Uygulama Sınavı',
   sureDakika: 40,
-  sebKontrol: false, // true yapılırsa normal tarayıcıdan giriş engellenir, yalnızca Safe Exam Browser (SEB) kabul edilir
+  sebKontrol: true, // Yalnızca Safe Exam Browser (SEB) kabul edilir; normal tarayıcıdan giriş engellenir
   otomatikTelafiDk: 10, // elektrik kesintisi, PC kapanması, donma gibi durumlarda en fazla bu kadar süre otomatik geri verilir
   /* Gözetmen PIN'i ve sınav giriş şifresi burada açık yazılmaz: build_sinav.py derleme sırasında SHA-256 özetlerini gömer */
   gozetmenPinTuz: 'sayisal-sinav-2026|',
@@ -4255,7 +4255,7 @@ const EX_SCHEM = (() => {
 
   const asyncCnt = n => {
     const W = 54 + n * 102;
-    let s = w(26, 20, W, 20) + t(26, 14, '+5 V (J = K = 1)', 'start', 'sv') + w(10, 86, 48, 86) + t(12, 80, 'CLK', 'start', 'sp');
+    let s = w(26, 20, W, 20) + t(26, 14, '+5 V (J = K = 1)', 'start', 'sv') + w(10, 86, 48, 86) + t(8, 80, 'OSC (CLK)', 'start', 'sp');
     for (let i = 0; i < n; i++) {
       const x = 54 + i * 102, y = 48;
       s += ff(x, y, 'FF' + i, false) + w(x, 62, x - 12, 62, x - 12, 110, x, 110) + w(x - 12, 62, x - 12, 20) + dot(x - 12, 20);
@@ -4268,7 +4268,7 @@ const EX_SCHEM = (() => {
   };
   const syncCnt = n => {
     const W = 56 + n * 116;
-    let s = w(10, 156, W, 156) + t(10, 150, 'CLK (Ortak)', 'start', 'sp');
+    let s = w(10, 156, W, 156) + t(10, 150, 'OSC (Ortak CLK)', 'start', 'sp');
     for (let i = 0; i < n; i++) {
       const x = 58 + i * 116, y = 52;
       s += ff(x, y, 'FF' + i, false) + w(x, 66, x - 12, 66, x - 12, 114, x, 114) + w(x - 7, 90, x - 22, 90, x - 22, 156) + dot(x - 22, 156);
@@ -5101,29 +5101,29 @@ const SORU_BANKASI = {
     pins: [
       ['+5V ve GND', 'Her iki 74LS76 için Pin 5 (+5V) ve Pin 13 (GND); J, K ve ~PRE → +5V'],
       ['Anahtar A', 'Ortak ~CLR (Sıfırlama: A=0 iken tüm bitler 000, A=1 iken sayma aktif)'],
-      ['PLS+ (veya OSC)', 'İlk flip-flop (FF0) CLK saat girişi'],
+      ['OSC (Clock)', 'İlk flip-flop (FF0) CLK saat girişi (clock sinyali)'],
       ['LED L0', 'Q0 çıkışı (En düşük değerlikli bit — LSB, 2⁰)'],
       ['LED L1', 'Q1 çıkışı (Orta bit — 2¹)'],
       ['LED L2', 'Q2 çıkışı (En yüksek değerlikli bit — MSB, 2²)']
     ],
     rules: [
       'KESİN KURAL: Devrede yalnızca 74LS76 kullanılacaktır. Ek lojik kapı (74LS08, 74LS00 vb.) kullanmayınız!',
-      'Adım adım kolay test etmek için saat girişini PLS+ soketine bağlayıp kırmızı PULSE butonunu kullanabilirsiniz.'
+      'Saat girişini Y-0016 Mini üzerindeki OSC (clock sinyali) soketine bağlayınız (PULSE kullanmayınız).'
     ],
     table: {
       title: '3-Bit Yukarı Sayıcı Durum Tablosu (15 Puan)',
       type: 'bit',
-      headers: ['Saat Darbesi', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
+      headers: ['Clock Sinyali (CLK)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
       rows: [
         { ins: ['Başlangıç (~CLR=0)'], ans: ['0', '0', '0'], desc: 'Sıfırlama (0)' },
-        { ins: ['1. Darbe ↓'], ans: ['0', '0', '1'], desc: '1. Darbe (1)' },
-        { ins: ['2. Darbe ↓'], ans: ['0', '1', '0'], desc: '2. Darbe (2)' },
-        { ins: ['3. Darbe ↓'], ans: ['0', '1', '1'], desc: '3. Darbe (3)' },
-        { ins: ['4. Darbe ↓'], ans: ['1', '0', '0'], desc: '4. Darbe (4)' },
-        { ins: ['5. Darbe ↓'], ans: ['1', '0', '1'], desc: '5. Darbe (5)' },
-        { ins: ['6. Darbe ↓'], ans: ['1', '1', '0'], desc: '6. Darbe (6)' },
-        { ins: ['7. Darbe ↓'], ans: ['1', '1', '1'], desc: '7. Darbe (7)' },
-        { ins: ['8. Darbe ↓ (Taşma)'], ans: ['0', '0', '0'], desc: '8. Darbe (7 → 0 taşma)' }
+        { ins: ['1. CLK ↓'], ans: ['0', '0', '1'], desc: '1. CLK (1)' },
+        { ins: ['2. CLK ↓'], ans: ['0', '1', '0'], desc: '2. CLK (2)' },
+        { ins: ['3. CLK ↓'], ans: ['0', '1', '1'], desc: '3. CLK (3)' },
+        { ins: ['4. CLK ↓'], ans: ['1', '0', '0'], desc: '4. CLK (4)' },
+        { ins: ['5. CLK ↓'], ans: ['1', '0', '1'], desc: '5. CLK (5)' },
+        { ins: ['6. CLK ↓'], ans: ['1', '1', '0'], desc: '6. CLK (6)' },
+        { ins: ['7. CLK ↓'], ans: ['1', '1', '1'], desc: '7. CLK (7)' },
+        { ins: ['8. CLK ↓ (Taşma)'], ans: ['0', '0', '0'], desc: '8. CLK (7 → 0 taşma)' }
       ]
     },
     evaluate(H) {
@@ -5142,25 +5142,26 @@ const SORU_BANKASI = {
     pins: [
       ['+5V ve GND', 'Her iki 74LS76 için Pin 5 (+5V) ve Pin 13 (GND); J, K ve ~PRE → +5V'],
       ['Anahtar A', 'Ortak ~CLR (A=0 iken 0000 sıfırlama, A=1 iken sayma)'],
-      ['PLS+ (veya OSC)', 'FF0 CLK saat girişi'],
+      ['OSC (Clock)', 'FF0 CLK saat girişi (clock sinyali)'],
       ['LED L0 .. L3', 'L0 = Q0 (LSB), L1 = Q1, L2 = Q2, L3 = Q3 (MSB)']
     ],
     rules: [
-      'KESİN KURAL: Devrede yalnızca 74LS76 kullanılacaktır; hiçbir ek lojik kapı kullanılmayacaktır!'
+      'KESİN KURAL: Devrede yalnızca 74LS76 kullanılacaktır; hiçbir ek lojik kapı kullanılmayacaktır!',
+      'Saat girişini Y-0016 Mini üzerindeki OSC (clock sinyali) soketine bağlayınız (PULSE kullanmayınız).'
     ],
     table: {
       title: '4-Bit Sayıcı Kritik Geçiş Tablosu (15 Puan)',
       type: 'bit',
-      headers: ['Durum', 'Q3 (L3)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
+      headers: ['Clock Sinyali (CLK)', 'Q3 (L3)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
       rows: [
         { ins: ['Sıfırlama (~CLR=0)'], ans: ['0', '0', '0', '0'], desc: '0 (0000)' },
-        { ins: ['1. Darbe ↓'], ans: ['0', '0', '0', '1'], desc: '1 (0001)' },
-        { ins: ['3. Darbe ↓'], ans: ['0', '0', '1', '1'], desc: '3 (0011)' },
-        { ins: ['4. Darbe ↓'], ans: ['0', '1', '0', '0'], desc: '4 (0100)' },
-        { ins: ['7. Darbe ↓'], ans: ['0', '1', '1', '1'], desc: '7 (0111)' },
-        { ins: ['8. Darbe ↓'], ans: ['1', '0', '0', '0'], desc: '8 (1000)' },
-        { ins: ['15. Darbe ↓'], ans: ['1', '1', '1', '1'], desc: '15 (1111)' },
-        { ins: ['16. Darbe ↓ (Taşma)'], ans: ['0', '0', '0', '0'], desc: '16. Darbe (15 → 0)' }
+        { ins: ['1. CLK ↓'], ans: ['0', '0', '0', '1'], desc: '1 (0001)' },
+        { ins: ['3. CLK ↓'], ans: ['0', '0', '1', '1'], desc: '3 (0011)' },
+        { ins: ['4. CLK ↓'], ans: ['0', '1', '0', '0'], desc: '4 (0100)' },
+        { ins: ['7. CLK ↓'], ans: ['0', '1', '1', '1'], desc: '7 (0111)' },
+        { ins: ['8. CLK ↓'], ans: ['1', '0', '0', '0'], desc: '8 (1000)' },
+        { ins: ['15. CLK ↓'], ans: ['1', '1', '1', '1'], desc: '15 (1111)' },
+        { ins: ['16. CLK ↓ (Taşma)'], ans: ['0', '0', '0', '0'], desc: '16. CLK (15 → 0)' }
       ]
     },
     evaluate(H) {
@@ -5179,29 +5180,29 @@ const SORU_BANKASI = {
     pins: [
       ['+5V ve GND', '74LS76 (Pin 5=+5V, Pin 13=GND) ve 74LS08 (Pin 14=+5V, Pin 7=GND)'],
       ['Anahtar A', 'Ortak ~CLR (A=0 iken 000 sıfırlama, A=1 iken sayma)'],
-      ['PLS+ (veya OSC)', 'Tüm flip-flopların ortak CLK saat hattı'],
+      ['OSC (Clock)', 'Tüm flip-flopların ortak CLK saat hattı (clock sinyali)'],
       ['LED L0', 'Q0 çıkışı (LSB — 2⁰)'],
       ['LED L1', 'Q1 çıkışı (2¹)'],
       ['LED L2', 'Q2 çıkışı (MSB — 2²)']
     ],
     rules: [
-      'Tüm kullanılan J-K flip-flopların CLK bacakları aynı ortak saat hattına bağlanmalıdır (asenkron/dalgalı bağlantı senkron puanı almaz).',
+      'Tüm kullanılan J-K flip-flopların CLK bacakları aynı ortak saat hattına (OSC soketine) bağlanmalıdır (asenkron/dalgalı bağlantı senkron puanı almaz).',
       'Yalnızca 74LS76 ve en fazla 1 adet 74LS08 entegresi kullanılabilir.'
     ],
     table: {
       title: '3-Bit Senkron Sayıcı Durum Tablosu (15 Puan)',
       type: 'bit',
-      headers: ['Saat Darbesi', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
+      headers: ['Clock Sinyali (CLK)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
       rows: [
         { ins: ['Başlangıç (~CLR=0)'], ans: ['0', '0', '0'], desc: 'Sıfırlama (0)' },
-        { ins: ['1. Darbe ↓'], ans: ['0', '0', '1'], desc: '1. Darbe (1)' },
-        { ins: ['2. Darbe ↓'], ans: ['0', '1', '0'], desc: '2. Darbe (2)' },
-        { ins: ['3. Darbe ↓'], ans: ['0', '1', '1'], desc: '3. Darbe (3)' },
-        { ins: ['4. Darbe ↓'], ans: ['1', '0', '0'], desc: '4. Darbe (4)' },
-        { ins: ['5. Darbe ↓'], ans: ['1', '0', '1'], desc: '5. Darbe (5)' },
-        { ins: ['6. Darbe ↓'], ans: ['1', '1', '0'], desc: '6. Darbe (6)' },
-        { ins: ['7. Darbe ↓'], ans: ['1', '1', '1'], desc: '7. Darbe (7)' },
-        { ins: ['8. Darbe ↓ (Taşma)'], ans: ['0', '0', '0'], desc: '8. Darbe (7 → 0 taşma)' }
+        { ins: ['1. CLK ↓'], ans: ['0', '0', '1'], desc: '1. CLK (1)' },
+        { ins: ['2. CLK ↓'], ans: ['0', '1', '0'], desc: '2. CLK (2)' },
+        { ins: ['3. CLK ↓'], ans: ['0', '1', '1'], desc: '3. CLK (3)' },
+        { ins: ['4. CLK ↓'], ans: ['1', '0', '0'], desc: '4. CLK (4)' },
+        { ins: ['5. CLK ↓'], ans: ['1', '0', '1'], desc: '5. CLK (5)' },
+        { ins: ['6. CLK ↓'], ans: ['1', '1', '0'], desc: '6. CLK (6)' },
+        { ins: ['7. CLK ↓'], ans: ['1', '1', '1'], desc: '7. CLK (7)' },
+        { ins: ['8. CLK ↓ (Taşma)'], ans: ['0', '0', '0'], desc: '8. CLK (7 → 0 taşma)' }
       ]
     },
     evaluate(H) {
@@ -5220,26 +5221,26 @@ const SORU_BANKASI = {
     pins: [
       ['+5V ve GND', '74LS76 (Pin 5/13) ve 74LS08 (Pin 14/7) beslemeleri'],
       ['Anahtar A', 'Ortak ~CLR (A=0: sıfırla, A=1: say)'],
-      ['PLS+ (veya OSC)', 'Dört flip-flopun ortak CLK saat hattı'],
+      ['OSC (Clock)', 'Dört flip-flopun ortak CLK saat hattı (clock sinyali)'],
       ['LED L0 .. L3', 'L0 = Q0 (LSB), L1 = Q1, L2 = Q2, L3 = Q3 (MSB)']
     ],
     rules: [
-      'Dört J-K flip-flopun tamamı aynı ortak saat hattından tetiklenmelidir.',
+      'Dört J-K flip-flopun tamamı aynı ortak saat hattından (OSC soketinden) tetiklenmelidir.',
       'Yalnızca 74LS76 ve en fazla 1 adet 74LS08 entegresi kullanılabilir.'
     ],
     table: {
       title: '4-Bit Senkron Sayıcı Kritik Geçiş Tablosu (15 Puan)',
       type: 'bit',
-      headers: ['Durum', 'Q3 (L3)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
+      headers: ['Clock Sinyali (CLK)', 'Q3 (L3)', 'Q2 (L2)', 'Q1 (L1)', 'Q0 (L0)'],
       rows: [
         { ins: ['Sıfırlama (~CLR=0)'], ans: ['0', '0', '0', '0'], desc: '0 (0000)' },
-        { ins: ['1. Darbe ↓'], ans: ['0', '0', '0', '1'], desc: '1 (0001)' },
-        { ins: ['3. Darbe ↓'], ans: ['0', '0', '1', '1'], desc: '3 (0011)' },
-        { ins: ['4. Darbe ↓'], ans: ['0', '1', '0', '0'], desc: '4 (0100)' },
-        { ins: ['7. Darbe ↓'], ans: ['0', '1', '1', '1'], desc: '7 (0111)' },
-        { ins: ['8. Darbe ↓'], ans: ['1', '0', '0', '0'], desc: '8 (1000)' },
-        { ins: ['15. Darbe ↓'], ans: ['1', '1', '1', '1'], desc: '15 (1111)' },
-        { ins: ['16. Darbe ↓ (Taşma)'], ans: ['0', '0', '0', '0'], desc: '16. Darbe (15 → 0)' }
+        { ins: ['1. CLK ↓'], ans: ['0', '0', '0', '1'], desc: '1 (0001)' },
+        { ins: ['3. CLK ↓'], ans: ['0', '0', '1', '1'], desc: '3 (0011)' },
+        { ins: ['4. CLK ↓'], ans: ['0', '1', '0', '0'], desc: '4 (0100)' },
+        { ins: ['7. CLK ↓'], ans: ['0', '1', '1', '1'], desc: '7 (0111)' },
+        { ins: ['8. CLK ↓'], ans: ['1', '0', '0', '0'], desc: '8 (1000)' },
+        { ins: ['15. CLK ↓'], ans: ['1', '1', '1', '1'], desc: '15 (1111)' },
+        { ins: ['16. CLK ↓ (Taşma)'], ans: ['0', '0', '0', '0'], desc: '16. CLK (15 → 0)' }
       ]
     },
     evaluate(H) {
@@ -6203,7 +6204,8 @@ function showStartModal() {
   const m = $('#examModal');
   m.hidden = false;
 
-  if (SINAV_AYARLARI.sebKontrol && !isSEBBrowser() && !location.search.includes('test=1')) {
+  const isLocalTest = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.search.includes('test=1');
+  if (SINAV_AYARLARI.sebKontrol && !isSEBBrowser() && !isLocalTest) {
     m.innerHTML = `<div class="ex-modal-card">
       <h2>🔒 Safe Exam Browser Gerekli</h2>
       <p>Bu uygulama sınavına yalnızca <b>Safe Exam Browser (SEB)</b> üzerinden girilebilir.</p>

@@ -850,7 +850,8 @@ function showStartModal() {
   const m = $('#examModal');
   m.hidden = false;
 
-  if (SINAV_AYARLARI.sebKontrol && !isSEBBrowser() && !location.search.includes('test=1')) {
+  const isLocalTest = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.search.includes('test=1');
+  if (SINAV_AYARLARI.sebKontrol && !isSEBBrowser() && !isLocalTest) {
     m.innerHTML = `<div class="ex-modal-card">
       <h2>🔒 Safe Exam Browser Gerekli</h2>
       <p>Bu uygulama sınavına yalnızca <b>Safe Exam Browser (SEB)</b> üzerinden girilebilir.</p>

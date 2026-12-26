@@ -139,8 +139,23 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
     }
 
 
+def build_launcher_dict(remote_config_url: str) -> dict:
+    """USB flash belleklere 1 kez konulacak sabit başlatıcı .seb dosyası.
+    Açıldığında her seferinde sitedeki güncel sinav_ayar.seb dosyasını (yeni çıkış şifresiyle) indirip uygular."""
+    sebs_url = remote_config_url.replace("https://", "sebs://", 1)
+    return {
+        "originatorVersion": "SEB_Win_3.7.0",
+        "startURL": sebs_url,
+        "sebConfigPurpose": 0,
+        "allowReconfiguration": True,
+        "downloadAndOpenSebConfig": True,
+        "browserViewMode": 1,
+        "allowQuit": True,
+    }
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Safe Exam Browser (.seb) dosyası üretir.")
+    parser = argparse.ArgumentParser(description="Safe Exam Browser (.seb) dosyalarını üretir.")
     parser.add_argument("--url", default=VARSAYILAN_BASLANGIC_URL, help="Sınav başlangıç URL'si")
     parser.add_argument("--sifre", default=VARSAYILAN_CIKIS_SIFRESI, help="SEB sınavdan çıkış (gözetmen) şifresi")
     parser.add_argument("--sanal-makine-izin", action="store_true", help="Test için sanal makinede açmaya izin ver")
@@ -149,18 +164,33 @@ def main():
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = os.path.join(base, "sinav", "seb")
     os.makedirs(out_dir, exist_ok=True)
-    out_file = os.path.join(out_dir, "Sayisal_Tasarim_Sinav.seb")
 
     cfg = build_seb_dict(args.url, args.sifre)
     if args.sanal_makine_izin:
         cfg["allowVirtualMachine"] = True
 
+    # 1) Online güncellenebilir ayar dosyası (GitHub Pages'ta yayınlanır, şifre yalnızca SHA-256 hash olarak durur)
+    online_file = os.path.join(base, "sinav", "sinav_ayar.seb")
+    with open(online_file, "wb") as f:
+        plistlib.dump(cfg, f, fmt=plistlib.FMT_XML, sort_keys=True)
+
+    # 2) USB flash belleklere 1 kez konulacak sabit başlatıcı .seb (online dosyayı otomatik çeker)
+    remote_url = "https://lab.academictranslate.com/sinav/sinav_ayar.seb"
+    launcher_file = os.path.join(out_dir, "Sayisal_Tasarim_Baslatici.seb")
+    with open(launcher_file, "wb") as f:
+        plistlib.dump(build_launcher_dict(remote_url), f, fmt=plistlib.FMT_XML, sort_keys=True)
+
+    # 3) Çevrimdışı / doğrudan açılabilir yerel yedek .seb
+    out_file = os.path.join(out_dir, "Sayisal_Tasarim_Sinav.seb")
     with open(out_file, "wb") as f:
         plistlib.dump(cfg, f, fmt=plistlib.FMT_XML, sort_keys=True)
 
-    print("ok", out_file)
-    print("Baslangic URL :", args.url)
-    print("Cikis Sifresi : [SHA-256 hash olarak kaydedildi]")
+    print("ok (online ayar)   :", online_file)
+    print("ok (USB baslatici) :", launcher_file)
+    print("ok (yerel yedek)   :", out_file)
+    print("Baslangic URL      :", args.url)
+    print("Online Config URL  :", remote_url)
+    print("Cikis Sifresi      : [SHA-256 hash olarak kaydedildi]")
 
 
 if __name__ == "__main__":

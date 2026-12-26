@@ -298,6 +298,7 @@ function renderStudentReviewPanels() {
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="b sm" id="btnRestoreOrig" title="Öğrencinin teslim ettiği orijinal devreye dön">↺ Orijinal Devreyi Yükle</button>
         <button class="b sm pri" id="btnRetestLive" title="Şu an breadboard'da duran devreyi otomatik testten geçir">▶ Tahtayı Şimdi Test Et</button>
+        <button class="b sm" id="btnPrintPaper" style="background:#0f766e;color:#fff;border-color:#0f766e" title="Renkli A4 sınav kağıdı / PDF çıktısı aç">🖨 Sınav Kağıdı / PDF</button>
       </div>
     </div>
     ${qSpec ? `<div style="font-size:.82rem;color:var(--sub);background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 10px">
@@ -317,6 +318,7 @@ function renderStudentReviewPanels() {
     renderStudentReviewPanels();
     say(`Yeniden test tamamlandı: ${REV.liveReport.totalPts} / ${REV.liveReport.maxPts} puan.`, 'ok');
   };
+  $('#btnPrintPaper').onclick = () => openPrintableExamPaper(sub);
 
   /* Sağ Panel: 1) Rubrik Puan Kırılımı, 2) Doğruluk Tablosu Karşılaştırması, 3) Hoca Nihai Not Kaydı */
   let ttCompareHtml = '';
@@ -469,6 +471,273 @@ function exportCsv() {
   a.href = URL.createObjectURL(blob);
   a.download = `Sayisal_Tasarim_Sinav_Sonuclari_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
+}
+
+/* ---------- Renkli A4 Yazdırılabilir PDF Sınav Kağıdı Dökümanı ---------- */
+function captureQuestionBoardSVG(qData) {
+  const prevSnap = snapState();
+  const prevSw = Y16.sw.slice();
+  const prevPaused = paused;
+  try {
+    Y16.show = true; Y16.on = true;
+    if (qData && qData.snap) applySnap(qData.snap);
+    else clearBoard();
+    if (qData && Array.isArray(qData.y16Sw)) {
+      for (let i = 0; i < 8; i++) Y16.sw[i] = qData.y16Sw[i] ? 1 : 0;
+    } else {
+      Y16.sw.fill(0);
+    }
+    build();
+    for (let k = 0; k < 24; k++) sim.step();
+    renderBoard();
+    const clone = board.cloneNode(true);
+    clone.removeAttribute('id');
+    const wb = clone.querySelector('#examWireBox');
+    if (wb) wb.remove();
+    clone.setAttribute('viewBox', '12 96 1212 508');
+    clone.setAttribute('class', 'pdf-board');
+    return clone.outerHTML;
+  } catch (e) {
+    return `<div style="padding:12px;color:#9b1c1c">Breadboard görüntüsü oluşturulamadı: ${escapeHtml(String(e))}</div>`;
+  } finally {
+    applySnap(prevSnap);
+    for (let i = 0; i < 8; i++) Y16.sw[i] = prevSw[i];
+    paused = prevPaused;
+    build();
+    renderBoard();
+  }
+}
+
+function buildPrintableExamHTML(sub) {
+  const dateStr = sub.tarih ? new Date(sub.tarih).toLocaleString('tr-TR') : '—';
+  const minUsed = sub.gecenSureSn ? `${Math.floor(sub.gecenSureSn / 60)} dk ${sub.gecenSureSn % 60} sn` : '—';
+  const finalScoreInput = $('#inFinalScore');
+  const noteInput = $('#inTeacherNote');
+  const hocaPuani = finalScoreInput && finalScoreInput.value !== '' ? finalScoreInput.value : sub.hocaPuani;
+  const hocaNotu = noteInput ? noteInput.value : (sub.hocaNotu || '');
+
+  const qSections = (sub.questions || []).map((qData, idx) => {
+    const qSpec = SORU_BANKASI[qData.qId];
+    const rep = qData.report || (qSpec ? SinavGrader.evaluateQuestion(qData.qId, qData.snap, qData.tableAnswers) : null);
+    const boardSvg = captureQuestionBoardSVG(qData);
+    const schemSvg = (typeof EX_SCHEM !== 'undefined' && EX_SCHEM[qData.qId]) ? EX_SCHEM[qData.qId] : '';
+    const qPts = rep ? rep.totalPts : 0;
+    const qMax = rep ? rep.maxPts : 50;
+    const badgeCls = qPts >= 35 ? 'ok' : qPts >= 15 ? 'warn' : 'bad';
+
+    /* Doğruluk Tablosu */
+    let ttHtml = '';
+    if (qSpec) {
+      const ans = qData.tableAnswers || {};
+      const inCount = qSpec.table.rows[0].ins.length;
+      const ths = qSpec.table.headers.map((h, i) => `<th class="${i >= inCount ? 'ans' : ''}">${escapeHtml(h)}</th>`).join('');
+      const trs = qSpec.table.rows.map((r, ri) => {
+        const insTd = r.ins.map(v => `<td class="in">${escapeHtml(v)}</td>`).join('');
+        const ansTd = r.ans.map((exp, ci) => {
+          const given = (ans[`${ri}_${ci}`] && ans[`${ri}_${ci}`] !== 'Seç…') ? ans[`${ri}_${ci}`] : '—';
+          const chk = SinavGrader.gradeTruthTable({ table: { rows: [{ ins: [], ans: [exp] }] } }, { '0_0': given === '—' ? '' : given }, 1);
+          const ok = chk.correctCells === 1;
+          return `<td class="${ok ? 'c-ok' : 'c-bad'}"><b>${escapeHtml(given)}</b> ${ok ? '✓' : `✗ <span class="exp">(${escapeHtml(exp)})</span>`}</td>`;
+        }).join('');
+        return `<tr>${insTd}${ansTd}</tr>`;
+      }).join('');
+      ttHtml = `<table class="ptable"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    }
+
+    /* Kontrol Listesi (Checklist) */
+    const mkList = (items) => (items || []).map(it =>
+      `<li class="${it.ok ? 'ok' : 'bad'}"><span class="chk">${it.ok ? '☑' : '☐'}</span><span class="txt">${escapeHtml(it.name)}</span><span class="pts">${it.pts} / ${it.max} p</span></li>`
+    ).join('');
+
+    const ttSummaryItem = rep ? `<li class="${rep.table.correctCells === rep.table.totalCells ? 'ok' : 'bad'}">
+      <span class="chk">${rep.table.correctCells === rep.table.totalCells ? '☑' : '☐'}</span>
+      <span class="txt">Doğruluk / Durum Tablosu (${rep.table.correctCells} / ${rep.table.totalCells} hücre doğru)</span>
+      <span class="pts">${rep.table.pts} / ${rep.table.maxPts} p</span>
+    </li>` : '';
+
+    return `<section class="qsec${idx > 0 ? ' page-break' : ''}">
+      <div class="qbar">
+        <div>
+          <span class="qtag">SORU ${idx + 1}</span>
+          <h2>${escapeHtml(qData.title || (qSpec ? qSpec.title : qData.qId))}</h2>
+        </div>
+        <div class="qscore ${badgeCls}">${qPts} / ${qMax} Puan</div>
+      </div>
+
+      <div class="board-card">
+        <div class="clabel">ÖĞRENCİNİN SON BREADBOARD DEVRESİ (TESLİM ANINDAKİ CANLI GÖRÜNTÜ)</div>
+        ${boardSvg}
+      </div>
+
+      <div class="two-col">
+        <div class="box">
+          <div class="clabel">DOĞRULUK / DURUM TABLOSU YANITLARI ${rep ? `(${rep.table.pts}/${rep.table.maxPts} p)` : ''}</div>
+          ${ttHtml || '<p class="muted">Tablo yok.</p>'}
+        </div>
+        <div class="box">
+          <div class="clabel">BEKLENEN DEVRE ŞEMASI</div>
+          <div class="sch-wrap">${schemSvg || '<p class="muted">Şema yok.</p>'}</div>
+          ${qSpec ? `<div class="pin-mini">${qSpec.pins.map(([p, d]) => `<span><b>${escapeHtml(p)}:</b> ${escapeHtml(d)}</span>`).join(' · ')}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="box" style="margin-top:8px">
+        <div class="clabel">İSTENİLENLERİN KONTROL LİSTESİ (RUBRİK CHECKLIST)</div>
+        <ul class="checklist">
+          ${ttSummaryItem}
+          ${rep ? mkList(rep.setup.items) : ''}
+          ${rep ? mkList(rep.run.items) : ''}
+        </ul>
+      </div>
+    </section>`;
+  }).join('');
+
+  const eventsHtml = (sub.olaylar || []).map(ev =>
+    `<tr class="ev-${escapeHtml(ev.tip)}"><td>${ev.t ? new Date(ev.t).toLocaleTimeString('tr-TR') : ''}</td><td>${escapeHtml(ev.tip || '')}</td><td>${escapeHtml(ev.detay || '')}</td></tr>`
+  ).join('') || '<tr><td colspan="3" style="text-align:center;color:#64748b">Olay kaydı yok.</td></tr>';
+
+  return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sınav Kağıdı · ${escapeHtml(sub.adSoyad)} (${escapeHtml(sub.ogrenciNo)})</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #102a43; background: #eef2f6; font-size: 11px; line-height: 1.38; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: #0f2942; color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  .toolbar button { background: #10b981; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .toolbar button:hover { background: #059669; }
+  .sheet { max-width: 210mm; margin: 14px auto; background: #fff; padding: 12mm; box-shadow: 0 6px 26px rgba(16,42,67,.14); border-radius: 6px; }
+  .hdr { background: linear-gradient(135deg, #0d3b57 0%, #1d6fa5 100%); color: #fff; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  .hdr h1 { margin: 0 0 3px; font-size: 16px; letter-spacing: -.01em; }
+  .hdr .sub { font-size: 10.5px; opacity: .9; }
+  .hdr-r { text-align: right; }
+  .grp-pill { display: inline-block; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: 11px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0; }
+  .mcell { background: #f8fafc; border: 1px solid #d9e2ec; border-radius: 7px; padding: 6px 8px; }
+  .mcell span { display: block; font-size: 9px; text-transform: uppercase; color: #52606d; font-weight: 700; }
+  .mcell b { font-size: 11.5px; color: #102a43; }
+  .score-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .scard { border-radius: 8px; padding: 7px 10px; text-align: center; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+  .scard.hi { background: #e6f4ec; border-color: #1f7a45; }
+  .scard small { display: block; font-size: 9px; font-weight: 700; text-transform: uppercase; color: #475569; }
+  .scard strong { font-size: 16px; color: #0d3b57; }
+  .scard.hi strong { color: #14532d; }
+  .qsec { margin-top: 10px; }
+  .page-break { page-break-before: always; break-before: page; }
+  .qbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #1d6fa5; padding-bottom: 5px; margin-bottom: 8px; }
+  .qtag { display: inline-block; background: #e3f0f9; color: #0d3b57; font-size: 9.5px; font-weight: 800; padding: 1px 7px; border-radius: 5px; }
+  .qbar h2 { margin: 2px 0 0; font-size: 13px; color: #102a43; }
+  .qscore { font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 8px; white-space: nowrap; }
+  .qscore.ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .qscore.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .qscore.bad { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .board-card { background: #f8fafc; border: 1.2px solid #cbd5e1; border-radius: 8px; padding: 6px; margin-bottom: 8px; }
+  .pdf-board { width: 100%; height: auto; display: block; border-radius: 5px; background: #fff; }
+  .clabel { font-size: 9px; font-weight: 800; color: #1d6fa5; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+  .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; align-items: start; }
+  .box { background: #fff; border: 1px solid #d9e2ec; border-radius: 8px; padding: 7px 9px; }
+  .ptable { width: 100%; border-collapse: collapse; font-size: 9.8px; }
+  .ptable th, .ptable td { border: 1px solid #cbd5e1; padding: 3px 4px; text-align: center; }
+  .ptable th { background: #f1f5f9; font-weight: 700; }
+  .ptable th.ans { background: #e3f0f9; color: #0d3b57; }
+  .ptable td.in { font-family: Menlo, Consolas, monospace; font-weight: 600; background: #f8fafc; }
+  .ptable td.c-ok { background: #dcfce7; color: #14532d; }
+  .ptable td.c-bad { background: #fee2e2; color: #991b1b; }
+  .ptable .exp { font-size: 8.5px; color: #475569; font-weight: 600; }
+  .sch-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px; text-align: center; }
+  .sch-wrap svg { max-height: 135px; width: 100%; height: auto; }
+  .schem .sw{fill:none;stroke:#2c3e50;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .schem .sc{fill:#fff;stroke:#2c3e50;stroke-width:1.7;stroke-linejoin:round;}
+  .schem .sd{fill:#2c3e50;}
+  .schem .sa{stroke:#1d6fa5;}
+  .schem .st{font-size:11px;font-weight:600;fill:#102a43;}
+  .schem .sp{font-size:11px;font-weight:800;fill:#0d3b57;}
+  .schem .sv{font-size:9.5px;font-weight:600;fill:#52606d;}
+  .pin-mini { margin-top: 5px; font-size: 8.6px; color: #475569; line-height: 1.35; }
+  .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .checklist li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; padding: 4px 7px; border-radius: 5px; font-size: 9.8px; }
+  .checklist li.ok { background: #ecfdf5; color: #14532d; border-left: 3px solid #16a34a; }
+  .checklist li.bad { background: #fef2f2; color: #991b1b; border-left: 3px solid #dc2626; }
+  .checklist .chk { font-size: 12px; font-weight: 800; }
+  .checklist .pts { font-family: Menlo, Consolas, monospace; font-weight: 800; white-space: nowrap; }
+  .foot-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 12px; page-break-inside: avoid; }
+  .ev-tbl { width: 100%; border-collapse: collapse; font-size: 8.8px; }
+  .ev-tbl td, .ev-tbl th { border: 1px solid #e2e8f0; padding: 2.5px 5px; text-align: left; }
+  .ev-tbl th { background: #f1f5f9; }
+  .ev-tbl tr.ev-ek_sure td, .ev-tbl tr.ev-kesinti td { background: #fffbeb; }
+  .ev-tbl tr.ev-odak_kaybi td, .ev-tbl tr.ev-pin_hatali td { background: #fef2f2; }
+  .sign-box { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .sign-line { border-top: 1px dashed #64748b; padding-top: 4px; text-align: center; font-size: 9.5px; color: #475569; margin-top: 26px; }
+  @media print {
+    body { background: #fff; }
+    .no-print { display: none !important; }
+    .sheet { margin: 0; padding: 0; box-shadow: none; border-radius: 0; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar no-print">
+  <div><b>🖨 Renkli Sınav Kağıdı Önizleme</b> · Yazdır penceresinde <i>"PDF olarak kaydet"</i> ve <i>"Arka plan grafikleri"</i> seçeneğini açık tutunuz.</div>
+  <button onclick="window.print()">🖨 Yazdır / PDF Kaydet</button>
+</div>
+<div class="sheet">
+  <header class="hdr">
+    <div>
+      <h1>Sayısal Tasarım · Breadboard Uygulama Sınavı Kağıdı</h1>
+      <div class="sub">Teslim Kodu: <b>${escapeHtml(sub.teslimId || '—')}</b> · Teslim Tarihi: <b>${dateStr}</b></div>
+    </div>
+    <div class="hdr-r">
+      <div class="grp-pill">GRUP ${escapeHtml(sub.grup || 'A')}</div>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="mcell"><span>Öğrenci Adı Soyadı</span><b>${escapeHtml(sub.adSoyad || '—')}</b></div>
+    <div class="mcell"><span>Öğrenci Numarası</span><b>${escapeHtml(sub.ogrenciNo || '—')}</b></div>
+    <div class="mcell"><span>Kullanılan Süre / Telafi</span><b>${minUsed} (+${sub.telafiSn || 0} sn / +${sub.ekSureDk || 0} dk)</b></div>
+    <div class="mcell"><span>Odak Kaybı / Teslim</span><b style="color:${sub.odakKaybi > 0 ? '#b91c1c' : '#15803d'}">${sub.odakKaybi || 0} kez · ${sub.sureDolduMu ? 'Süre Doldu' : 'Normal'}</b></div>
+  </div>
+
+  <div class="score-strip">
+    <div class="scard"><small>Soru 1 Puanı</small><strong>${sub.s1Puan} / 50</strong></div>
+    <div class="scard"><small>Soru 2 Puanı</small><strong>${sub.s2Puan} / 50</strong></div>
+    <div class="scard"><small>Simülatör Toplam</small><strong>${sub.otomatikToplamPuan} / 100</strong></div>
+    <div class="scard hi"><small>Öğretim Elemanı Final</small><strong>${escapeHtml(String(hocaPuani))} / 100</strong></div>
+  </div>
+
+  ${qSections}
+
+  <div class="foot-grid">
+    <div class="box">
+      <div class="clabel">SINAV OLAY GÜNLÜĞÜ (${(sub.olaylar || []).length} KAYIT)</div>
+      <table class="ev-tbl"><thead><tr><th>Saat</th><th>Olay</th><th>Açıklama</th></tr></thead><tbody>${eventsHtml}</tbody></table>
+    </div>
+    <div class="box sign-box">
+      <div>
+        <div class="clabel">ÖĞRETİM ELEMANI DEĞERLENDİRME NOTU</div>
+        <div style="min-height:46px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;font-size:10px">${escapeHtml(hocaNotu || '—')}</div>
+      </div>
+      <div class="sign-line">Öğretim Elemanı Adı Soyadı · İmza · Tarih</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+function openPrintableExamPaper(sub) {
+  if (!sub) return;
+  const html = buildPrintableExamHTML(sub);
+  const w = window.open('', '_blank', 'width=980,height=900');
+  if (!w) {
+    say('Açılır pencere engellendi. Lütfen tarayıcıda bu site için pop-up izni verin.', 'warn');
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
 }
 
 /* ---------- Başlat ---------- */
