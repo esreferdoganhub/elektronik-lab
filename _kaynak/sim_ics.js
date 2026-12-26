@@ -20,9 +20,9 @@ const G={
 function quadGateInner(type,px,pyBot,pyTop){
   const g=G[type];
   let s='';
-  [[0,1,2],[3,4,5],[1,2,0],[4,5,3]].forEach(([ia,ib,iy],idx)=>{
+  [[0,1,2],[3,4,5],[1,2,3],[4,5,6]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
-    const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
+    const xA=px(ia),xB=px(ib),xY=px(iy);
     const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
     if(!top){
       const y0=pyBot-14,gy=pyBot-38;
@@ -41,9 +41,9 @@ function quadGateInner(type,px,pyBot,pyTop){
 /* ---- 74LS02 NOR özel pin sırası (1=1Y,2=1A,3=1B ...) ---- */
 function quadNorInner(px,pyBot,pyTop){
   let s='';
-  [[1,2,0],[4,5,3],[0,1,2],[3,4,5]].forEach(([ia,ib,iy],idx)=>{
+  [[1,2,0],[4,5,3],[2,3,1],[5,6,4]].forEach(([ia,ib,iy],idx)=>{
     const top=idx>=2;
-    const xA=px(top?13-ia:ia),xB=px(top?13-ib:ib),xY=px(top?13-iy:iy);
+    const xA=px(ia),xB=px(ib),xY=px(iy);
     const xL=Math.min(xA,xB),xR=Math.max(xA,xB),gx=(xL+xR)/2;
     if(!top){
       const y0=pyBot-14,gy=pyBot-38;

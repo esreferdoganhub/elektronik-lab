@@ -215,11 +215,19 @@ exam_css = build_sim.css + r"""
   .row2 .side{grid-column:auto;display:flex;flex-direction:column;}
   .row2.wideb{grid-template-columns:156px minmax(0,1fr) 220px;}
   .row2.wideb.pcol{grid-template-columns:156px minmax(0,1fr) 44px;}
+  .row2.wideb .parts{position:static;max-height:610px;}
   .row2.wideb .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start;}
+  .row2.wideb .side #fb{grid-column:1 / -1;order:-2;}
+  .row2.wideb .side #icCard{grid-column:1 / -1;max-width:580px;width:100%;justify-self:center;}
+  .row2.wideb .side #lessonCard{grid-column:1 / -1;}
   @media (max-width:1280px){
     .row2{grid-template-columns:152px minmax(0,1fr) 210px;}
     .row2.pcol{grid-template-columns:152px minmax(0,1fr) 44px;}
+    .row2 .parts{position:static;max-height:610px;}
     .row2 .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;}
+    .row2 .side #fb{grid-column:1 / -1;order:-2;}
+    .row2 .side #icCard{grid-column:1 / -1;max-width:580px;width:100%;justify-self:center;}
+    .row2 .side #lessonCard{grid-column:1 / -1;}
   }
   @media (max-width:960px){
     .ex-qgrid{grid-template-columns:1fr;}
