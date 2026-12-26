@@ -16,6 +16,62 @@
 
 const HOCA_SIFRESI = 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN';
 const SAYFA_ADI = 'Teslimler';
+const AYAR_SAYFA_ADI = 'Ayarlar';
+
+function getOrCreateConfigSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(AYAR_SAYFA_ADI);
+  if (!sh) {
+    sh = ss.insertSheet(AYAR_SAYFA_ADI);
+    sh.appendRow(['Anahtar', 'Deger', 'Guncelleme']);
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#e3f0f9');
+  }
+  return sh;
+}
+
+function readConfig_() {
+  const sh = getOrCreateConfigSheet_();
+  const last = sh.getLastRow();
+  const out = {};
+  if (last >= 2) {
+    const rows = sh.getRange(2, 1, last - 1, 3).getValues();
+    rows.forEach(function (r) { if (r[0]) out[String(r[0])] = String(r[1] || ''); });
+  }
+  return out;
+}
+
+function writeConfig_(pairs) {
+  const sh = getOrCreateConfigSheet_();
+  const now = new Date().toISOString();
+  const last = sh.getLastRow();
+  const existing = {};
+  if (last >= 2) {
+    const rows = sh.getRange(2, 1, last - 1, 1).getValues();
+    rows.forEach(function (r, idx) { if (r[0]) existing[String(r[0])] = idx + 2; });
+  }
+  Object.keys(pairs).forEach(function (k) {
+    if (!pairs[k]) return;
+    if (existing[k]) {
+      sh.getRange(existing[k], 2, 1, 2).setValues([[String(pairs[k]), now]]);
+    } else {
+      sh.appendRow([k, String(pairs[k]), now]);
+    }
+  });
+}
+
+function doGet(e) {
+  const act = (e && e.parameter && e.parameter.action) || '';
+  if (act === 'config') {
+    const cfg = readConfig_();
+    return jsonOut_({
+      ok: true,
+      girisSifreHash: cfg.girisSifreHash || '',
+      gozetmenPinHash: cfg.gozetmenPinHash || '',
+      sebCikisHash: cfg.sebCikisHash || ''
+    });
+  }
+  return jsonOut_({ ok: true, service: 'Sayisal Tasarim Sinav Sunucusu' });
+}
 
 const BASLIKLAR = [
   'TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup',
@@ -97,6 +153,17 @@ function doPost(e) {
       return jsonOut_({ ok: true, teslimId: body.teslimId });
     }
 
+    /* 1b) CANLI ŞİFRE ÖZETLERİNİ OKU (Yalnızca SHA-256 hash döner, düz şifre asla saklanmaz/gönderilmez) */
+    if (action === 'getConfig') {
+      const cfg = readConfig_();
+      return jsonOut_({
+        ok: true,
+        girisSifreHash: cfg.girisSifreHash || '',
+        gozetmenPinHash: cfg.gozetmenPinHash || '',
+        sebCikisHash: cfg.sebCikisHash || ''
+      });
+    }
+
     /* 2) ÖĞRETİM ELEMANI YETKİ KONTROLÜ (Bundan sonraki işlemler sadece hoca şifresiyle çalışır!) */
     if (!body.password || body.password !== HOCA_SIFRESI || HOCA_SIFRESI === 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN') {
       return jsonOut_({
@@ -148,6 +215,16 @@ function doPost(e) {
         }
       }
       return jsonOut_({ ok: false, error: 'Teslim kaydı bulunamadı: ' + targetId });
+    }
+
+    /* 5) CANLI ŞİFRE / AYAR GÜNCELLEMESİ (Yalnızca SHA-256 özetleri kaydedilir) */
+    if (action === 'setConfig') {
+      writeConfig_({
+        girisSifreHash: body.girisSifreHash || '',
+        gozetmenPinHash: body.gozetmenPinHash || '',
+        sebCikisHash: body.sebCikisHash || ''
+      });
+      return jsonOut_({ ok: true, config: readConfig_() });
     }
 
     return jsonOut_({ ok: false, error: 'Bilinmeyen işlem: ' + action });

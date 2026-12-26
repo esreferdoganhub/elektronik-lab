@@ -987,6 +987,24 @@ window.addEventListener('beforeunload', e => {
 });
 
 /* ---------- Başlatma ve Yarım Kalan Sınavı Kurtarma ---------- */
+/* Canlı şifre özetlerini (Google Sheets Ayarlar sekmesi) arka planda senkronize et */
+(async function syncLiveConfig() {
+  const url = (SINAV_AYARLARI.scriptUrl || '').trim();
+  if (!url || url.includes('BURAYA_SCRIPT_ID_YAPISTIRIN')) return;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getConfig' })
+    });
+    const data = await resp.json();
+    if (data && data.ok) {
+      if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
+      if (data.gozetmenPinHash) SINAV_AYARLARI.gozetmenPinHash = data.gozetmenPinHash;
+    }
+  } catch (e) {}
+})();
+
 Y16.show = true;
 Y16.on = true;
 WIDEB = false;

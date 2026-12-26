@@ -170,6 +170,7 @@ function renderReviewTopBar() {
     </div>
     <div class="ex-actions">
       ${REV.scriptUrl && REV.password ? '<button class="b sm" id="btnRefreshList">↻ Listeyi Yenile</button>' : ''}
+      <button class="b sm" id="btnAdminPass" title="Sınav giriş, gözetmen ve SEB şifrelerini yönet">⚙ Şifreler</button>
       <button class="b sm" id="btnExportCsv">⬇ CSV İndir</button>
       <button class="b sm" id="btnLogout">Çıkış</button>
     </div>`;
@@ -189,6 +190,8 @@ function renderReviewTopBar() {
   };
   const btnRef = $('#btnRefreshList');
   if (btnRef) btnRef.onclick = refreshSubmissionsFromServer;
+  const btnPass = $('#btnAdminPass');
+  if (btnPass) btnPass.onclick = showAdminPasswordModal;
   $('#btnExportCsv').onclick = exportCsv;
   $('#btnLogout').onclick = () => {
     sessionStorage.removeItem(TEACHER_SESSION_KEY);
@@ -738,6 +741,78 @@ function openPrintableExamPaper(sub) {
   w.document.open();
   w.document.write(html);
   w.document.close();
+}
+
+/* ---------- Canlı Admin Şifre Yönetimi (Sınav Giriş, Gözetmen PIN, SEB Çıkış) ---------- */
+async function adminSha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function showAdminPasswordModal() {
+  const m = $('#examModal');
+  m.hidden = false;
+  const hasServer = !!(REV.scriptUrl && REV.password);
+  m.innerHTML = `<div class="ex-modal-card" style="max-width:480px;text-align:left">
+    <div class="ex-badge">ADMİN AYARLARI</div>
+    <h2 style="text-align:left">⚙ Sınav Şifrelerini Canlı Değiştir</h2>
+    <p style="font-size:.82rem;color:var(--sub);margin:2px 0 10px">Boş bıraktığınız şifreler değişmez. Şifreler sunucuda yalnızca <b>SHA-256 özet (hash)</b> olarak saklanır.</p>
+    ${hasServer ? '' : '<div class="ex-err" style="margin-bottom:8px">Canlı kaydetmek için Google Apps Script bağlantısı ile giriş yapılmış olmalıdır (veya Mac üzerindeki <b>Sınav Yönetici</b> uygulamasını kullanabilirsiniz).</div>'}
+    <div class="ex-form">
+      <label>Yeni Sınav Giriş Şifresi (öğrencilerin girişte yazdığı, en az 4 karakter)
+        <input id="admGiris" type="password" placeholder="Örn: 2056" autocomplete="off">
+      </label>
+      <label>Yeni Gözetmen Ek Süre PIN'i (en az 6 karakter)
+        <input id="admGozetmen" type="password" placeholder="Örn: 2026707" autocomplete="off">
+      </label>
+      <label>Yeni SEB Çıkış Şifresi
+        <input id="admSeb" type="password" placeholder="Örn: 2026707" autocomplete="off">
+      </label>
+      <div id="admMsg" class="ex-err" hidden></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button type="button" class="b" id="admClose" style="flex:1">Kapat</button>
+        <button type="button" class="ex-btn-pri" id="admSave" style="flex:2" ${hasServer ? '' : 'disabled'}>💾 Canlıda Güncelle</button>
+      </div>
+    </div>
+  </div>`;
+
+  $('#admClose').onclick = () => { m.hidden = true; m.innerHTML = ''; };
+  const btn = $('#admSave');
+  if (btn) {
+    btn.onclick = async () => {
+      const g = ($('#admGiris').value || '').trim();
+      const p = ($('#admGozetmen').value || '').trim();
+      const s = ($('#admSeb').value || '').trim();
+      const msg = $('#admMsg');
+      if (!g && !p && !s) { msg.hidden = false; msg.textContent = 'Değiştirmek istediğiniz en az bir şifreyi yazınız.'; return; }
+      if (g && g.length < 4) { msg.hidden = false; msg.textContent = 'Sınav giriş şifresi en az 4 karakter olmalı.'; return; }
+      if (p && p.length < 6) { msg.hidden = false; msg.textContent = 'Gözetmen PIN en az 6 karakter olmalı.'; return; }
+      btn.disabled = true; btn.textContent = 'Güncelleniyor…';
+      try {
+        const payload = { action: 'setConfig', password: REV.password };
+        if (g) payload.girisSifreHash = await adminSha256((SINAV_AYARLARI.girisSifreTuz || 'sayisal-giris-2026|') + g);
+        if (p) payload.gozetmenPinHash = await adminSha256((SINAV_AYARLARI.gozetmenPinTuz || 'sayisal-sinav-2026|') + p);
+        if (s) payload.sebCikisHash = (await adminSha256(s)).toUpperCase();
+        const resp = await fetch(REV.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        btn.disabled = false; btn.textContent = '💾 Canlıda Güncelle';
+        if (data && data.ok) {
+          msg.hidden = false;
+          msg.style.background = 'var(--okbg)'; msg.style.color = 'var(--ok)';
+          msg.textContent = '✓ Şifreler canlı sunucuda güncellendi! Yeni girişlerde anında geçerlidir.';
+        } else {
+          msg.hidden = false; msg.textContent = (data && data.error) || 'Güncelleme başarısız.';
+        }
+      } catch (e) {
+        btn.disabled = false; btn.textContent = '💾 Canlıda Güncelle';
+        msg.hidden = false; msg.textContent = 'Bağlantı hatası: ' + String(e && e.message || e);
+      }
+    };
+  }
 }
 
 /* ---------- Başlat ---------- */
