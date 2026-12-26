@@ -16,7 +16,7 @@ const SINAV_AYARLARI = {
   girisSifreTuz: 'sayisal-giris-2026|',
   girisSifreHash: '',
   /* Google Apps Script Web App URL'si (sinav/KURULUM_KILAVUZU.md adım 1'de oluşturup buraya yapıştırın) */
-  scriptUrl: 'https://script.google.com/macros/s/BURAYA_SCRIPT_ID_YAPISTIRIN/exec',
+  scriptUrl: 'https://script.google.com/macros/s/AKfycbztOCkfX3VhW1AogKGqZw8WLMbKQt9n-9-ty7aVJ_F9_yq6xWYpjggTfFurwHFCyCGq/exec',
   /* Gruplara göre aktif 2 soru (her biri 50 puan, toplam 100 puan). Aşağıdaki SORU_BANKASI anahtarlarından seçilir. */
   gruplar: {
     A: ['sr_enable', 'sayici_3bit_asenkron'],

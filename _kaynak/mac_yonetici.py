@@ -94,7 +94,7 @@ HTML = r"""<!DOCTYPE html>
       <summary style="font-size:.82rem;font-weight:700;color:var(--sub);cursor:pointer">İsteğe bağlı: Google Apps Script Canlı Senkronizasyon</summary>
       <div class="grid" style="margin-top:8px">
         <label>Google Apps Script URL
-          <input id="scriptUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec">
+          <input id="scriptUrl" type="text" value="https://script.google.com/macros/s/AKfycbztOCkfX3VhW1AogKGqZw8WLMbKQt9n-9-ty7aVJ_F9_yq6xWYpjggTfFurwHFCyCGq/exec" placeholder="https://script.google.com/macros/s/.../exec">
         </label>
         <label>Hoca Şifresi (Apps Script)
           <input id="hocaPass" type="password" placeholder="Apps Script HOCA_SIFRESI">
