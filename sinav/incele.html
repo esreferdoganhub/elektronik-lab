@@ -5692,9 +5692,17 @@ function renderStudentReviewPanels() {
   $('#btnRestoreOrig').onclick = () => loadSelectedQuestionToBoard();
   $('#btnRetestLive').onclick = () => {
     if (!qSpec) return;
+    const prevAuto = sub.otomatikToplamPuan;
     REV.liveReport = SinavGrader.evaluateQuestion(qData.qId, snapState(), qData.tableAnswers);
+    qData.report = REV.liveReport;
+    sub.s1Puan = (sub.questions[0] && sub.questions[0].report) ? sub.questions[0].report.totalPts : 0;
+    sub.s2Puan = (sub.questions[1] && sub.questions[1].report) ? sub.questions[1].report.totalPts : 0;
+    sub.otomatikToplamPuan = Math.round((sub.s1Puan + sub.s2Puan) * 10) / 10;
+    if (sub.hocaPuani === prevAuto || sub.hocaPuani === '' || sub.hocaPuani === null || sub.hocaPuani === undefined) {
+      sub.hocaPuani = sub.otomatikToplamPuan;
+    }
     renderStudentReviewPanels();
-    say(`Yeniden test tamamlandı: ${REV.liveReport.totalPts} / ${REV.liveReport.maxPts} puan.`, 'ok');
+    say(`Yeniden test tamamlandı: ${REV.liveReport.totalPts} / ${REV.liveReport.maxPts} puan (PDF ve toplam güncellendi).`, 'ok');
   };
   $('#btnPrintPaper').onclick = () => openPrintableExamPaper(sub);
 
