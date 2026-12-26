@@ -11,6 +11,7 @@ sys.path.insert(0, sp)
 # sonraki derlemelerde oradan okunur. PIN'in kendisi hiçbir dosyada saklanmaz.
 _ap = argparse.ArgumentParser(description="Sınav sayfalarını derler.")
 _ap.add_argument("--gozetmen-pin", default=None, help="Gözetmen ek süre PIN'i (en az 6 karakter, harf+rakam önerilir)")
+_ap.add_argument("--giris-sifre", default=None, help="Öğrenci sınav giriş şifresi (en az 4 karakter)")
 _args, _ = _ap.parse_known_args()
 PIN_TUZ = "sayisal-sinav-2026|"
 PIN_FILE = os.path.join(sp, ".gozetmen_pin_hash")
@@ -20,6 +21,15 @@ if _args.gozetmen_pin:
     with open(PIN_FILE, "w", encoding="utf-8") as f:
         f.write(hashlib.sha256((PIN_TUZ + _args.gozetmen_pin).encode("utf-8")).hexdigest())
 PIN_HASH = open(PIN_FILE, encoding="utf-8").read().strip() if os.path.exists(PIN_FILE) else ""
+
+GIRIS_TUZ = "sayisal-giris-2026|"
+GIRIS_FILE = os.path.join(sp, ".sinav_giris_hash")
+if _args.giris_sifre:
+    if len(_args.giris_sifre) < 4:
+        raise SystemExit("Sınav giriş şifresi en az 4 karakter olmalı.")
+    with open(GIRIS_FILE, "w", encoding="utf-8") as f:
+        f.write(hashlib.sha256((GIRIS_TUZ + _args.giris_sifre).encode("utf-8")).hexdigest())
+GIRIS_HASH = open(GIRIS_FILE, encoding="utf-8").read().strip() if os.path.exists(GIRIS_FILE) else ""
 
 import cihazlar
 import build_sim
@@ -153,7 +163,7 @@ board.addEventListener('pointerdown', e => {
 sorular_js = rd(sp + "/sinav_sorulari.js").replace(
     "if (typeof module !== 'undefined') {\n  module.exports = { SINAV_AYARLARI, TT_OPTS, SORU_BANKASI, SinavGrader };\n}",
     ""
-).replace("gozetmenPinHash: '',", "gozetmenPinHash: '" + PIN_HASH + "',")
+).replace("gozetmenPinHash: '',", "gozetmenPinHash: '" + PIN_HASH + "',").replace("girisSifreHash: '',", "girisSifreHash: '" + GIRIS_HASH + "',")
 sinav_app_js = rd(sp + "/sinav_app.js")
 sinav_incele_js = rd(sp + "/sinav_incele.js")
 

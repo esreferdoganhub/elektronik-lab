@@ -10,9 +10,11 @@ const SINAV_AYARLARI = {
   sureDakika: 40,
   sebKontrol: false, // true yapılırsa normal tarayıcıdan giriş engellenir, yalnızca Safe Exam Browser (SEB) kabul edilir
   otomatikTelafiDk: 10, // elektrik kesintisi, PC kapanması, donma gibi durumlarda en fazla bu kadar süre otomatik geri verilir
-  /* Gözetmen PIN'i burada açık yazılmaz: `python3 _kaynak/build_sinav.py --gozetmen-pin "..."` derleme sırasında özetini gömer */
+  /* Gözetmen PIN'i ve sınav giriş şifresi burada açık yazılmaz: build_sinav.py derleme sırasında SHA-256 özetlerini gömer */
   gozetmenPinTuz: 'sayisal-sinav-2026|',
   gozetmenPinHash: '',
+  girisSifreTuz: 'sayisal-giris-2026|',
+  girisSifreHash: '',
   /* Google Apps Script Web App URL'si (sinav/KURULUM_KILAVUZU.md adım 1'de oluşturup buraya yapıştırın) */
   scriptUrl: 'https://script.google.com/macros/s/BURAYA_SCRIPT_ID_YAPISTIRIN/exec',
   /* Gruplara göre aktif 2 soru (her biri 50 puan, toplam 100 puan). Aşağıdaki SORU_BANKASI anahtarlarından seçilir. */

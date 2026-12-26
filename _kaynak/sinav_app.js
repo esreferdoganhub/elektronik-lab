@@ -726,12 +726,16 @@ function showStartModal() {
           <button type="button" class="grp-btn" data-g="B">B Grubu</button>
         </div>
       </label>
+      ${SINAV_AYARLARI.girisSifreHash ? `<label>Sınav Giriş Şifresi
+        <input id="inPass" type="password" placeholder="Gözetmenin verdiği şifre" autocomplete="off">
+      </label>` : ''}
       <div id="loginErr" class="ex-err" hidden></div>
       <button type="button" class="ex-btn-pri" id="btnStartNow" style="width:100%;margin-top:8px">Sınavı Başlat (${SINAV_AYARLARI.sureDakika} Dakika) ▶</button>
     </div>
   </div>`;
 
   let pickedGroup = 'A';
+  let loginFails = 0, loginLockUntil = 0;
   m.querySelectorAll('[data-g]').forEach(b => {
     b.onclick = () => {
       pickedGroup = b.dataset.g;
@@ -739,7 +743,7 @@ function showStartModal() {
     };
   });
 
-  $('#btnStartNow').onclick = () => {
+  const startFn = async () => {
     const name = ($('#inName').value || '').trim();
     const no = ($('#inNo').value || '').trim();
     const err = $('#loginErr');
@@ -747,6 +751,29 @@ function showStartModal() {
       err.hidden = false;
       err.textContent = 'Lütfen Ad Soyad ve Öğrenci Numarası alanlarını eksiksiz doldurunuz.';
       return;
+    }
+    if (SINAV_AYARLARI.girisSifreHash) {
+      if (Date.now() < loginLockUntil) {
+        err.hidden = false;
+        err.textContent = `Çok fazla hatalı şifre denemesi. ${Math.ceil((loginLockUntil - Date.now()) / 1000)} sn bekleyiniz.`;
+        return;
+      }
+      const pass = ($('#inPass').value || '').trim();
+      if (!pass) {
+        err.hidden = false;
+        err.textContent = 'Lütfen sınav giriş şifresini giriniz.';
+        return;
+      }
+      let h = '';
+      try { h = await sha256Hex((SINAV_AYARLARI.girisSifreTuz || '') + pass); }
+      catch (e) { err.hidden = false; err.textContent = e.message; return; }
+      if (h !== SINAV_AYARLARI.girisSifreHash) {
+        loginFails++;
+        if (loginFails >= 5) { loginLockUntil = Date.now() + 30000; loginFails = 0; }
+        err.hidden = false;
+        err.textContent = 'Sınav giriş şifresi hatalı.';
+        return;
+      }
     }
     EXAM.student = { name, no, group: pickedGroup };
     EXAM.qIds = (SINAV_AYARLARI.gruplar[pickedGroup] || SINAV_AYARLARI.gruplar.A).slice();
@@ -770,6 +797,8 @@ function showStartModal() {
     loadQuestionToBoard(0);
     startExamTimer();
   };
+  $('#btnStartNow').onclick = startFn;
+  if ($('#inPass')) $('#inPass').addEventListener('keydown', e => { if (e.key === 'Enter') startFn(); });
 }
 
 /* ---------- Sayfa Kilitleri ve Kısayol Engelleri ---------- */

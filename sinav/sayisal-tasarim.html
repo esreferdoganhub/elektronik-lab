@@ -4214,9 +4214,11 @@ const SINAV_AYARLARI = {
   sureDakika: 40,
   sebKontrol: false, // true yapılırsa normal tarayıcıdan giriş engellenir, yalnızca Safe Exam Browser (SEB) kabul edilir
   otomatikTelafiDk: 10, // elektrik kesintisi, PC kapanması, donma gibi durumlarda en fazla bu kadar süre otomatik geri verilir
-  /* Gözetmen PIN'i burada açık yazılmaz: `python3 _kaynak/build_sinav.py --gozetmen-pin "..."` derleme sırasında özetini gömer */
+  /* Gözetmen PIN'i ve sınav giriş şifresi burada açık yazılmaz: build_sinav.py derleme sırasında SHA-256 özetlerini gömer */
   gozetmenPinTuz: 'sayisal-sinav-2026|',
   gozetmenPinHash: '454d964853d4777d5e671490bd519d101f73e05773248643d784e4ec8b819869',
+  girisSifreTuz: 'sayisal-giris-2026|',
+  girisSifreHash: '9e036b0d3e3a66be54fc9d85815d9e0b458bb925ce05ab08e0999b5b35dfdf98',
   /* Google Apps Script Web App URL'si (sinav/KURULUM_KILAVUZU.md adım 1'de oluşturup buraya yapıştırın) */
   scriptUrl: 'https://script.google.com/macros/s/BURAYA_SCRIPT_ID_YAPISTIRIN/exec',
   /* Gruplara göre aktif 2 soru (her biri 50 puan, toplam 100 puan). Aşağıdaki SORU_BANKASI anahtarlarından seçilir. */
@@ -5973,12 +5975,16 @@ function showStartModal() {
           <button type="button" class="grp-btn" data-g="B">B Grubu</button>
         </div>
       </label>
+      ${SINAV_AYARLARI.girisSifreHash ? `<label>Sınav Giriş Şifresi
+        <input id="inPass" type="password" placeholder="Gözetmenin verdiği şifre" autocomplete="off">
+      </label>` : ''}
       <div id="loginErr" class="ex-err" hidden></div>
       <button type="button" class="ex-btn-pri" id="btnStartNow" style="width:100%;margin-top:8px">Sınavı Başlat (${SINAV_AYARLARI.sureDakika} Dakika) ▶</button>
     </div>
   </div>`;
 
   let pickedGroup = 'A';
+  let loginFails = 0, loginLockUntil = 0;
   m.querySelectorAll('[data-g]').forEach(b => {
     b.onclick = () => {
       pickedGroup = b.dataset.g;
@@ -5986,7 +5992,7 @@ function showStartModal() {
     };
   });
 
-  $('#btnStartNow').onclick = () => {
+  const startFn = async () => {
     const name = ($('#inName').value || '').trim();
     const no = ($('#inNo').value || '').trim();
     const err = $('#loginErr');
@@ -5994,6 +6000,29 @@ function showStartModal() {
       err.hidden = false;
       err.textContent = 'Lütfen Ad Soyad ve Öğrenci Numarası alanlarını eksiksiz doldurunuz.';
       return;
+    }
+    if (SINAV_AYARLARI.girisSifreHash) {
+      if (Date.now() < loginLockUntil) {
+        err.hidden = false;
+        err.textContent = `Çok fazla hatalı şifre denemesi. ${Math.ceil((loginLockUntil - Date.now()) / 1000)} sn bekleyiniz.`;
+        return;
+      }
+      const pass = ($('#inPass').value || '').trim();
+      if (!pass) {
+        err.hidden = false;
+        err.textContent = 'Lütfen sınav giriş şifresini giriniz.';
+        return;
+      }
+      let h = '';
+      try { h = await sha256Hex((SINAV_AYARLARI.girisSifreTuz || '') + pass); }
+      catch (e) { err.hidden = false; err.textContent = e.message; return; }
+      if (h !== SINAV_AYARLARI.girisSifreHash) {
+        loginFails++;
+        if (loginFails >= 5) { loginLockUntil = Date.now() + 30000; loginFails = 0; }
+        err.hidden = false;
+        err.textContent = 'Sınav giriş şifresi hatalı.';
+        return;
+      }
     }
     EXAM.student = { name, no, group: pickedGroup };
     EXAM.qIds = (SINAV_AYARLARI.gruplar[pickedGroup] || SINAV_AYARLARI.gruplar.A).slice();
@@ -6017,6 +6046,8 @@ function showStartModal() {
     loadQuestionToBoard(0);
     startExamTimer();
   };
+  $('#btnStartNow').onclick = startFn;
+  if ($('#inPass')) $('#inPass').addEventListener('keydown', e => { if (e.key === 'Enter') startFn(); });
 }
 
 /* ---------- Sayfa Kilitleri ve Kısayol Engelleri ---------- */
