@@ -52,7 +52,7 @@ board.addEventListener('pointerdown',e=>{
     if(ya==='pwr'){Y16.on=!Y16.on;needBuild=true;VER++;SFX.sw(Y16.on);say('Y-0016 Mini güç '+(Y16.on?'açıldı (+5 V).':'kapatıldı.'),'info');return;}
     if(ya.startsWith('sw:')){const k=+ya.slice(3);Y16.sw[k]=Y16.sw[k]?0:1;VER++;SFX.sw(Y16.sw[k]);return;}
     if(ya==='freq'){const FS=[1,10,100,1000];Y16.freq=FS[(FS.indexOf(Y16.freq)+1)%FS.length];needBuild=true;VER++;SFX.click();say('Osilatör frekansı: '+(Y16.freq>=1000?(Y16.freq/1000)+' kHz':Y16.freq+' Hz'),'info');return;}
-    if(ya==='pulse'){Y16.pulse=1;VER++;SFX.press();DRAG={kind:'ypulse'};board.setPointerCapture(e.pointerId);return;}
+    if(ya==='pulse'){if(Y16._ptmr){clearTimeout(Y16._ptmr);Y16._ptmr=null;}Y16.pulse=1;Y16.pulseAt=performance.now();VER++;SFX.press();DRAG={kind:'ypulse'};board.setPointerCapture(e.pointerId);return;}
   }
   const act=t.closest('[data-act]');
   if(act){const [eid,sub]=act.dataset.id.split(':'),el=elById(eid),a=act.dataset.act;
@@ -140,7 +140,7 @@ board.addEventListener('pointermove',e=>{
 let hoverKey=null;
 board.addEventListener('pointerup',e=>{
   const d=DRAG;DRAG=null;if(!d)return;const p=bpt(e);
-  if(d.kind==='ypulse'){Y16.pulse=0;VER++;SFX.rel();return;}
+  if(d.kind==='ypulse'){const rem=Math.max(0,80-(performance.now()-(Y16.pulseAt||0)));const end=()=>{Y16._ptmr=null;Y16.pulse=0;VER++;SFX.rel();};if(rem>0)Y16._ptmr=setTimeout(end,rem);else end();return;}
   if(d.kind==='btn'){if(!d.el.props.latch){d.el.pressed=false;needBuild=true;VER++;SFX.rel();}return;}
   if(d.kind==='clip'){const h=holeAt(p.x,p.y,12);if(h)CLIPS[d.k].h=h;else parkClip(d.k);VER++;needBuild=true;SFX.snap();if(h){say(`${CLIPINFO[d.k][0]} → ${holeName(h)}`,'ok');probeHint(d.k);}hlNet(null);return;}
   if(d.kind==='pin'){const h=holeAt(p.x,p.y,12);const pp=d.el.pins[d.i];if(h){pp.h=h;SFX.snap();}VER++;needBuild=true;hlNet(null);return;}
@@ -1348,8 +1348,8 @@ const EXPS=[
    {t:'ASENKRON PRESET: C (~PRE)=0 yap. PULSE\'a basmadan anında Q=1 olur (L0 yanar, L1 söner).',act(){Y16.sw[2]=0;VER++;},check:()=>Y16.sw[2]===0&&Y16.sw[3]===1&&yLedOn(0)&&!yLedOn(1)},
    {t:'C (~PRE)=1 yap (pasif): Q=1 korunur.',act(){Y16.sw[2]=1;VER++;},check:()=>Y16.sw[2]===1&&Y16.sw[3]===1&&yLedOn(0)},
    {t:'ASENKRON CLEAR: D (~CLR)=0 yap. Saat beklemeden anında Q=0 olur (L0 söner, L1 yanar).',act(){Y16.sw[3]=0;VER++;},check:()=>Y16.sw[2]===1&&Y16.sw[3]===0&&!yLedOn(0)&&yLedOn(1)},
-   {t:'SENKRON TOGGLE: D (~CLR)=1 yapıp A (J)=1, B (K)=1 yap ve PULSE\'a basıp bırak. Düşen kenarda Q terslenir (0→1).',act(){Y16.sw[3]=1;Y16.sw[0]=1;Y16.sw[1]=1;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[2]===1&&Y16.sw[3]===1&&Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)},
-   {t:'ÖNCELİK TESTİ: J=1, K=1 iken D (~CLR)=0 yap ve PULSE\'a bas. Saat palsi gelse de ~CLR=0 baskındır ve Q=0\'da kilitli kalır.',act(){Y16.sw[3]=0;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[3]===0&&!yLedOn(0)&&yLedOn(1)}
+   {t:'SENKRON TOGGLE: C (~PRE)=1, D (~CLR)=1 yapıp A (J)=1, B (K)=1 yap ve PULSE\'a basıp bırak. Düşen kenarda Q terslenir (0→1).',act(){Y16.sw[2]=1;Y16.sw[3]=1;Y16.sw[0]=1;Y16.sw[1]=1;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[2]===1&&Y16.sw[3]===1&&Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)},
+   {t:'ÖNCELİK TESTİ: C (~PRE)=1, J=1, K=1 iken D (~CLR)=0 yap ve PULSE\'a bas. Saat palsi gelse de ~CLR=0 baskındır ve Q=0\'da kilitli kalır.',act(){Y16.sw[2]=1;Y16.sw[3]=0;Y16.sw[0]=1;Y16.sw[1]=1;Y16.pulse=1;VER++;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[2]===1&&Y16.sw[3]===0&&!yLedOn(0)&&yLedOn(1)}
   ]}
 ];
 function build555Circuit(powered){
