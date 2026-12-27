@@ -2694,7 +2694,25 @@ function parkClip(k){const [px,py]=clipParkPos(k);CLIPS[k].h=null;CLIPS[k].px=px
 function clearBoard(){ELS=[];SEL=null;CLIP_ORDER.forEach(parkClip);VER++;renderProps();}
 function wire(a,b,color){return addEl('wire',{pins:[H(a),H(b)],props:{color:color||'#e63946'}});}
 function part(type,at,o={}){return addEl(type,Object.assign({at:H(at)},o));}
-function clip(k,h){if(h)CLIPS[k].h=H(h);else parkClip(k);VER++;}
+function clip(k,h){
+  if(!h){parkClip(k);VER++;return;}
+  let target=H(h);
+  if(target&&target[0]!=='Y'){
+    const col=target[0],row=target[1];
+    const order=(row>=3&&row<=7)?[3,4,5,6,7]:(row>=10&&row<=14)?[14,13,12,11,10]:null;
+    if(order){
+      const used=new Set();
+      ELS.forEach(el=>{
+        const hs=TYPES[el.type]&&TYPES[el.type].rigid?pinHoles(el):(el.pins||[]).map(p=>p.h);
+        (hs||[]).forEach(ph=>{if(ph&&ph[0]===col)used.add(ph[1]);});
+      });
+      CLIP_ORDER.forEach(ck=>{if(ck!==k&&CLIPS[ck]&&CLIPS[ck].h&&CLIPS[ck].h[0]===col)used.add(CLIPS[ck].h[1]);});
+      const best=order.find(r=>!used.has(r));
+      if(best!==undefined)target=[col,best];
+    }
+  }
+  CLIPS[k].h=target;VER++;
+}
 
 /* ---------- Çizim ---------- */
 let BOARD_STATIC='';
@@ -2877,11 +2895,13 @@ function capCode(C){const pf=C*1e12;const e=Math.floor(Math.log10(pf))-1;return 
 function clipSvg(k){
   const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py];
   const col={mmR:'#d62828',mmB:'#222',g1R:'#d62828',g1B:'#222',g2R:'#d62828',g2B:'#222',s1T:'#e0b400',s2T:'#1fa6cf',s1G:'#222',s2G:'#222'}[k];
+  const flip=!!(c.h&&c.h[0]!=='Y'&&c.h[1]>=10);
   let g='';
   if(k.startsWith('mm')) g=`<path d="M0 0 L-3 -12 L-6 -40 L6 -40 L3 -12 Z" fill="${col}" stroke="#000" stroke-width=".8"/><line x1="0" y1="0" x2="0" y2="-12" stroke="#ccc" stroke-width="2"/>`;
-  else if(k[0]==='g'||k[2]==='G') g=`<path d="M0 0 l-8 -10 h4 l2 -18 h4 l2 18 h4 z" fill="${col}" stroke="#000" stroke-width=".7"/><rect x="-4" y="-34" width="8" height="8" rx="2" fill="${col}"/>${k[0]==='g'?`<text y="-37" font-size="8" font-weight="800" text-anchor="middle" fill="#333">${k[1]}</text>`:''}`;
+  else if(k[0]==='g'||k[2]==='G') g=`<path d="M0 0 l-8 -10 h4 l2 -18 h4 l2 18 h4 z" fill="${col}" stroke="#000" stroke-width=".7"/><rect x="-4" y="-34" width="8" height="8" rx="2" fill="${col}"/>`;
   else g=`<path d="M0 0 q-5 -6 0 -10 v-4" fill="none" stroke="#999" stroke-width="2"/><rect x="-5" y="-42" width="10" height="28" rx="4" fill="#3a3a3a"/><rect x="-5" y="-22" width="10" height="5" fill="${col}"/>`;
-  return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${g}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
+  const lbl=k[0]==='g'?`<text y="${flip?44:-37}" font-size="8" font-weight="800" text-anchor="middle" fill="#333">${k[1]}</text>`:'';
+  return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${flip?`<g transform="scale(1 -1)">${g}</g>`:g}${lbl}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
 }
 /* ---------- Düzenli kablo modu: dik açılı, şerit ayırmalı otomatik yönlendirme ----------
    Izgara yarım delik aralığındadır (8 px). Entegre gövdeleri ve dolu delikler engeldir; kablolar
@@ -3270,7 +3290,7 @@ function liveUpdate(){
 const overlay=$('#overlay'),bench=$('#bench');
 function centerOf(el){const r=el.getBoundingClientRect(),b=bench.getBoundingClientRect();return [r.left+r.width/2-b.left,r.top+r.height/2-b.top];}
 function boardPt(x,y){const m=board.getScreenCTM();const pt=board.createSVGPoint();pt.x=x;pt.y=y;const q=pt.matrixTransform(m);const b=bench.getBoundingClientRect();return [q.x-b.left,q.y-b.top];}
-function clipPt(k,dy){const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py];return boardPt(p[0],p[1]+dy);}
+function clipPt(k,dy){const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py],flip=!!(c.h&&c.h[0]!=='Y'&&c.h[1]>=10);return boardPt(p[0],p[1]+(flip?-dy:dy));}
 function cable(a,b,col,w,down){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const s=Math.min(220,60+d*0.25);const c1=[a[0],a[1]+(down?s:-s)],c2=[b[0],b[1]-s*0.8];return `<g opacity=".78"><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="#00000030" stroke-width="${w+2.5}" stroke-linecap="round"/><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/></g>`;}
 let CABLEMODE='normal';try{CABLEMODE=localStorage.getItem('simCableMode')||'normal';}catch(e){}
 function drawOverlay(){
