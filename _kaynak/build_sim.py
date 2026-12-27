@@ -114,6 +114,13 @@ css = r"""
   .card p{margin:6px 0;font-size:.9rem;}
   .card details{font-size:.85rem;margin:4px 0;} .card details summary{cursor:pointer;color:var(--accent);}
   .schbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;} .schem{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;}
+  .schem-bar{margin-top:8px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+  .schem-bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+  .schem-bar-head .stitle{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);}
+  .schem-bar-head .ssub{font-size:.78rem;color:var(--sub);font-weight:600;margin-left:6px;text-transform:none;letter-spacing:0;}
+  .schem-bar-body{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;display:flex;justify-content:center;align-items:center;overflow-x:auto;}
+  .schem-bar-body .schem{max-width:560px;max-height:230px;width:100%;height:auto;}
+  .schem-bar.collapsed .schem-bar-body{display:none;} .schem-bar.collapsed .schem-bar-head{margin-bottom:0;}
   .schem .sw{fill:none;stroke:#1f2933;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;} .schem .sa{stroke-width:1.3;}
   .schem .sf{fill:#1f2933;stroke:#1f2933;stroke-width:1.5;stroke-linejoin:round;} .schem .sc{fill:#fff;stroke:#1f2933;stroke-width:1.8;} .schem .sd{fill:#1f2933;}
   .schem text{font:600 12px "Segoe UI",Arial,sans-serif;fill:#1f2933;} .schem .sv{font-weight:400;fill:#52606d;font-size:11px;} .schem .sp{font-size:13px;font-weight:700;} .schem .ss{font-size:9px;baseline-shift:sub;}
@@ -252,7 +259,7 @@ html = f"""<!DOCTYPE html>
           <defs><linearGradient id="lcdbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeee8"/><stop offset="1" stop-color="#b3e0d9"/></linearGradient></defs>
           <g id="meterG" transform="translate(30 5)"></g>
         </svg></div>
-      <div class="boardWrap"><div id="tools"></div><svg id="board" viewBox="0 0 1230 444" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="boardWrap"><div id="tools"></div><svg id="board" viewBox="0 0 1230 444" xmlns="http://www.w3.org/2000/svg"></svg><div id="schemBar" class="schem-bar" hidden></div></div>
       <aside class="parts" id="parts"></aside>
       <aside class="side">
         <div class="card" id="lessonCard"></div>

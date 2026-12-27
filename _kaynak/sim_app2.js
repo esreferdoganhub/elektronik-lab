@@ -453,6 +453,7 @@ function dsPinHoverText(sp,pinNo,icEntry,holes){
   return info;
 }
 function renderICCard(){
+  if(typeof G2!=='undefined'&&G2.mode==='free'&&typeof renderSchemBar==='function')renderSchemBar();
   const c=$('#icCard');if(!c)return;
   const det=c.querySelector('details');const wasOpen=det?det.open:false;
   const dips=ELS.filter(e=>TYPES[e.type].dip);
@@ -916,8 +917,139 @@ function schemSync(n){
   return SCH.svg(W+40,202,s);
 }
 const SCHEM_A3=schemAsync(3,false),SCHEM_A4=schemAsync(4,false),SCHEM_S3=schemSync(3),SCHEM_S4=schemSync(4);
+/* ---- Eksik 12 deneyin devre şemaları (Deney 1-4, 6-8, 15-19) ---- */
+const SCHEM_BTN_LED=SCH.svg(420,165,
+  SCH.src(54,84)+SCH.w(54,64,54,28,118,28)+
+  '<circle cx="118" cy="28" r="2.6" class="sd"/><circle cx="152" cy="28" r="2.6" class="sc"/><path d="M118 28L150 15" class="sw"/>'+
+  SCH.w(152,28,196,28)+SCH.rH(216,28)+SCH.w(236,28,318,28,318,64)+
+  SCH.ledV(318,84)+SCH.w(318,104,318,140,54,140,54,104)+
+  SCH.t(34,80,'9 V','end')+SCH.t(34,96,'Pil','end','sv')+
+  SCH.t(135,12,'Buton','middle')+SCH.t(216,14,'R 680 Ω','middle')+
+  SCH.t(346,80,'LED')+SCH.t(346,96,'≈ 1.95 V','start','sv')+
+  SCH.t(210,158,'I = (9 − V_LED) / 680 Ω ≈ 10 mA','middle','sv'));
+const SCHEM_POT_LED=SCH.svg(430,170,
+  SCH.src(54,86)+SCH.w(54,66,54,30,104,30)+SCH.rH(124,30)+
+  '<path d="M124 12V22M120 18L124 23L128 18" class="sw sa"/><path d="M124 12H154V30" class="sw"/>'+SCH.dot(154,30)+
+  SCH.w(144,30,196,30)+SCH.rH(216,30)+SCH.w(236,30,322,30,322,66)+
+  SCH.ledV(322,86)+SCH.w(322,106,322,142,54,142,54,106)+
+  SCH.t(34,82,'9 V','end')+SCH.t(124,52,'Pot 10 kΩ','middle')+SCH.t(124,66,'(reosta)','middle','sv')+
+  SCH.t(216,15,'330 Ω','middle')+SCH.t(350,82,'LED')+SCH.t(350,98,'0.7–21 mA','start','sv')+
+  SCH.t(215,162,'330 Ω koruma direnci pot=0 iken LED\'i korur','middle','sv'));
+const SCHEM_HALF=SCH.svg(440,180,
+  SCH.tr(42,42,132)+SCH.w(42,42,42,32,24,32)+SCH.w(42,132,42,142,24,142)+SCH.dot(24,32)+SCH.dot(24,142)+
+  SCH.w(76,42,138,42)+SCH.dA(138,42,194,42)+SCH.w(194,42,340,42)+
+  SCH.w(76,132,340,132)+SCH.gnd(130,132)+
+  SCH.w(248,42,248,74)+'<path d="M236 74H260M236 82H260" class="sw"/>'+SCH.w(248,82,248,132)+
+  SCH.w(340,42,340,68)+SCH.rV(340,88)+SCH.w(340,108,340,132)+
+  SCH.dot(248,42)+SCH.dot(248,132)+
+  SCH.t(24,22,'230 V~','middle','sv')+SCH.t(86,86,'12 V rms')+SCH.t(166,26,'D1 1N4007','middle')+
+  SCH.t(264,74,'C (opsiyonel)')+SCH.t(264,90,'100 µF','start','sv')+SCH.t(354,84,'R_L 1 kΩ')+
+  SCH.t(220,170,'Yarım dalga (50 Hz) · V_dc ≈ V_p / π ≈ 5.1 V (filtresiz)','middle','sv'));
+const SCHEM_CT=SCH.svg(440,205,
+  SCH.tr(42,42,158)+SCH.w(42,42,42,32,24,32)+SCH.w(42,158,42,168,24,168)+SCH.dot(24,32)+SCH.dot(24,168)+
+  SCH.w(76,42,146,42)+SCH.dA(146,42,202,42)+SCH.w(202,42,246,42,246,100)+
+  SCH.w(76,158,146,158)+SCH.dA(146,158,202,158)+SCH.w(202,158,246,158,246,100)+
+  SCH.w(76,100,210,100)+SCH.w(210,100,210,180,360,180)+SCH.gnd(210,180)+
+  SCH.w(246,100,360,100,360,120)+SCH.rV(360,140)+SCH.w(360,160,360,180)+
+  SCH.dot(76,100)+SCH.dot(246,100)+
+  SCH.t(86,36,'A')+SCH.t(86,94,'CT (0 V)')+SCH.t(86,152,'B')+
+  SCH.t(174,26,'D1','middle')+SCH.t(174,144,'D2','middle')+SCH.t(374,138,'R_L 1 kΩ')+
+  SCH.t(220,198,'Orta uçlu tam dalga (100 Hz) · V_dc ≈ 2·V_p / π ≈ 10.3 V','middle','sv'));
+const SCHEM_CLIP=SCH.svg(430,176,
+  '<circle cx="52" cy="88" r="14" class="sc"/><path d="M44 88q4-7 8 0t8 0" class="sw"/>'+
+  SCH.w(52,74,52,32,118,32)+SCH.rH(138,32)+SCH.w(158,32,330,32)+
+  SCH.w(52,102,52,142,330,142)+SCH.gnd(138,142)+
+  SCH.w(232,32,232,58)+SCH.dA(232,58,232,112)+SCH.w(232,112,232,142)+
+  SCH.w(330,32,330,68)+SCH.vm(330,88)+SCH.w(330,108,330,142)+
+  SCH.dot(232,32)+SCH.dot(232,142)+
+  SCH.t(52,120,'1 kHz ~','middle','sv')+SCH.t(138,17,'R 1 kΩ','middle')+
+  SCH.t(248,80,'D / Zener')+SCH.t(248,96,'(+3 V pol.)','start','sv')+SCH.t(346,88,'V_çıkış')+
+  SCH.t(215,168,'Paralel / Polarmalı / Çift Zenerli / Seri kırpıcı varyantları','middle','sv'));
+const SCHEM_CHOP=SCH.svg(430,210,
+  SCH.src(48,104)+SCH.w(48,84,48,26,280,26)+SCH.w(48,124,48,184,280,184)+SCH.gnd(140,184)+
+  SCH.w(236,26,236,42)+SCH.rV(236,62)+SCH.ledV(236,96)+SCH.w(236,116,280,116)+
+  SCH.w(280,26,280,48)+SCH.rV(280,68)+SCH.w(280,88,280,126)+SCH.w(280,170,280,184)+
+  '<path d="M254 134V162M254 148H210M262 134V142M262 144V152M262 154V162M262 138H280V126M262 158H280V170M270 148H280V158" class="sw"/><path d="M263 148L271 144V152Z" class="sf"/>'+
+  SCH.w(176,148,210,148)+SCH.w(196,148,196,154)+SCH.rV(196,168)+SCH.dot(236,26)+SCH.dot(280,26)+SCH.dot(280,116)+SCH.dot(196,148)+SCH.dot(196,184)+
+  SCH.t(30,100,'12 V','end')+SCH.t(224,62,'1 kΩ','end')+SCH.t(294,68,'1 kΩ')+
+  SCH.t(170,152,'PWM (0–10 V)','end','sp')+SCH.t(292,150,'MOSFET')+
+  SCH.t(215,204,'V_ort = D · V_s (Görev oranı D = t_on / T)','middle','sv'));
+const SCHEM_BUCK=SCH.svg(450,205,
+  SCH.src(48,104)+SCH.w(48,84,48,28,360,28)+SCH.w(48,124,48,176,360,176)+SCH.gnd(110,176)+
+  SCH.w(150,28,150,52)+SCH.rV(150,72)+SCH.w(150,92,150,114)+
+  SCH.w(208,28,208,68)+'<path d="M196 68H220M196 76H220" class="sw"/>'+SCH.w(208,76,208,114)+
+  SCH.w(150,114,234,114)+
+  '<path d="M234 114q6-12 12 0t12 0t12 0t12 0" class="sw"/>'+SCH.w(282,114,324,114)+
+  SCH.dA(324,114,324,28)+
+  '<path d="M300 134V160M300 147H264M308 134V142M308 144V152M308 154V160M308 138H324V114M308 156H324V176" class="sw"/><path d="M309 147L317 143V151Z" class="sf"/>'+
+  SCH.dot(150,28)+SCH.dot(208,28)+SCH.dot(208,114)+SCH.dot(324,28)+SCH.dot(324,114)+SCH.dot(324,176)+
+  SCH.t(30,100,'12 V','end')+SCH.t(136,72,'R_L 220Ω','end')+SCH.t(224,74,'47 µF')+
+  SCH.t(258,98,'L 10 mH','middle')+SCH.t(338,72,'1N5819')+SCH.t(260,151,'PWM 20 kHz','end','sp')+
+  SCH.t(225,198,'Buck LC filtre: V_çıkış ≈ D · V_giriş (düz DC)','middle','sv'));
+const SCHEM_UNAND=SCH.svg(450,175,
+  SCHX.g(168,48,1)+SCHX.g(168,116,1)+SCHX.g(328,82,1)+
+  SCH.w(56,48,108,48)+SCH.w(108,40,108,56)+SCH.w(108,40,124,40)+SCH.w(108,56,124,56)+SCH.dot(108,48)+
+  SCH.w(56,116,108,116)+SCH.w(108,108,108,124)+SCH.w(108,108,124,108)+SCH.w(108,124,124,124)+SCH.dot(108,116)+
+  SCH.w(168,48,236,48,236,74,284,74)+SCH.w(168,116,236,116,236,90,284,90)+
+  SCH.w(328,82,390,82)+
+  SCH.t(50,52,'A','end','sp')+SCH.t(50,120,'B','end','sp')+
+  SCH.t(202,38,'A′ (L0)','middle','sv')+SCH.t(202,136,'B′ (L1)','middle','sv')+
+  SCH.t(396,86,'L2 = A+B','start','sp')+
+  SCH.t(225,166,'Tek 74LS00 (3× NAND): A + B = (A′ · B′)′ (De Morgan)','middle','sv'));
+const SCHEM_HADD=SCH.svg(440,164,
+  '<path d="M196 38H208M196 54H208M236 46H244" class="sw"/><path d="M204 33Q212 46 204 59" class="sw"/><path d="M209 33Q223 33 236 46Q223 59 209 59Q217 46 209 33Z" class="sc"/>'+
+  SCHX.g(244,108,0)+
+  SCH.w(66,38,196,38)+SCH.w(66,54,196,54)+
+  SCH.w(116,38,116,100,200,100)+SCH.w(136,54,136,116,200,116)+
+  SCH.dot(116,38)+SCH.dot(136,54)+
+  SCH.w(244,46,336,46)+SCH.w(244,108,336,108)+
+  SCH.t(58,42,'A','end','sp')+SCH.t(58,58,'B','end','sp')+
+  SCH.t(344,50,'SUM = A⊕B (L0)','start','sp')+SCH.t(344,112,'CARRY = A·B (L1)','start','sp')+
+  SCH.t(220,24,'74LS86 (XOR)','middle','sv')+SCH.t(220,86,'74LS08 (AND)','middle','sv')+
+  SCH.t(220,154,'Yarım toplayıcı: 1 + 1 = 10₂ (SUM=0, CARRY=1)','middle','sv'));
+const SCHEM_DFF=SCH.svg(460,185,
+  '<rect x="116" y="44" width="76" height="84" rx="5" class="sc" style="fill:#eef6fc"/>'+
+  SCH.t(122,64,'1D','start','sv')+SCH.t(186,64,'1Q','end','sv')+SCH.t(186,114,'1Q̄','end','sv')+
+  '<path d="M116 80l9 6-9 6" class="sw sa"/>'+SCH.t(154,90,'FF-1','middle','sp')+
+  '<circle cx="154" cy="40.5" r="3.4" class="sc"/><circle cx="154" cy="131.5" r="3.4" class="sc"/>'+
+  SCH.t(154,55,'PRE','middle','sv')+SCH.t(154,122,'CLR','middle','sv')+
+  '<rect x="272" y="44" width="76" height="84" rx="5" class="sc" style="fill:#f5f3ff"/>'+
+  SCH.t(278,64,'2D','start','sv')+SCH.t(342,64,'2Q','end','sv')+SCH.t(342,114,'2Q̄','end','sv')+
+  '<path d="M272 80l9 6-9 6" class="sw sa"/>'+SCH.t(310,90,'FF-2 ÷2','middle','sp')+
+  SCH.w(56,60,116,60)+SCH.w(56,86,116,86)+SCH.w(154,22,154,37)+SCH.w(154,135,154,152)+
+  SCH.w(192,60,236,60,236,86,272,86)+SCH.w(236,60,236,30,390,30)+SCH.dot(236,60)+
+  SCH.w(192,110,224,110)+
+  SCH.w(348,60,396,60)+SCH.w(348,110,368,110,368,146,256,146,256,60,272,60)+
+  SCH.t(50,64,'A (1D)','end','sp')+SCH.t(50,90,'PLS+ ↑','end','sp')+
+  SCH.t(154,16,'B (~PRE)','middle','sv')+SCH.t(154,166,'C (~CLR)','middle','sv')+
+  SCH.t(396,34,'L0 (1Q)','start','sp')+SCH.t(228,114,'L1','start','sv')+SCH.t(400,64,'L2 (2Q)','start','sp')+
+  SCH.t(230,178,'74LS74 yükselen kenar (↑) tetiklemeli · FF-2: 2Q̄ → 2D ile ÷2 böler','middle','sv'));
+const SCHEM_C7493=SCH.svg(450,180,
+  '<rect x="136" y="42" width="168" height="92" rx="6" class="sc" style="fill:#eef6fc"/>'+
+  SCH.t(220,84,'74LS93','middle','sp')+SCH.t(220,102,'÷2 ve ÷8 Sayıcı','middle','sv')+
+  SCH.t(142,64,'CKA (14)','start','sv')+SCH.t(142,96,'CKB (1)','start','sv')+SCH.t(142,124,'R0(1,2)','start','sv')+
+  SCH.t(298,58,'QA (12)','end','sv')+SCH.t(298,80,'QB (9)','end','sv')+SCH.t(298,102,'QC (8)','end','sv')+SCH.t(298,124,'QD (11)','end','sv')+
+  SCH.w(60,60,136,60)+SCH.w(304,54,344,54)+SCH.w(324,54,324,24,104,24,104,92,136,92)+SCH.dot(324,54)+
+  SCH.w(304,76,344,76)+SCH.w(304,98,344,98)+SCH.w(304,120,344,120)+
+  SCH.w(86,120,136,120)+SCH.gnd(86,120)+
+  SCH.t(54,64,'OSC','end','sp')+SCH.t(350,58,'L0 / H1A')+SCH.t(350,80,'L1 / H1B')+SCH.t(350,102,'L2 / H1C')+SCH.t(350,124,'L3 / H1D')+
+  SCH.t(225,172,'Pin 5 = +5 V · Pin 10 = GND · Mod-10 için QB & QD → R0(1), R0(2)','middle','sv'));
+const SCHEM_SEG7=SCH.svg(470,175,
+  '<rect x="34" y="46" width="102" height="82" rx="6" class="sc" style="fill:#eef6fc"/>'+
+  SCH.t(85,82,'74LS93','middle','sp')+SCH.t(85,100,'BCD (0–9)','middle','sv')+
+  '<rect x="184" y="46" width="108" height="82" rx="6" class="sc" style="fill:#f5f3ff"/>'+
+  SCH.t(238,82,'74LS48','middle','sp')+SCH.t(238,100,'BCD → 7-Seg','middle','sv')+
+  '<rect x="344" y="46" width="96" height="82" rx="6" class="sc" style="fill:#fef2f2"/>'+
+  SCH.t(392,82,'5161AS','middle','sp')+SCH.t(392,100,'7-Segment','middle','sv')+
+  SCH.w(8,86,34,86)+SCH.t(6,74,'OSC','start','sv')+
+  SCH.w(136,64,184,64)+SCH.w(136,80,184,80)+SCH.w(136,96,184,96)+SCH.w(136,112,184,112)+
+  SCH.t(160,56,'QA–QD','middle','sv')+
+  SCH.w(292,66,344,66)+SCH.w(292,86,344,86)+SCH.w(292,106,344,106)+
+  SCH.t(318,56,'a–g (7 hat)','middle','sv')+
+  SCH.w(392,128,392,146)+SCH.gnd(392,146)+SCH.t(406,154,'COM','start','sv')+
+  SCH.t(235,170,'74LS93 (Mod-10) → 74LS48 kod çözücü (~LT test) → 5161AS gösterge','middle','sv'));
 const EXPS=[
- {tab:'1 Buton + LED',title:'Butonla LED yakma',intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
+ {tab:'1 Buton + LED',title:'Butonla LED yakma',schem:SCHEM_BTN_LED,intro:'9 V pil, buton, 680 Ω akım sınırlama direnci ve kırmızı LED seri bağlı. Ohm kanunu: I = (9 − V_LED) / R ≈ (9 − 1.95) / 680 ≈ 10 mA.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});wire('TP6','a7');X.btn=part('btn','c7');X.r=part('res','d9',{props:{R:680}});X.led=part('led','b13');X.w=wire('a14','TN14','#111');},
   steps:[
    {t:'Devreyi incele: pil (+) → kırmızı kablo → buton (7–9) → direnç (9–13) → LED (13–14) → siyah kablo → pil (−). Bir deliğin üzerine gelince o deliğe bağlı tüm delikler yeşil yanar.'},
@@ -927,7 +1059,7 @@ const EXPS=[
    {t:'Akım ölçümü (seri): LED katodundaki siyah kabloyu (14 → – rayı) sök. Multimetreyi mA⎓ konumuna al; kırmızı probu 14. sütuna, siyah probu – rayına bağla. Multimetre devreyi tamamlar: ≈ 10 mA.',act(){X.btn.props.latch=true;X.btn.pressed=true;if(X.w){delEl(X.w);X.w=null;}MM.setDial(9);MM.S.jack='vo';clip('mmR','e14');clip('mmB','TN16');needBuild=true;},check:()=>MM.mtype()==='I_MA'&&inR(mval(),0.008,0.0125)},
    {t:'Kendin dene: direnci seçip 330 Ω yap: akım ≈ 21 mA\'e çıkar, LED parlar. Direnci silip LED\'i doğrudan pile bağlarsan LED yanar (gerçekte de!). Yanan elemanı seçip "Yenile" diyebilirsin.'}
   ]},
- {tab:'2 Pot + LED',title:'Potansiyometre ile LED parlaklığı',intro:'10 kΩ potansiyometre ayarlı direnç (reosta) olarak kullanılıyor: uç (7) ile orta uç (8) arası direnç düğmeyle 0–10 kΩ değişir. 330 Ω koruma direnci, pot sıfıra gelince LED\'i korur.',
+ {tab:'2 Pot + LED',title:'Potansiyometre ile LED parlaklığı',schem:SCHEM_POT_LED,intro:'10 kΩ potansiyometre ayarlı direnç (reosta) olarak kullanılıyor: uç (7) ile orta uç (8) arası direnç düğmeyle 0–10 kΩ değişir. 330 Ω koruma direnci, pot sıfıra gelince LED\'i korur.',
   setup(){X.bat=addEl('bat',{body:[20,150],pins:[H('TP3'),H('TN3')]});X.w1=wire('TP6','a7');X.pot=part('pot','c7',{props:{R:10000,pos:0.5}});part('res','e8',{props:{R:330}});X.led=part('led','b12');X.w=wire('a13','TN13','#111');X.mn=1;X.mx=0;},
   steps:[
    {t:'Devre: pil (+) → pot ucu (7) → pot sürgüsü (8) → 330 Ω → LED → pil (−). Potun 3. ucu (9) boşta: pot reosta olarak çalışıyor.'},
@@ -936,7 +1068,7 @@ const EXPS=[
    {t:'Potu sıfır konumuna getir: I ≈ (9 − 1.95) / 330 ≈ 21 mA. Koruma direnci olmasaydı akım sadece LED\'in iç direnciyle sınırlanırdı ve LED yanardı.',act(){X.pot.props.pos=0;needBuild=true;VER++;},check:()=>inR(mval(),0.018,0.024)},
    {t:'Pot direncini ölç: pilin bağlantı kablosunu (+ ray → 7) sök, multimetreyi Ω konumuna al, probları potun 7. ve 8. sütununa değdir. Düğmeyi çevirince değer değişir. Direnç her zaman ENERJİSİZ devrede ölçülür.',act(){if(X.w1){delEl(X.w1);X.w1=null;}MM.setDial(4);MM.S.sel=0;clip('mmR','e7');clip('mmB','d8');X.pot.props.pos=0.5;needBuild=true;VER++;},check:()=>MM.mtype()==='R'&&lastMeter&&lastMeter.num!=='OL'}
   ]},
- {tab:'3 Yarım dalga',title:'Yarım dalga doğrultmaç',intro:'Trafonun 12 V rms çıkışı (tepe ≈ 17 V) bir 1N4007 diyot ve 1 kΩ yükle doğrultuluyor. Diyot sadece pozitif yarım periyotta iletir. Ortalama: V_dc ≈ V_p / π. Filtre kondansatörü dalgalanmayı azaltır: ΔV ≈ I / (f·C).',
+ {tab:'3 Yarım dalga',title:'Yarım dalga doğrultmaç',schem:SCHEM_HALF,intro:'Trafonun 12 V rms çıkışı (tepe ≈ 17 V) bir 1N4007 diyot ve 1 kΩ yükle doğrultuluyor. Diyot sadece pozitif yarım periyotta iletir. Ortalama: V_dc ≈ V_p / π. Filtre kondansatörü dalgalanmayı azaltır: ΔV ≈ I / (f·C).',
   setup(){addEl('trafo',{body:[10,150],pins:[H('a7'),H('BN4'),null]});part('diode','c7');part('res','d11',{props:{R:1000}});wire('e15','BN15','#111');clip('s1T','e7');clip('s1G','BN6');clip('s2T','e11');clip('s2G','BN8');Scope.S.ch[1].on=true;},
   steps:[
    {t:'Trafonun A ucu 7. sütunda, orta ucu (CT) – rayında. Diyot 7→11, yük direnci 11→15. Osiloskop CH1 trafo çıkışını, CH2 yük gerilimini ölçüyor; toprak klipsleri – rayında.'},
@@ -946,7 +1078,7 @@ const EXPS=[
    {t:'Filtre: 100 μF elektrolitik kondansatörü çıkışa bağla (+ ucu 11. sütun, – ucu kabloyla – rayına). Çıkış düzleşir; ortalama ≈ 15 V, dalgalanma ≈ 3 V (osiloskopta gör).',act(){if(!X.cap){X.cap=part('ecap','a11',{props:{C:100e-6,Vmax:25}});X.cw=wire('b12','BN13','#111');}needBuild=true;},check:()=>inR(mval(),12,16.5)},
    {t:'Kondansatörü seçip 1000 μF yap: dalgalanma ≈ 0.3 V\'a düşer. Osiloskopta CH2\'yi AC kuplaja alırsan dalgalanmayı büyütüp görebilirsin.',act(){if(X.cap){X.cap.props.C=1000e-6;needBuild=true;VER++;}},check:()=>X.cap&&X.cap.props.C>=470e-6&&inR(mval(),15,16.8)}
   ]},
- {tab:'4 Orta uçlu tam dalga',title:'Orta uçlu tam dalga doğrultmaç',intro:'Orta uçlu trafonun iki yarısı ters fazlıdır. D1 pozitif, D2 negatif yarım periyotta iletir; yük her iki yarım periyotta da aynı yönde akım alır. Çıkış frekansı 100 Hz, V_dc ≈ 2·V_p/π.',
+ {tab:'4 Orta uçlu tam dalga',title:'Orta uçlu tam dalga doğrultmaç',schem:SCHEM_CT,intro:'Orta uçlu trafonun iki yarısı ters fazlıdır. D1 pozitif, D2 negatif yarım periyotta iletir; yük her iki yarım periyotta da aynı yönde akım alır. Çıkış frekansı 100 Hz, V_dc ≈ 2·V_p/π.',
   setup(){addEl('trafo',{body:[10,150],pins:[H('a7'),H('BN4'),H('f7')]});part('diode','c7');part('diode','h7');wire('e11','f11','#1d4ed8');part('res','b11',{props:{R:1000}});wire('a15','BN15','#111');clip('s1T','e7');clip('s1G','BN6');clip('s2T','d11');clip('s2G','BN9');Scope.S.ch[1].on=true;},
   steps:[
    {t:'A ucu üst yarıda (7), B ucu alt yarıda (7), orta uç – rayında. D1 (üst) ve D2 (alt) katotları 11. sütunda birleşiyor (mavi kablo). Yük 11→15.'},
@@ -964,7 +1096,7 @@ const EXPS=[
    {t:'HATALI ÖLÇÜM DENEMESİ: CH2\'yi açıp ucunu A\'ya (7 üst), toprak klipsini trafonun diğer ucuna (7 alt) takıyoruz. Toprak klipsi – rayıyla aynı şebeke toprağına bağlı olduğu için bu uç toprağa kısa devre olur: D4 kısa devre edilir, her yarım periyotta trafo çok büyük akım verir ve bir diyot yanar!',act(){Scope.S.ch[1].on=true;clip('s2T','d7');clip('s2G','g7');},check:()=>true},
    {t:'Doğrusu: CH2 toprak klipsini çıkar (park yerine geri sürükle) ve yanan diyotu seçip "Yenile" de. Köprüde trafo uçlarını ölçmek için iki kanalla fark ölçümü (CH1 − CH2) ya da yalıtımlı (diferansiyel) prob kullanılır.',act(){clip('s2G',null);clip('s2T',null);Scope.S.ch[1].on=false;ELS.forEach(e=>{if(e.burnt){e.burnt=false;e._f=0;e.st={};}});needBuild=true;VER++;},check:()=>!CLIPS.s2G.h}
   ]},
- {tab:'6 Kırpıcılar',title:'Diyotlu kırpıcı devreler',intro:'Jeneratörden 1 kHz sinüs; 1 kΩ seri direnç ve diyot(lar). Diyot iletime geçtiğinde çıkış o seviyede "kırpılır". Paralel kırpıcıda kırpma seviyesi ≈ 0.7 V (+ polarma), zenerli çift kırpıcıda ±(Vz + 0.7).',
+ {tab:'6 Kırpıcılar',title:'Diyotlu kırpıcı devreler',schem:SCHEM_CLIP,intro:'Jeneratörden 1 kHz sinüs; 1 kΩ seri direnç ve diyot(lar). Diyot iletime geçtiğinde çıkış o seviyede "kırpılır". Paralel kırpıcıda kırpma seviyesi ≈ 0.7 V (+ polarma), zenerli çift kırpıcıda ±(Vz + 0.7).',
   setup(){cfgGen(0,{on:true,wave:'sine',freq:1000,amp:10,off:0});clip('g1R','c5');clip('g1B','BN3');clip('s1T','e5');clip('s1G','BN6');clip('s2T','e9');clip('s2G','BN8');Scope.S.ch[1].on=true;setVariant('A');},
   steps:[
    {t:'Paralel pozitif kırpıcı: 1 kΩ (5→9) ve diyot (anot 9, katot 13 → – rayı). Pozitif yarım periyotta diyot iletir: çıkış +0.7 V\'ta kırpılır. AUTO\'ya bas.',act(){setVariant('A');sAuto();Scope.S.sel=1;Scope.S.meas=['vmax','vmin','vpp'];Scope.S.left=0;Scope.S.menu='meas';},check:()=>inR(sM(1,'vmax'),0.5,0.95)},
@@ -973,7 +1105,7 @@ const EXPS=[
    {t:'Zenerli çift kırpıcı: sırt sırta iki 5.1 V zener. Jeneratör genliği 16 Vpp. Çıkış ±(5.1 + 0.7) ≈ ±5.8 V\'ta iki yönden kırpılır.',act(){setVariant('D');sAuto();Scope.S.sel=1;Scope.S.meas=['vmax','vmin','vpp'];Scope.S.left=0;Scope.S.menu='meas';},check:()=>inR(sM(1,'vmax'),5.3,6.3)&&inR(sM(1,'vmin'),-6.3,-5.3)},
    {t:'Seri kırpıcı: diyot jeneratör ile çıkış arasında seri, 1 kΩ yük – rayına. Sadece pozitif yarım periyotlar geçer (≈ yarım dalga doğrultmaç); tepe ≈ 5 − 0.7 V.',act(){setVariant('E');sAuto();Scope.S.sel=1;Scope.S.meas=['vmax','vmin','vpp'];Scope.S.left=0;Scope.S.menu='meas';},check:()=>inR(sM(1,'vmin'),-0.3,0.1)&&inR(sM(1,'vmax'),3.8,4.8)}
   ]},
- {tab:'7 DC kıyıcı',title:'DC kıyıcı (R yüklü)',intro:'MOSFET bir anahtar gibi açılıp kapanarak 12 V\'u yüke parça parça uygular. Görev oranı D = t_on / T ise yükteki ortalama gerilim V_ort = D · V_s. MOSFET\'in kapısını jeneratör sürer (0–10 V PWM).',
+ {tab:'7 DC kıyıcı',title:'DC kıyıcı (R yüklü)',schem:SCHEM_CHOP,intro:'MOSFET bir anahtar gibi açılıp kapanarak 12 V\'u yüke parça parça uygular. Görev oranı D = t_on / T ise yükteki ortalama gerilim V_ort = D · V_s. MOSFET\'in kapısını jeneratör sürer (0–10 V PWM).',
   setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');wire('TP8','a8');part('res','b8',{props:{R:1000}});X.led=part('led','c12');wire('e13','f16','#1d4ed8');part('res','TP16',{rot:1,props:{R:1000}});wire('e16','h16','#1d4ed8');part('mos','g15');wire('j17','BN17','#111');part('res','j15',{props:{R:10000}});wire('h19','BN19','#111');
     cfgGen(0,{on:true,wave:'square',freq:1000,amp:10,off:5,duty:50});clip('g1R','i15');clip('g1B','BN12');clip('s1T','h15');clip('s1G','BN10');clip('s2T','i16');clip('s2G','BN14');Scope.S.ch[1].on=true;},
   steps:[
@@ -984,7 +1116,7 @@ const EXPS=[
    {t:'Duty %80: V_ort ≈ 9.6 V, LED parlar. Kıyıcı, DC gerilimi kayıpsız denebilecek şekilde ayarlar (direnç ile düşürmekten çok verimli).',act(){cfgGen(0,{duty:80});},check:()=>inR(mval(),9,10.3)},
    {t:'Frekansı 50 Hz\'e indir: LED gözle görülür şekilde titrer. Bu yüzden PWM frekansı yüksek seçilir (LED/motor için genelde kHz mertebesi).',act(){cfgGen(0,{freq:50,duty:50});},check:()=>GEN.CH[0].freq<=100}
   ]},
- {tab:'8 Buck kıyıcı',title:'LC filtreli kıyıcı (buck)',intro:'Kıyıcının çıkışına bobin ve kondansatör eklenince darbeli gerilim düz DC\'ye dönüşür (buck dönüştürücü). Anahtar kapalıyken bobin enerji depolar; açıkken Schottky diyot üzerinden akım devam eder (serbest geçiş). İdeal: V_çıkış = D · V_giriş.',
+ {tab:'8 Buck kıyıcı',title:'LC filtreli kıyıcı (buck)',schem:SCHEM_BUCK,intro:'Kıyıcının çıkışına bobin ve kondansatör eklenince darbeli gerilim düz DC\'ye dönüşür (buck dönüştürücü). Anahtar kapalıyken bobin enerji depolar; açıkken Schottky diyot üzerinden akım devam eder (serbest geçiş). İdeal: V_çıkış = D · V_giriş.',
   setup(){addEl('dcs',{body:[10,140],pins:[H('TP3'),H('TN3')],props:{V:12,I:1}});wire('TN40','BN40','#111');part('res','TP13',{rot:1,props:{R:220}});part('ecap','b14',{rot:2,props:{C:47e-6,Vmax:25}});wire('TP14','a14');part('ind','e13',{props:{L:10e-3}});part('schottky','c17');wire('a21','TP21');part('mos','g16');wire('d17','f17','#1d4ed8');wire('j18','BN18','#111');part('res','j16',{props:{R:10000}});wire('h20','BN20','#111');
     cfgGen(0,{on:true,wave:'square',freq:20000,amp:10,off:5,duty:50});clip('g1R','i16');clip('g1B','BN14');clip('s1T','h16');clip('s1G','BN10');clip('s2T','i17');clip('s2G','BN12');Scope.S.ch[1].on=true;},
   steps:[
@@ -1083,7 +1215,7 @@ const EXPS=[
    {t:'Şimdi B anahtarını da 1 yap (A=1, B=1): tüm girişler 1 olunca AND çıkışı 1 (L0 yanar), NAND çıkışı 0 (L1 söner).',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&yLedOn(0)&&!yLedOn(1)},
    {t:'Sağdaki Datasheet kartında hem 74LS08 hem 74LS00 arasında geçiş yapabilir, bacakların üzerine gelip breadboardda hangi deliğin ne işe yaradığını canlı gerilimle görebilirsin.'}
   ]},
- {tab:'15 Evrensel NAND (7400)',cat:'dig',title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
+ {tab:'15 Evrensel NAND (7400)',cat:'dig',schem:SCHEM_UNAND,title:'Yalnızca 74LS00 (NAND) kullanarak NOT ve OR kapısı kurma',
   intro:'NAND kapısı evrensel kapıdır: bütün temel kapılar yalnızca 74LS00 ile kurulabilir. İki girişi birleştirilen bir NAND kapısı NOT (değil) olur. De Morgan kuralına göre A + B = (A′ · B′)′ olduğundan, üç NAND kapısıyla OR kapısı elde edilir.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -1099,7 +1231,7 @@ const EXPS=[
    {t:'A anahtarını 1 yap (B=0): L0 (A′) söner ve OR çıkışı L2 yanar.',act(){Y16.sw[0]=1;Y16.sw[1]=0;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===0&&!yLedOn(0)&&yLedOn(1)&&yLedOn(2)},
    {t:'A=1, B=1 yap: her iki tersleyici (L0, L1) söner, OR çıkışı L2 yanmaya devam eder.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&!yLedOn(1)&&yLedOn(2)}
   ]},
- {tab:'16 Yarım toplayıcı',cat:'dig',title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
+ {tab:'16 Yarım toplayıcı',cat:'dig',schem:SCHEM_HADD,title:'74LS86 (XOR) ve 74LS08 (AND) ile Yarım Toplayıcı',
   intro:'İki 1-bit sayıyı (A ve B) toplayan yarım toplayıcı iki çıkış üretir: Toplam SUM = A ⊕ B (74LS86 XOR) ve Elde CARRY = A · B (74LS08 AND). Çıkışlar hem L0–L1 LEDlerine hem de Y-0016 Hex göstergesine (0, 1, 2) bağlanmıştır.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=0;
@@ -1117,7 +1249,7 @@ const EXPS=[
    {t:'A=1, B=1 yap (1 + 1 = 10₂ = 2): L0 (SUM) söner, L1 (CARRY) yanar; Hex 2 gösterir.',act(){Y16.sw[0]=1;Y16.sw[1]=1;VER++;},check:()=>Y16.sw[0]===1&&Y16.sw[1]===1&&!yLedOn(0)&&yLedOn(1)},
    {t:'Breadboarddaki iki entegrenin arasına dokunup sağdaki Datasheet kartından iç kapıların ve bacak gerilimlerinin değişimini incele.'}
   ]},
- {tab:'17 D Flip-Flop (7474)',cat:'dig',title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
+ {tab:'17 D Flip-Flop (7474)',cat:'dig',schem:SCHEM_DFF,title:'74LS74 İkili D Flip-Flop · Kenar Tetikleme ve ÷2 Bölme',
   intro:'74LS74 yükselen saat kenarında (↑) D girişini Q çıkışına aktaran iki D Flip-Flop içerir. ~PRE ve ~CLR aktif-düşük (0 iken anında etkili) asenkron uçlardır. Devrede FF-1 Y-0016 PULSE+ düğmesiyle sürülürken, FF-2 (~2Q → 2D) 1Q yükseldikçe terslenerek 2ye bölme yapar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.sw[0]=0;Y16.sw[1]=1;Y16.sw[2]=1;
@@ -1133,7 +1265,7 @@ const EXPS=[
    {t:'Şimdi A (1D)=0 yap ve PULSE düğmesine tekrar bas: L0 sıfırlanır (1Q=0), ancak FF-2 (L2) yalnızca yükselen kenarda değiştiği için önceki değerini saklar.',act(){Y16.sw[0]=0;Y16.pulse=1;setTimeout(()=>{Y16.pulse=0;VER++;},220);},check:()=>Y16.sw[0]===0&&icOut(X.ic,5)===0&&!yLedOn(0)},
    {t:'Asenkron girişler: saat palsi vermeden B (~1PRE) anahtarını 0 yap; 1Q (L0) anında 1 olur. B=1 yapıp C (~1CLR)=0 yaparsan 1Q anında 0lanır.',act(){Y16.sw[1]=0;Y16.sw[2]=1;VER++;},check:()=>Y16.sw[1]===0&&icOut(X.ic,5)===1}
   ]},
- {tab:'18 4-Bit sayıcı (7493)',cat:'dig',title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
+ {tab:'18 4-Bit sayıcı (7493)',cat:'dig',schem:SCHEM_C7493,title:'74LS93 ile 4-Bit İkili (0–15) ve BCD (0–9) Sayıcı',
   intro:'74LS93 ÷2 (CKA→QA) ve ÷8 (CKB→QB,QC,QD) bölümlerinden oluşur. DİKKAT: Besleme uçları köşede değil ortadadır — Pin 5 = VCC (+5V), Pin 10 = GND! Normal sayma için R0(1) ve R0(2) sıfırlanır (GND); R0(1)·R0(2)=1 olduğunda sayıcı anında 0000a döner.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -1152,7 +1284,7 @@ const EXPS=[
    {t:'Mod-10 (BCD) sayıcı yap: 10 = 1010₂ (QD=1 ve QB=1) olunca sıfırlamak için R0(1) ve R0(2) toprak kablolarını sök; QB (Pin 9) → R0(1) ve QD (Pin 11) → R0(2) bağla. Hex 9dan sonra 0a döner!',act(){if(X.wr1)delEl(X.wr1);if(X.wr2)delEl(X.wr2);X.wr1=wire('b27','i23','#f4a300');X.wr2=wire('b25','i24','#8338ec');needBuild=true;VER++;},check:()=>{const qbn=MODEL.node('T26'),qdn=MODEL.node('T24'),r1=MODEL.node('B22'),r2=MODEL.node('B23');return ((qbn===r1&&qdn===r2)||(qbn===r2&&qdn===r1))&&r1!==0&&r2!==0;}},
    {t:'Yorum: Aynı yöntemle Mod-6 (0–5) sayıcı kurmak istesen 6 = 0110₂ için R0(1) ve R0(2) uçlarını hangi iki çıkışa (QC ve QB) bağlardın?'}
   ]},
- {tab:'19 7-Segment sayıcı (93+48)',cat:'dig',title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
+ {tab:'19 7-Segment sayıcı (93+48)',cat:'dig',schem:SCHEM_SEG7,title:'74LS93 + 74LS48 + 5161AS ile Tam 7-Segment Sayıcı',
   intro:'Üç entegrenin bir arada çalıştığı tam breadboard projesi: 74LS93 0–9 arası BCD sayar → 74LS48 kod çözücü BCD sayıyı a–g segment sinyallerine çevirir → ortak katotlu 5161AS 7-segment göstergede rakam yanar.',
   setup(){
     Y16.show=true;Y16.on=true;Y16.freq=2;
@@ -1575,7 +1707,7 @@ function goStep(n){G2.step=n;renderLesson();}
 function renderLesson(){
   const E=EXPS[G2.exp],st=E.steps[G2.step],last=G2.step===E.steps.length-1;
   $('#lessonCard').innerHTML=`<div class="stepno">Deney ${G2.exp+1} · Adım ${G2.step+1}/${E.steps.length}</div><h2>${E.title}</h2>
-   <details${G2.step===0?' open':''}><summary>Teori</summary>${E.schem?`<div class="schbox">${E.schem}</div>`:''}<p class="intro">${E.intro}</p></details>
+   <details${G2.step===0?' open':''}><summary>Teori</summary><p class="intro">${E.intro}</p></details>
    <p>${st.t}</p><div id="chk" class="chk"></div>
    <div class="row"><button class="b" id="pv" ${G2.step===0?'disabled':''}>◀ Önceki</button>${st.act?'<button class="b" id="dm">▶ Göster</button>':''}<button class="b pri" id="nx">${last?(G2.exp<EXPS.length-1?'Sonraki deney ▶':'Serbest kurmaya geç ▶'):'Sonraki ▶'}</button></div>
    <div class="steps">${E.steps.map((s,i)=>`<span class="dot${i===G2.step?' cur':''}${G2.done[i]?' ok':''}" data-s="${i}" title="Adım ${i+1}">${i+1}</span>`).join('')}</div>`;
@@ -1583,7 +1715,56 @@ function renderLesson(){
   if(st.act)$('#dm').onclick=()=>{st.act();needBuild=true;VER++;say('Adım uygulandı. Sonucu cihazlarda gözle.','ok');};
   $('#nx').onclick=()=>{if(!last)goStep(G2.step+1);else openTab(G2.exp<EXPS.length-1?G2.exp+1:TABS.length-1);};
   $('#lessonCard').querySelectorAll('[data-s]').forEach(d=>d.onclick=()=>goStep(+d.dataset.s));
+  renderSchemBar();
   checkStep();
+}
+/* ---------- Breadboard Altı Devre Şeması Kartı (#schemBar) ---------- */
+let SCHEM_COLLAPSED=false;
+function buildFreeSchematicSVG(){
+  const parts=ELS.filter(e=>e.type!=='wire');
+  if(!parts.length)return '';
+  const cols=Math.min(4,Math.max(1,parts.length)),cw=132,ch=68,gap=14,pad=14;
+  const rows=Math.ceil(parts.length/cols),W=pad*2+cols*cw+(cols-1)*gap,H=pad*2+rows*ch+(rows-1)*gap+18;
+  let s='';
+  parts.forEach((e,i)=>{
+    const c=i%cols,r=Math.floor(i/cols),x=pad+c*(cw+gap),y=pad+r*(ch+gap);
+    const tp=TYPES[e.type]||{name:e.type};
+    const lbl=e.type.startsWith('ic')&&IC_LIB.SPECS[e.type]?IC_LIB.SPECS[e.type].code:(tp.name||e.type);
+    let val='';
+    if(e.props){
+      if(e.props.R!==undefined)val=e.props.R>=1e3?(e.props.R/1e3)+' kΩ':e.props.R+' Ω';
+      else if(e.props.C!==undefined)val=e.props.C>=1e-6?Math.round(e.props.C*1e6)+' µF':Math.round(e.props.C*1e9)+' nF';
+      else if(e.props.L!==undefined)val=(e.props.L*1e3)+' mH';
+      else if(e.props.V!==undefined)val=e.props.V+' V';
+      else if(e.props.Vz!==undefined)val='Vz '+e.props.Vz+' V';
+    }
+    const hs=pinHoles(e)||[];
+    const nets=[...new Set(hs.map(h=>{const n=MODEL&&MODEL.node?MODEL.node(h):null;return n===0?'GND':(n!=null?'N'+n:'');}).filter(Boolean))];
+    const netTxt=nets.length?nets.slice(0,4).join(' · ')+(nets.length>4?'…':''):'bağlı değil';
+    s+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="7" class="sc" style="fill:${e.type.startsWith('ic')?'#eef6fc':'#fff'}"/>`;
+    s+=SCH.t(x+cw/2,y+22,lbl,'middle','sp');
+    if(val)s+=SCH.t(x+cw/2,y+39,val,'middle','sv');
+    s+=SCH.t(x+cw/2,y+56,netTxt,'middle','sv');
+  });
+  const wCount=ELS.filter(e=>e.type==='wire').length;
+  s+=SCH.t(W/2,H-6,`Breadboard canlı özet: ${parts.length} eleman · ${wCount} kablo`,'middle','sv');
+  return SCH.svg(W,H,s);
+}
+function renderSchemBar(){
+  const box=$('#schemBar');if(!box)return;
+  let title='',sub='',svg='';
+  if(G2.mode==='exp'){
+    const E=EXPS[G2.exp];if(!E||!E.schem){box.hidden=true;return;}
+    title='📐 Devre Şeması';sub=`Deney ${G2.exp+1} · ${E.title}`;svg=E.schem;
+  }else{
+    title='📐 Canlı Devre Özeti (Serbest Kurma)';sub='Breadboard üzerindeki elemanlar ve elektriksel düğümler';
+    svg=buildFreeSchematicSVG()||'<div style="padding:10px;color:#52606d;font-size:.84rem">Breadboard\'a eleman ve kablo ekledikçe canlı devre şeması burada otomatik oluşur.</div>';
+  }
+  box.hidden=false;
+  box.classList.toggle('collapsed',SCHEM_COLLAPSED);
+  box.innerHTML=`<div class="schem-bar-head"><div><span class="stitle">${title}</span><span class="ssub">${sub}</span></div><button class="b sm" id="btnToggleSchem">${SCHEM_COLLAPSED?'Şemayı Göster':'Gizle'}</button></div><div class="schem-bar-body">${svg}</div>`;
+  const bt=$('#btnToggleSchem');
+  if(bt)bt.onclick=()=>{SCHEM_COLLAPSED=!SCHEM_COLLAPSED;renderSchemBar();};
 }
 function checkStep(){
   if(G2.mode!=='exp')return;const st=EXPS[G2.exp].steps[G2.step],c=$('#chk');if(!c)return;
@@ -1642,6 +1823,7 @@ function renderFree(){
    <p>1) Sağdaki <b>Bileşenler</b> panelinden direnç/LED/MOSFET ya da <b>74LSxx / NE555 / 7-Segment</b> entegresini 63 sütunluk geniş breadboard'a sürükle (entegreler orta kanala oturur; R ile 180° çevir, Del ile sil).</p>
    <p>2) Üst araç çubuğundan <b>Y-0016 Mini</b>'yi açarak +5 V, GND, A–H ikili anahtarlar, OSC saat / PULSE düğmesi, L0–L7 LED ve Hex göstergeleri "Kablo" ile devreye bağla. Sağdaki <b>Datasheet</b> kartından entegre bacak şemasını ve canlı gerilimleri izle.</p>
    <p style="font-size:.88rem;color:var(--sub)">İpucu: Bir deliğin ya da datasheet bacağının üzerine gelince bağlı delikler yeşil yanar. TTL entegrelerde (özellikle 74LS93 Pin 5/10 ve 74LS76 Pin 5/13) VCC/GND bağlantısını unutma.</p>`;
+  renderSchemBar();
 }
 
 /* ---------- Başlat ---------- */
