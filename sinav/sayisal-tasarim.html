@@ -3026,16 +3026,36 @@ function drawEl(el){
   return s;
 }
 function capCode(C){const pf=C*1e12;const e=Math.floor(Math.log10(pf))-1;return e>=0?String(Math.round(pf/Math.pow(10,e))).slice(0,2)+e:String(Math.round(pf));}
+function clipAngle(k){
+  const c=CLIPS[k];
+  if(!c||!c.h||c.h[0]==='Y')return 0;
+  const col=c.h[0],row=c.h[1],bot=row>=10;
+  const base=bot?180:0;
+  /* Aynı yarıda ve |Δsütun| ≤ 1 olan çakışan probları belirle */
+  const peers=CLIP_ORDER.filter(ck=>{
+    const o=CLIPS[ck];
+    return o&&o.h&&o.h[0]!=='Y'&&((o.h[1]>=10)===bot)&&Math.abs(o.h[0]-col)<=1&&Math.abs(o.h[1]-row)<=3;
+  });
+  if(peers.length<=1)return base;
+  const idx=peers.indexOf(k);
+  if(idx===0)return base;
+  /* Çakışan 2. probu daha boş olan yana ±90° yatır */
+  const leftN=peers.filter(ck=>CLIPS[ck].h[0]<col).length;
+  const rightN=peers.filter(ck=>CLIPS[ck].h[0]>col).length;
+  const dir=(idx%2===1)?(leftN<=rightN?-90:90):(leftN<=rightN?90:-90);
+  return dir;
+}
 function clipSvg(k){
   const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py];
   const col={mmR:'#d62828',mmB:'#222',g1R:'#d62828',g1B:'#222',g2R:'#d62828',g2B:'#222',s1T:'#e0b400',s2T:'#1fa6cf',s1G:'#222',s2G:'#222'}[k];
-  const flip=!!(c.h&&c.h[0]!=='Y'&&c.h[1]>=10);
+  const ang=clipAngle(k);
   let g='';
   if(k.startsWith('mm')) g=`<path d="M0 0 L-3 -12 L-6 -40 L6 -40 L3 -12 Z" fill="${col}" stroke="#000" stroke-width=".8"/><line x1="0" y1="0" x2="0" y2="-12" stroke="#ccc" stroke-width="2"/>`;
   else if(k[0]==='g'||k[2]==='G') g=`<path d="M0 0 l-8 -10 h4 l2 -18 h4 l2 18 h4 z" fill="${col}" stroke="#000" stroke-width=".7"/><rect x="-4" y="-34" width="8" height="8" rx="2" fill="${col}"/>`;
   else g=`<path d="M0 0 q-5 -6 0 -10 v-4" fill="none" stroke="#999" stroke-width="2"/><rect x="-5" y="-42" width="10" height="28" rx="4" fill="#3a3a3a"/><rect x="-5" y="-22" width="10" height="5" fill="${col}"/>`;
-  const lbl=k[0]==='g'?`<text y="${flip?44:-37}" font-size="8" font-weight="800" text-anchor="middle" fill="#333">${k[1]}</text>`:'';
-  return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${flip?`<g transform="scale(1 -1)">${g}</g>`:g}${lbl}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
+  const lx=ang===90?40:ang===-90?-40:0,ly=ang===180?44:ang===0?-37:3;
+  const lbl=k[0]==='g'?`<text x="${lx}" y="${ly}" font-size="8" font-weight="800" text-anchor="middle" fill="#333">${k[1]}</text>`:'';
+  return `<g data-clip="${k}" transform="translate(${p[0]} ${p[1]})" style="cursor:grab">${ang?`<g transform="rotate(${ang})">${g}</g>`:g}${lbl}<circle r="3.2" fill="${c.h?'#fff':'none'}" stroke="${c.h?col:'none'}" stroke-width="1.5"/></g>`;
 }
 /* ---------- Düzenli kablo modu: dik açılı, şerit ayırmalı otomatik yönlendirme ----------
    Izgara yarım delik aralığındadır (8 px). Entegre gövdeleri ve dolu delikler engeldir; kablolar
@@ -3052,14 +3072,24 @@ function routeAll(){
   const {nx,ny,gx0,gy0}=RG,N=nx*ny;
   const id=(gx,gy)=>(gx-gx0)*ny+(gy-gy0);
   const inG=(gx,gy)=>gx>=gx0&&gx<=RG.gx1&&gy>=gy0&&gy<=RG.gy1;
-  const block=new Uint8Array(N),useH=new Uint8Array(N),useV=new Uint8Array(N);
+  const block=new Uint8Array(N),compPen=new Uint8Array(N),useH=new Uint8Array(N),useV=new Uint8Array(N);
   const holeNode=h=>h&&h[0]!=='Y'?[2*h[0],2*h[1]]:null;
-  /* engeller: entegre gövdeleri + tüm dolu delikler */
+  /* engeller: entegre gövdeleri + tüm bileşen gövde alanları + dolu delikler */
   const ends=new Map();
   ELS.forEach(e=>{
     const T=TYPES[e.type];
     if(T.dip&&e.at){const K=T.np/2,c0=e.at[0],g0=14,g1=20;for(let gx=2*c0-1;gx<=2*(c0+K-1)+1;gx++)for(let gy=g0;gy<=g1;gy++)if(inG(gx,gy))block[id(gx,gy)]=1;}
-    if(T.rigid&&e.at){pinHoles(e).forEach(h=>{const n=holeNode(h);if(n&&inG(n[0],n[1]))block[id(n[0],n[1])]=2;});}
+    if(T.rigid&&e.at){
+      const ns=pinHoles(e).map(holeNode).filter(Boolean);
+      ns.forEach(n=>{if(inG(n[0],n[1]))block[id(n[0],n[1])]=2;});
+      if(!T.dip&&ns.length>=2){
+        let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        ns.forEach(([nx0,ny0])=>{if(nx0<x0)x0=nx0;if(nx0>x1)x1=nx0;if(ny0<y0)y0=ny0;if(ny0>y1)y1=ny0;});
+        /* Bileşen gövdesi: pinler arası kutuyu yüksek geçiş maliyetli işaretle ki kablolar etrafından dolaşsın */
+        const padX=(x1-x0>0&&y1===y0)?0:1,padY=(y1-y0>0&&x1===x0)?0:1;
+        for(let gx=x0-padX;gx<=x1+padX;gx++)for(let gy=y0-padY;gy<=y1+padY;gy++)if(inG(gx,gy))compPen[id(gx,gy)]=1;
+      }
+    }
     else if(e.pins)e.pins.forEach(p=>{const n=holeNode(p.h);if(n&&inG(n[0],n[1])){const k=id(n[0],n[1]);if(!block[k])block[k]=2;ends.set(k,(ends.get(k)||0)+1);}});
   });
   /* delik merkezleri (kablonun üstünden geçmesi hafif cezalı: boşluklardan gitsin) */
@@ -3096,6 +3126,7 @@ function routeAll(){
         let c=1;
         if(k!==sK&&nd!==d)c+=4;
         if(hz){c+=useH[a]*30+useV[a]*2.5;}else{c+=useV[a]*30+useH[a]*2.5;}
+        if(compPen[a]&&a!==tK)c+=80;
         if(isHole(ax,ay))c+=0.35;
         if(ay>34&&!B.y)c+=0.6;
         if(B.y&&hz&&ay<=34)c+=0.7;/* panele giden kablolar yatay yolu breadboard altındaki kanaldan alsın */
@@ -3424,7 +3455,13 @@ function liveUpdate(){
 const overlay=$('#overlay'),bench=$('#bench');
 function centerOf(el){const r=el.getBoundingClientRect(),b=bench.getBoundingClientRect();return [r.left+r.width/2-b.left,r.top+r.height/2-b.top];}
 function boardPt(x,y){const m=board.getScreenCTM();const pt=board.createSVGPoint();pt.x=x;pt.y=y;const q=pt.matrixTransform(m);const b=bench.getBoundingClientRect();return [q.x-b.left,q.y-b.top];}
-function clipPt(k,dy){const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py],flip=!!(c.h&&c.h[0]!=='Y'&&c.h[1]>=10);return boardPt(p[0],p[1]+(flip?-dy:dy));}
+function clipPt(k,dy){
+  const c=CLIPS[k],p=c.h?holeXY(c.h):[c.px,c.py],ang=clipAngle(k);
+  if(ang===180)return boardPt(p[0],p[1]-dy);
+  if(ang===90)return boardPt(p[0]-dy,p[1]);
+  if(ang===-90)return boardPt(p[0]+dy,p[1]);
+  return boardPt(p[0],p[1]+dy);
+}
 function cable(a,b,col,w,down){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const s=Math.min(220,60+d*0.25);const c1=[a[0],a[1]+(down?s:-s)],c2=[b[0],b[1]-s*0.8];return `<g opacity=".78"><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="#00000030" stroke-width="${w+2.5}" stroke-linecap="round"/><path d="M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/></g>`;}
 let CABLEMODE='normal';try{CABLEMODE=localStorage.getItem('simCableMode')||'normal';}catch(e){}
 function drawOverlay(){
@@ -6246,7 +6283,11 @@ async function submitExamNow(autoTimeUp) {
     if (data && data.ok) {
       EXAM.sentOk = true;
       if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
-      persistDraft();
+      try {
+        localStorage.removeItem(EXAM_STORAGE_KEY);
+        localStorage.removeItem(EXAM_CLOSE_KEY);
+        localStorage.removeItem(EXAM_BEAT_KEY);
+      } catch (e) {}
       showFinishModal('ok', autoTimeUp);
     } else {
       scheduleRetry(autoTimeUp);
@@ -6289,7 +6330,41 @@ function showFinishModal(state, autoTimeUp, errMsg) {
       <p><b>${escapeHtml(p.adSoyad)}</b> (${escapeHtml(p.ogrenciNo)}) · Grup ${p.grup}</p>
       <div class="ex-receipt">Teslim Onay Kodu: <b>${p.teslimId}</b></div>
       <p style="font-size:.86rem;color:var(--sub)">Yanıtlarınız ve kurduğunuz devreler öğretim elemanının sistemine kaydedilmiştir. Gözetmenin talimatıyla Safe Exam Browser'dan çıkış yapabilirsiniz.</p>
+      <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+        <button class="b sm" id="btnProctorReset" style="font-size:.78rem;color:var(--sub)">🛡 Gözetmen: Yeni Oturum Aç</button>
+        <div id="proctorResetBox" hidden style="margin-top:8px;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
+          <input id="prPin" type="password" placeholder="Gözetmen PIN" autocomplete="off" style="padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:.84rem;width:150px">
+          <button class="ex-btn-pri" id="btnPrConfirm" style="padding:6px 12px;font-size:.82rem">Sıfırla ve Başlat</button>
+          <div id="prErr" style="width:100%;font-size:.78rem;color:var(--bad);font-weight:700" hidden></div>
+        </div>
+      </div>
     </div>`;
+    const btnR = $('#btnProctorReset'), boxR = $('#proctorResetBox');
+    if (btnR && boxR) {
+      btnR.onclick = () => { boxR.hidden = !boxR.hidden; if (!boxR.hidden && $('#prPin')) $('#prPin').focus(); };
+      const doReset = async () => {
+        const errEl = $('#prErr');
+        errEl.hidden = true;
+        if (SINAV_AYARLARI.gozetmenPinHash) {
+          const pin = ($('#prPin').value || '').trim();
+          let h = '';
+          try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+          catch (e) { errEl.hidden = false; errEl.textContent = e.message; return; }
+          if (h !== SINAV_AYARLARI.gozetmenPinHash) {
+            errEl.hidden = false; errEl.textContent = 'Gözetmen PIN hatalı!';
+            return;
+          }
+        }
+        try {
+          localStorage.removeItem(EXAM_STORAGE_KEY);
+          localStorage.removeItem(EXAM_CLOSE_KEY);
+          localStorage.removeItem(EXAM_BEAT_KEY);
+        } catch (e) {}
+        location.reload();
+      };
+      if ($('#btnPrConfirm')) $('#btnPrConfirm').onclick = doReset;
+      if ($('#prPin')) $('#prPin').addEventListener('keydown', e => { if (e.key === 'Enter') doReset(); });
+    }
     return;
   }
   /* Ağ hatası veya URL henüz ayarlanmamışsa tekrar deneme + gözetmen kurtarma kutusu (öğrenciye puan göstermez!) */

@@ -843,7 +843,11 @@ async function submitExamNow(autoTimeUp) {
     if (data && data.ok) {
       EXAM.sentOk = true;
       if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
-      persistDraft();
+      try {
+        localStorage.removeItem(EXAM_STORAGE_KEY);
+        localStorage.removeItem(EXAM_CLOSE_KEY);
+        localStorage.removeItem(EXAM_BEAT_KEY);
+      } catch (e) {}
       showFinishModal('ok', autoTimeUp);
     } else {
       scheduleRetry(autoTimeUp);
@@ -886,7 +890,41 @@ function showFinishModal(state, autoTimeUp, errMsg) {
       <p><b>${escapeHtml(p.adSoyad)}</b> (${escapeHtml(p.ogrenciNo)}) · Grup ${p.grup}</p>
       <div class="ex-receipt">Teslim Onay Kodu: <b>${p.teslimId}</b></div>
       <p style="font-size:.86rem;color:var(--sub)">Yanıtlarınız ve kurduğunuz devreler öğretim elemanının sistemine kaydedilmiştir. Gözetmenin talimatıyla Safe Exam Browser'dan çıkış yapabilirsiniz.</p>
+      <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+        <button class="b sm" id="btnProctorReset" style="font-size:.78rem;color:var(--sub)">🛡 Gözetmen: Yeni Oturum Aç</button>
+        <div id="proctorResetBox" hidden style="margin-top:8px;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
+          <input id="prPin" type="password" placeholder="Gözetmen PIN" autocomplete="off" style="padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:.84rem;width:150px">
+          <button class="ex-btn-pri" id="btnPrConfirm" style="padding:6px 12px;font-size:.82rem">Sıfırla ve Başlat</button>
+          <div id="prErr" style="width:100%;font-size:.78rem;color:var(--bad);font-weight:700" hidden></div>
+        </div>
+      </div>
     </div>`;
+    const btnR = $('#btnProctorReset'), boxR = $('#proctorResetBox');
+    if (btnR && boxR) {
+      btnR.onclick = () => { boxR.hidden = !boxR.hidden; if (!boxR.hidden && $('#prPin')) $('#prPin').focus(); };
+      const doReset = async () => {
+        const errEl = $('#prErr');
+        errEl.hidden = true;
+        if (SINAV_AYARLARI.gozetmenPinHash) {
+          const pin = ($('#prPin').value || '').trim();
+          let h = '';
+          try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+          catch (e) { errEl.hidden = false; errEl.textContent = e.message; return; }
+          if (h !== SINAV_AYARLARI.gozetmenPinHash) {
+            errEl.hidden = false; errEl.textContent = 'Gözetmen PIN hatalı!';
+            return;
+          }
+        }
+        try {
+          localStorage.removeItem(EXAM_STORAGE_KEY);
+          localStorage.removeItem(EXAM_CLOSE_KEY);
+          localStorage.removeItem(EXAM_BEAT_KEY);
+        } catch (e) {}
+        location.reload();
+      };
+      if ($('#btnPrConfirm')) $('#btnPrConfirm').onclick = doReset;
+      if ($('#prPin')) $('#prPin').addEventListener('keydown', e => { if (e.key === 'Enter') doReset(); });
+    }
     return;
   }
   /* Ağ hatası veya URL henüz ayarlanmamışsa tekrar deneme + gözetmen kurtarma kutusu (öğrenciye puan göstermez!) */

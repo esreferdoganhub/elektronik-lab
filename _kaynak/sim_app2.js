@@ -965,15 +965,24 @@ const SCHEM_CLIP=SCH.svg(430,176,
   SCH.t(52,120,'1 kHz ~','middle','sv')+SCH.t(138,17,'R 1 kΩ','middle')+
   SCH.t(248,80,'D / Zener')+SCH.t(248,96,'(+3 V pol.)','start','sv')+SCH.t(346,88,'V_çıkış')+
   SCH.t(215,168,'Paralel / Polarmalı / Çift Zenerli / Seri kırpıcı varyantları','middle','sv'));
-const SCHEM_CHOP=SCH.svg(430,210,
-  SCH.src(48,104)+SCH.w(48,84,48,26,280,26)+SCH.w(48,124,48,184,280,184)+SCH.gnd(140,184)+
-  SCH.w(236,26,236,42)+SCH.rV(236,62)+SCH.ledV(236,96)+SCH.w(236,116,280,116)+
-  SCH.w(280,26,280,48)+SCH.rV(280,68)+SCH.w(280,88,280,126)+SCH.w(280,170,280,184)+
-  '<path d="M254 134V162M254 148H210M262 134V142M262 144V152M262 154V162M262 138H280V126M262 158H280V170M270 148H280V158" class="sw"/><path d="M263 148L271 144V152Z" class="sf"/>'+
-  SCH.w(176,148,210,148)+SCH.w(196,148,196,154)+SCH.rV(196,168)+SCH.dot(236,26)+SCH.dot(280,26)+SCH.dot(280,116)+SCH.dot(196,148)+SCH.dot(196,184)+
-  SCH.t(30,100,'12 V','end')+SCH.t(224,62,'1 kΩ','end')+SCH.t(294,68,'1 kΩ')+
-  SCH.t(170,152,'PWM (0–10 V)','end','sp')+SCH.t(292,150,'MOSFET')+
-  SCH.t(215,204,'V_ort = D · V_s (Görev oranı D = t_on / T)','middle','sv'));
+const SCHEM_CHOP=SCH.svg(460,248,
+  SCH.src(56,120)+SCH.w(56,100,56,26,320,26)+SCH.w(56,140,56,216,320,216)+SCH.gnd(130,216)+
+  // Sol yük kolu: 1 kΩ + LED (sıfır çakışma)
+  SCH.w(244,26,244,36)+SCH.rV(244,56)+SCH.w(244,76,244,86)+SCH.ledV(244,106)+SCH.w(244,126,244,136,320,136)+
+  // Sağ paralel 1 kΩ direnç
+  SCH.w(320,26,320,56)+SCH.rV(320,76)+SCH.w(320,96,320,148)+
+  // N-kanal MOSFET (kanal x=300, Drain/Source x=320, Gate y=168)
+  '<path d="M292 152V184M292 168H264M300 152V160M300 164V172M300 176V184M300 156H320V148M300 180H320V216M309 168H320V180" class="sw"/><path d="M301 168L309 164V172Z" class="sf"/>'+
+  // Kapı PWM + 10 kΩ pull-down (y=168..216 arası 48 px, rV 40 px)
+  SCH.w(156,168,264,168)+SCH.w(204,168,204,172)+SCH.rV(204,192)+SCH.w(204,212,204,216)+
+  SCH.dot(244,26)+SCH.dot(320,26)+SCH.dot(320,136)+SCH.dot(204,168)+SCH.dot(204,216)+
+  SCH.t(36,116,'12 V','end')+SCH.t(36,132,'DC','end','sv')+
+  SCH.t(230,58,'1 kΩ','end')+SCH.t(230,110,'LED','end')+
+  SCH.t(334,78,'1 kΩ')+SCH.t(190,196,'10 kΩ','end')+
+  SCH.t(150,172,'PWM (0–10 V)','end','sp')+
+  SCH.t(312,146,'D','end','sv')+SCH.t(286,160,'G','end','sv')+SCH.t(328,204,'S','start','sv')+
+  SCH.t(338,168,'MOSFET')+SCH.t(338,184,'IRFZ44N','start','sv')+
+  SCH.t(230,242,'V_ort = D · V_s (Görev oranı D = t_on / T)','middle','sv'));
 const SCHEM_BUCK=SCH.svg(450,205,
   SCH.src(48,104)+SCH.w(48,84,48,28,360,28)+SCH.w(48,124,48,176,360,176)+SCH.gnd(110,176)+
   SCH.w(150,28,150,52)+SCH.rV(150,72)+SCH.w(150,92,150,114)+
