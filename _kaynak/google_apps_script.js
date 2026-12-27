@@ -17,6 +17,19 @@
 const HOCA_SIFRESI = 'BURAYA_GUCLU_HOCA_SIFRENIZI_YAZIN';
 const SAYFA_ADI = 'Teslimler';
 const AYAR_SAYFA_ADI = 'Ayarlar';
+const OTURUM_SAYFA_ADI = 'Oturumlar';
+
+function getOrCreateSessionSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(OTURUM_SAYFA_ADI);
+  if (!sh) {
+    sh = ss.insertSheet(OTURUM_SAYFA_ADI);
+    sh.appendRow(['Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Tip', 'KapanmaSaati', 'Detay', 'Yedek_JSON']);
+    sh.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#fef3c7');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
 
 function getOrCreateConfigSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -80,7 +93,8 @@ const BASLIKLAR = [
   'Sure_Sn', 'Odak_Kaybi',
   'Soru1_Detay', 'Soru2_Detay',
   'Devre_Paketi_JSON',
-  'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn', 'Olay_Gunlugu'
+  'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn', 'Olay_Gunlugu',
+  'Kapanma_Sayisi', 'Son_Kapanma_Saati'
 ];
 
 function getOrCreateSheet_() {
@@ -148,9 +162,27 @@ function doPost(e) {
         body.telafiSn || 0,
         (body.olaylar || []).map(function (ev) {
           return String(ev.t || '').slice(11, 19) + ' ' + (ev.detay || ev.tip);
-        }).join('\n')
+        }).join('\n'),
+        body.kapanmaSayisi || 0,
+        body.sonKapanmaSaati || ''
       ]);
       return jsonOut_({ ok: true, teslimId: body.teslimId });
+    }
+
+    /* 1a) OTURUM OLAYI: Bilerek kapatma zamanı veya 3 dk otomatik bulut yedeği */
+    if (action === 'sessionEvent') {
+      const osh = getOrCreateSessionSheet_();
+      osh.appendRow([
+        body.tarih || new Date().toISOString(),
+        body.ogrenciNo || '',
+        body.adSoyad || '',
+        body.grup || '',
+        body.tip || 'olay',
+        body.kapanmaSaati || '',
+        body.detay || '',
+        body.yedekJson ? String(body.yedekJson) : ''
+      ]);
+      return jsonOut_({ ok: true });
     }
 
     /* 1b) CANLI ŞİFRE ÖZETLERİNİ OKU (Yalnızca SHA-256 hash döner, düz şifre asla saklanmaz/gönderilmez) */
@@ -194,7 +226,9 @@ function doPost(e) {
           hocaNotu: r[9],
           gecenSureSn: r[10],
           odakKaybi: r[11],
-          payloadJson: r[14]
+          payloadJson: r[14],
+          kapanmaSayisi: r[19] || 0,
+          sonKapanmaSaati: r[20] || ''
         };
       });
       return jsonOut_({ ok: true, submissions: submissions });
@@ -233,8 +267,4 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
-}
-
-function doGet() {
-  return jsonOut_({ ok: true, service: 'Sayısal Tasarım Sınav Sunucusu Çalışıyor' });
 }

@@ -131,7 +131,7 @@ function showTeacherLogin(errMsg = '') {
 }
 
 function normalizeSubmissions(list) {
-  return list.map((item, idx) => {
+  const arr = list.map((item, idx) => {
     let p = item;
     if (typeof item.payloadJson === 'string') {
       try { p = Object.assign({}, JSON.parse(item.payloadJson), item); } catch (e) {}
@@ -139,8 +139,23 @@ function normalizeSubmissions(list) {
     p._rowIndex = item.rowIndex || (idx + 2);
     p.hocaPuani = item.hocaPuani !== undefined && item.hocaPuani !== '' ? item.hocaPuani : p.otomatikToplamPuan;
     p.hocaNotu = item.hocaNotu || '';
+    p.kapanmaSayisi = Number(p.kapanmaSayisi || 0);
+    p.sonKapanmaSaati = p.sonKapanmaSaati || '';
     return p;
-  }).reverse(); // en son teslim en üstte
+  });
+  /* Mükerrer teslim tespiti (aynı öğrenci numarası birden fazla kez teslim ettiyse işaretle) */
+  const noCounts = {};
+  arr.forEach(p => {
+    const k = String(p.ogrenciNo || '').trim().toLowerCase();
+    if (!k) return;
+    noCounts[k] = (noCounts[k] || 0) + 1;
+    p._mukerrerSira = noCounts[k];
+  });
+  arr.forEach(p => {
+    const k = String(p.ogrenciNo || '').trim().toLowerCase();
+    p._mukerrerSayisi = k ? (noCounts[k] || 1) : 1;
+  });
+  return arr.reverse(); // en son teslim en üstte
 }
 
 /* ---------- Üst Arama Çubuğu (Öğrenci Adı / Numarası ile Bulma) ---------- */
@@ -296,6 +311,10 @@ function renderStudentReviewPanels() {
         <h2 style="margin:4px 0 2px">${escapeHtml(sub.adSoyad)} · <span style="color:var(--accent)">${escapeHtml(sub.ogrenciNo)}</span></h2>
         <div style="font-size:.8rem;color:var(--sub)">Teslim: <b>${dateStr}</b> · Süre: <b>${minUsed}</b> · Odak kaybı: <b style="color:${sub.odakKaybi > 0 ? 'var(--bad)' : 'var(--ok)'}">${sub.odakKaybi || 0}</b> · Kod: <code>${escapeHtml(sub.teslimId || '')}</code></div>
         <div style="font-size:.8rem;color:var(--sub);margin-top:2px">Ek süre: <b style="color:${sub.ekSureDk > 0 ? 'var(--warn)' : 'inherit'}">${sub.ekSureDk || 0} dk</b> · Kesinti: <b>${sub.kesintiSn || 0} sn</b> (otomatik telafi ${sub.telafiSn || 0} sn) · ${sub.sureDolduMu ? '<b style="color:var(--bad)">Süre dolunca otomatik teslim</b>' : 'Öğrenci kendisi teslim etti'}</div>
+        ${(sub.kapanmaSayisi > 0 || (sub._mukerrerSayisi || 1) > 1) ? `<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
+          ${sub.kapanmaSayisi > 0 ? `<span style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:2px 8px;border-radius:6px;font-size:.76rem;font-weight:700">⚠ Kapatma/Kesinti: ${sub.kapanmaSayisi} kez${sub.sonKapanmaSaati ? ' (Son kapanış: ' + escapeHtml(sub.sonKapanmaSaati) + ')' : ''}</span>` : ''}
+          ${(sub._mukerrerSayisi || 1) > 1 ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 8px;border-radius:6px;font-size:.76rem;font-weight:700">⚠ Mükerrer Teslim (${sub._mukerrerSira}/${sub._mukerrerSayisi}. giriş)</span>` : ''}
+        </div>` : ''}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${qTabs}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -467,14 +486,15 @@ async function refreshSubmissionsFromServer() {
 
 function exportCsv() {
   if (!REV.submissions.length) { alert('İndirilecek kayıt yok.'); return; }
-  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi', 'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn'];
+  const headers = ['TeslimID', 'Tarih', 'OgrenciNo', 'AdSoyad', 'Grup', 'Soru1_Oto', 'Soru2_Oto', 'Otomatik_Toplam', 'Hoca_Puani', 'Hoca_Notu', 'Sure_Sn', 'Odak_Kaybi', 'Ek_Sure_Dk', 'Kesinti_Sn', 'Telafi_Sn', 'Kapanma_Sayisi', 'Son_Kapanma_Saati', 'Mukerrer'];
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [headers.join(';')];
   REV.submissions.forEach(s => {
     lines.push([
       s.teslimId, s.tarih, s.ogrenciNo, s.adSoyad, s.grup,
       s.s1Puan, s.s2Puan, s.otomatikToplamPuan, s.hocaPuani, s.hocaNotu,
-      s.gecenSureSn, s.odakKaybi, s.ekSureDk || 0, s.kesintiSn || 0, s.telafiSn || 0
+      s.gecenSureSn, s.odakKaybi, s.ekSureDk || 0, s.kesintiSn || 0, s.telafiSn || 0,
+      s.kapanmaSayisi || 0, s.sonKapanmaSaati || '', (s._mukerrerSayisi || 1) > 1 ? `${s._mukerrerSira}/${s._mukerrerSayisi}` : ''
     ].map(esc).join(';'));
   });
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -706,9 +726,9 @@ function buildPrintableExamHTML(sub) {
 
   <div class="meta-grid">
     <div class="mcell"><span>Öğrenci Adı Soyadı</span><b>${escapeHtml(sub.adSoyad || '—')}</b></div>
-    <div class="mcell"><span>Öğrenci Numarası</span><b>${escapeHtml(sub.ogrenciNo || '—')}</b></div>
+    <div class="mcell"><span>Öğrenci Numarası</span><b>${escapeHtml(sub.ogrenciNo || '—')}${(sub._mukerrerSayisi || 1) > 1 ? ` <span style="color:#b45309">(Mükerrer ${sub._mukerrerSira}/${sub._mukerrerSayisi})</span>` : ''}</b></div>
     <div class="mcell"><span>Kullanılan Süre / Telafi</span><b>${minUsed} (+${sub.telafiSn || 0} sn / +${sub.ekSureDk || 0} dk)</b></div>
-    <div class="mcell"><span>Odak Kaybı / Teslim</span><b style="color:${sub.odakKaybi > 0 ? '#b91c1c' : '#15803d'}">${sub.odakKaybi || 0} kez · ${sub.sureDolduMu ? 'Süre Doldu' : 'Normal'}</b></div>
+    <div class="mcell"><span>Odak Kaybı / Kapatma</span><b style="color:${(sub.odakKaybi > 0 || sub.kapanmaSayisi > 0) ? '#b91c1c' : '#15803d'}">${sub.odakKaybi || 0} odak · ${sub.kapanmaSayisi || 0} kapatma${sub.sonKapanmaSaati ? ' (' + escapeHtml(sub.sonKapanmaSaati) + ')' : ''}</b></div>
   </div>
 
   <div class="score-strip">

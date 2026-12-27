@@ -82,7 +82,13 @@ HTML = r"""<!DOCTYPE html>
       <label>SEB Çıkış Şifresi (Online sinav_ayar.seb)
         <input id="seb" type="password" placeholder="Örn: 2026707" autocomplete="off">
       </label>
-      <label>Wi-Fi SSID (TP-Link ağ adı)
+      <label>Wi-Fi Modu (Windows 10/11 başlatıcı)
+        <select id="wifiLock" style="padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;font-size:.9rem;font-family:inherit;background:#fff">
+          <option value="0" __WLOCK_0__>Serbest Wi-Fi (Herhangi bir ağa bağlanabilir)</option>
+          <option value="1" __WLOCK_1__>Sadece Belirli SSID Kilidi</option>
+        </select>
+      </label>
+      <label>Wi-Fi SSID (TP-Link / Okul ağ adı)
         <input id="ssid" type="text" value="__CURRENT_SSID__" autocomplete="off">
       </label>
       <label>TP-Link Wi-Fi Şifresi (WPA2, isteğe bağlı)
@@ -132,6 +138,7 @@ async function applyChanges(){
         giris: $('#giris').value.trim(),
         gozetmen: $('#gozetmen').value.trim(),
         seb: $('#seb').value.trim(),
+        wifiLock: $('#wifiLock').value,
         ssid: $('#ssid').value.trim(),
         wifiPass: $('#wifiPass').value.trim(),
         scriptUrl: $('#scriptUrl').value.trim(),
@@ -170,6 +177,7 @@ def run_cmd(args):
 def read_current_wifi():
     ssid = "elektronik"
     wpass = ""
+    wlock = "0"
     candidates = [
         os.path.join(FLASH_WIN_DIR, "SINAVI_BASLAT.bat"),
         os.path.join(SEB_DIR, "wifi_kilitle.bat"),
@@ -183,13 +191,14 @@ def read_current_wifi():
             mp = re.search(r'set "WIFI_SIFRE=([^"\r\n]*)"', txt)
             if mp:
                 wpass = mp.group(1)
+            ml = re.search(r'set "WIFI_KILIT=([01])"', txt)
+            if ml:
+                wlock = ml.group(1)
             break
-    return ssid, wpass
+    return ssid, wpass, wlock
 
 
-def update_wifi(ssid, wifi_pass=None):
-    if not ssid:
-        return []
+def update_wifi(ssid, wifi_pass=None, wifi_lock=None):
     targets = [
         os.path.join(FLASH_WIN_DIR, "SINAVI_BASLAT.bat"),
         os.path.join(FLASH_WIN_DIR, "WIFI_AC.bat"),
@@ -200,9 +209,12 @@ def update_wifi(ssid, wifi_pass=None):
     for fp in targets:
         if os.path.exists(fp):
             txt = open(fp, encoding="utf-8").read()
-            txt = re.sub(r'set "SINAV_SSID=[^"\r\n]*"', f'set "SINAV_SSID={ssid}"', txt)
+            if ssid:
+                txt = re.sub(r'set "SINAV_SSID=[^"\r\n]*"', f'set "SINAV_SSID={ssid}"', txt)
             if wifi_pass is not None and 'set "WIFI_SIFRE=' in txt:
                 txt = re.sub(r'set "WIFI_SIFRE=[^"\r\n]*"', f'set "WIFI_SIFRE={wifi_pass}"', txt)
+            if wifi_lock in ("0", "1") and 'set "WIFI_KILIT=' in txt:
+                txt = re.sub(r'set "WIFI_KILIT=[01]"', f'set "WIFI_KILIT={wifi_lock}"', txt)
             txt = txt.replace("\r\n", "\n").replace("\n", "\r\n")
             with open(fp, "w", encoding="utf-8", newline="") as f:
                 f.write(txt)
@@ -224,9 +236,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/" or self.path.startswith("/?"):
-            cur_ssid, cur_wpass = read_current_wifi()
+            cur_ssid, cur_wpass, cur_wlock = read_current_wifi()
             esc = lambda s: s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
-            data = HTML.replace("__CURRENT_SSID__", esc(cur_ssid)).replace("__CURRENT_WIFIPASS__", esc(cur_wpass)).encode("utf-8")
+            html = (
+                HTML.replace("__CURRENT_SSID__", esc(cur_ssid))
+                .replace("__CURRENT_WIFIPASS__", esc(cur_wpass))
+                .replace("__WLOCK_0__", "selected" if cur_wlock != "1" else "")
+                .replace("__WLOCK_1__", "selected" if cur_wlock == "1" else "")
+            )
+            data = html.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -257,6 +275,7 @@ class Handler(BaseHTTPRequestHandler):
             giris = body.get("giris", "").strip()
             gozetmen = body.get("gozetmen", "").strip()
             seb = body.get("seb", "").strip()
+            wifi_lock = str(body.get("wifiLock", "0")).strip()
             ssid = body.get("ssid", "").strip()
             wifi_pass = body.get("wifiPass", "").strip()
             script_url = body.get("scriptUrl", "").strip()
@@ -284,11 +303,11 @@ class Handler(BaseHTTPRequestHandler):
                     run_cmd([sys.executable, os.path.join(KAYNAK, "build_seb.py"), "--sifre", seb])
                     logs.append("✓ Online SEB ayarı (sinav/sinav_ayar.seb) güncellendi.")
 
-                # 3) Wi-Fi SSID ve şifre güncelle
-                if ssid:
-                    upd = update_wifi(ssid, wifi_pass)
-                    extra = " (+ otomatik Wi-Fi şifresi)" if wifi_pass else ""
-                    logs.append(f"✓ Wi-Fi betikleri '{ssid}'{extra} olarak güncellendi ({len(upd)} dosya).")
+                # 3) Wi-Fi modu, SSID ve şifre güncelle
+                upd = update_wifi(ssid, wifi_pass, wifi_lock)
+                if upd:
+                    mode_txt = f"Sadece '{ssid}' kilidi" if wifi_lock == "1" else "Serbest Wi-Fi (tüm ağlar açık)"
+                    logs.append(f"✓ Wi-Fi betikleri güncellendi: {mode_txt} ({len(upd)} dosya).")
 
                 # 4) İsteğe bağlı Google Apps Script canlı güncelleme
                 if script_url and hoca_pass and (giris or gozetmen or seb):

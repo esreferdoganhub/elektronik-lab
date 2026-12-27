@@ -8,6 +8,7 @@
 
 const EXAM_STORAGE_KEY = 'sayisalSinavAktif_v1';
 const EXAM_ARCHIVE_KEY = 'sayisalSinavArsiv_v1';
+const EXAM_CLOSE_KEY = 'sayisalSinavKapanma_v1';
 
 /* Sınavda yalnızca sayısal tasarım bileşenleri gösterilir (hazır sayıcı 74LS93 vb. çıkarıldı) */
 const EXAM_PCATS = [
@@ -102,8 +103,75 @@ const EXAM = {
   warned1: false,
   sentOk: false,
   blurAt: 0,
+  kapanmaSayisi: 0,
+  sonKapanmaSaati: '',
+  cloudBackupTimer: null,
+  _lastCloseRecAt: 0,
   colorMap: null    // öğrenciye özel otomatik kablo renk haritası (+5V kırmızı, GND siyah sabit)
 };
+
+/* Sunucuya (Google Sheets Oturumlar sekmesi) kapanma veya 3 dk otomatik bulut yedeği gönder */
+function sendSessionEvent(tip, detay, extra) {
+  const url = (SINAV_AYARLARI.scriptUrl || '').trim();
+  if (!url || url.includes('BURAYA_SCRIPT_ID_YAPISTIRIN') || !EXAM.started) return;
+  const payload = Object.assign({
+    action: 'sessionEvent',
+    tarih: new Date().toISOString(),
+    ogrenciNo: EXAM.student.no,
+    adSoyad: EXAM.student.name,
+    grup: EXAM.student.group,
+    tip,
+    kapanmaSaati: extra && extra.kapanmaSaati ? extra.kapanmaSaati : '',
+    detay: detay || ''
+  }, extra || {});
+  const body = JSON.stringify(payload);
+  try {
+    if (navigator.sendBeacon) {
+      const ok = navigator.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=utf-8' }));
+      if (ok) return;
+    }
+  } catch (e) {}
+  try {
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+
+function recordIntentionalClose(kaynak) {
+  if (!EXAM.started || EXAM.submitted) return;
+  const now = Date.now();
+  if (now - (EXAM._lastCloseRecAt || 0) < 2000) return;
+  EXAM._lastCloseRecAt = now;
+  const saatStr = new Date(now).toLocaleTimeString('tr-TR');
+  saveCurrentQuestionState();
+  EXAM.kapanmaSayisi = (EXAM.kapanmaSayisi || 0) + 1;
+  EXAM.sonKapanmaSaati = saatStr;
+  logEvent('kapatma', `Bilgisayar/pencere kapatıldı (${kaynak}) · Saat: ${saatStr}`);
+  persistDraft();
+  try {
+    localStorage.setItem(EXAM_CLOSE_KEY, JSON.stringify({ ts: now, saat: saatStr, kaynak }));
+  } catch (e) {}
+  sendSessionEvent('bilerek_kapatma', `Bilgisayar/pencere kapatıldı (${kaynak})`, { kapanmaSaati: saatStr });
+}
+
+function startCloudBackup() {
+  if (EXAM.cloudBackupTimer) clearInterval(EXAM.cloudBackupTimer);
+  EXAM.cloudBackupTimer = setInterval(() => {
+    if (!EXAM.started || EXAM.submitted) {
+      clearInterval(EXAM.cloudBackupTimer); EXAM.cloudBackupTimer = null;
+      return;
+    }
+    saveCurrentQuestionState();
+    const backup = {
+      curIdx: EXAM.curIdx,
+      boards: EXAM.boards,
+      tables: EXAM.tables,
+      y16States: EXAM.y16States,
+      kapanmaSayisi: EXAM.kapanmaSayisi || 0,
+      sonKapanmaSaati: EXAM.sonKapanmaSaati || ''
+    };
+    sendSessionEvent('otomatik_yedek', '3 dk otomatik bulut yedeği', { yedekJson: JSON.stringify(backup) });
+  }, 180000);
+}
 
 /* ---------- Öğrenciye Özel Otomatik Kablo Renklendirme (Kopya Önleme) ---------- */
 /* +5 V her zaman kırmızı, GND her zaman siyah; giriş/çıkış rolleri her öğrencide farklı renklenir */
@@ -455,6 +523,8 @@ function persistDraft() {
       warned5: EXAM.warned5,
       warned1: EXAM.warned1,
       sentOk: EXAM.sentOk,
+      kapanmaSayisi: EXAM.kapanmaSayisi || 0,
+      sonKapanmaSaati: EXAM.sonKapanmaSaati || '',
       colorMap: EXAM.colorMap
     }));
   } catch (e) {}
@@ -725,6 +795,8 @@ function buildSubmissionPayload(autoTimeUp) {
     ekSureDk: Math.round(EXAM.extraMs / 60000),
     telafiSn: Math.round(EXAM.compMs / 1000),
     kesintiSn: Math.round((EXAM.compMs + EXAM.lostMs) / 1000),
+    kapanmaSayisi: EXAM.kapanmaSayisi || 0,
+    sonKapanmaSaati: EXAM.sonKapanmaSaati || '',
     olaylar: EXAM.events.slice(),
     userAgent: navigator.userAgent,
     s1Puan: s1,
@@ -828,7 +900,7 @@ function showFinishModal(state, autoTimeUp, errMsg) {
     <div style="display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap">
       <button class="ex-btn-pri" id="btnRetrySend">↻ Tekrar Gönder</button>
       <button class="b" id="btnToggleRescue">Gözetmen Yedek Kodu</button>
-      ${state === 'no_url' ? '<button class="b" id="btnNewTrial">Yeni Deneme Başlat</button>' : ''}
+      ${(state === 'no_url' && !SINAV_AYARLARI.sebKontrol) ? '<button class="b" id="btnNewTrial">Yeni Deneme Başlat</button>' : ''}
     </div>
     <div id="rescueBox" hidden style="text-align:left;margin-top:10px">
       <p style="font-size:.78rem;color:var(--sub);margin:0 0 4px">Gözetmen bu kodu kopyalayıp İnceleme Ekranına yapıştırarak teslimi açabilir:</p>
@@ -948,6 +1020,7 @@ function showStartModal() {
     paused = false;
     loadQuestionToBoard(0);
     startExamTimer();
+    startCloudBackup();
   };
   $('#btnStartNow').onclick = startFn;
   if ($('#inPass')) $('#inPass').addEventListener('keydown', e => { if (e.key === 'Enter') startFn(); });
@@ -978,9 +1051,12 @@ window.addEventListener('focus', () => {
     persistDraft();
   }
 });
+window.addEventListener('pagehide', () => {
+  recordIntentionalClose('pagehide');
+});
 window.addEventListener('beforeunload', e => {
   if (EXAM.started && !EXAM.submitted) {
-    saveCurrentQuestionState();
+    recordIntentionalClose('beforeunload');
     e.preventDefault();
     e.returnValue = '';
   }
@@ -1028,12 +1104,29 @@ renderICCard();
         Object.assign(EXAM, saved);
         EXAM.events = EXAM.events || [];
         const prevBeat = +(localStorage.getItem(EXAM_BEAT_KEY) || 0);
-        logEvent('devam', 'Sayfa yeniden açıldı, oturum kaldığı yerden yüklendi');
+        const closeRaw = localStorage.getItem(EXAM_CLOSE_KEY);
+        const nowStr = new Date().toLocaleTimeString('tr-TR');
+        if (closeRaw) {
+          try {
+            const ci = JSON.parse(closeRaw);
+            logEvent('kapatma_donus', `Kapatma sonrası dönüş · Kapanış: ${ci.saat} → Dönüş: ${nowStr}`);
+          } catch (e) {}
+          try { localStorage.removeItem(EXAM_CLOSE_KEY); } catch (e) {}
+        } else if (prevBeat && Date.now() - prevBeat > 15000) {
+          const prevStr = new Date(prevBeat).toLocaleTimeString('tr-TR');
+          EXAM.kapanmaSayisi = (EXAM.kapanmaSayisi || 0) + 1;
+          EXAM.sonKapanmaSaati = prevStr;
+          logEvent('ani_kesinti', `Ani güç/fiş kesintisi · Son görülme: ${prevStr} → Dönüş: ${nowStr}`);
+          sendSessionEvent('ani_kesinti', `Ani güç/fiş kesintisi (${prevStr} → ${nowStr})`, { kapanmaSaati: prevStr });
+        } else {
+          logEvent('devam', 'Sayfa yeniden açıldı, oturum kaldığı yerden yüklendi');
+        }
         if (prevBeat) handleGap(Date.now() - prevBeat, 'acilis');
         beat();
         $('#examModal').hidden = true;
         loadQuestionToBoard(EXAM.curIdx || 0);
         startExamTimer();
+        startCloudBackup();
         say('Önceki oturumunuz kaldığı yerden yüklendi.', 'info');
         return;
       }

@@ -115,6 +115,10 @@
 	<false/>
 	<key>enableStartMenu</key>
 	<false/>
+	<key>examSessionClearCookiesOnEnd</key>
+	<false/>
+	<key>examSessionClearCookiesOnStart</key>
+	<false/>
 	<key>hashedQuitPassword</key>
 	<string>D3F3CA63DFC4FB5F065A0012A344A34F21FB7698F960DD1EBD6CF1F4394AB129</string>
 	<key>hideBrowserWindowToolbar</key>

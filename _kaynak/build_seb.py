@@ -73,7 +73,9 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
         "showReloadButton": True,      # Ağ takılırsa sayfayı yenileyebilsin (localStorage taslağı korur)
         "showTime": True,
         "showInputLanguage": False,
-        "allowWlan": False,            # SEB içinden Wi-Fi ağı değiştirilemesin!
+        "allowWlan": False,            # SEB içinden Wi-Fi ağı değiştirilemesin (--serbest-wifi ile açılabilir)
+        "examSessionClearCookiesOnStart": False,  # PC kapanıp açıldığında localStorage taslağı ve kapanma zamanı korunsun
+        "examSessionClearCookiesOnEnd": False,
 
         # Ekran Alıntısı / Ekran Kaydı / Kopyala-Yapıştır / Sağ Tık / F12 Engelleri
         "enableScreenCapture": False,          # macOS + Windows ekran görüntüsü / kaydı engeli
@@ -155,6 +157,7 @@ def main():
     parser.add_argument("--url", default=VARSAYILAN_BASLANGIC_URL, help="Sınav başlangıç URL'si")
     parser.add_argument("--sifre", default=VARSAYILAN_CIKIS_SIFRESI, help="SEB sınavdan çıkış (gözetmen) şifresi")
     parser.add_argument("--sanal-makine-izin", action="store_true", help="Test için sanal makinede açmaya izin ver")
+    parser.add_argument("--serbest-wifi", action="store_true", help="SEB içinde Wi-Fi ağı değiştirmeye izin ver")
     args = parser.parse_args()
 
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -164,6 +167,8 @@ def main():
     cfg = build_seb_dict(args.url, args.sifre)
     if args.sanal_makine_izin:
         cfg["allowVirtualMachine"] = True
+    if args.serbest_wifi:
+        cfg["allowWlan"] = True
 
     # 1) Online güncellenebilir ayar dosyası (GitHub Pages'ta yayınlanır, şifre yalnızca SHA-256 hash olarak durur)
     online_file = os.path.join(base, "sinav", "sinav_ayar.seb")
