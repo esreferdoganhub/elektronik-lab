@@ -67,6 +67,8 @@
 	<false/>
 	<key>browserViewMode</key>
 	<integer>1</integer>
+	<key>createNewDesktop</key>
+	<true/>
 	<key>detectStoppedProcess</key>
 	<true/>
 	<key>enableAltEsc</key>
@@ -126,20 +128,24 @@
 	<key>hookKeys</key>
 	<true/>
 	<key>ignoreExitKeys</key>
-	<true/>
-	<key>insideSebastianEnableChangeAPassword</key>
 	<false/>
-	<key>insideSebastianEnableLockThisComputer</key>
+	<key>insideSebEnableChangeAPassword</key>
 	<false/>
-	<key>insideSebastianEnableLogOff</key>
+	<key>insideSebEnableEaseOfAccess</key>
 	<false/>
-	<key>insideSebastianEnableShutDown</key>
+	<key>insideSebEnableLockThisComputer</key>
 	<false/>
-	<key>insideSebastianEnableStartTaskManager</key>
+	<key>insideSebEnableLogOff</key>
 	<false/>
-	<key>insideSebastianEnableSwitchUser</key>
+	<key>insideSebEnableNetworkConnectionSelector</key>
 	<false/>
-	<key>insideSebastianEnableVmwareClientShade</key>
+	<key>insideSebEnableShutDown</key>
+	<false/>
+	<key>insideSebEnableStartTaskManager</key>
+	<false/>
+	<key>insideSebEnableSwitchUser</key>
+	<false/>
+	<key>insideSebEnableVmwareClientShade</key>
 	<false/>
 	<key>mainBrowserWindowHeight</key>
 	<string>100%</string>
@@ -155,6 +161,8 @@
 	<string>SEB_Win_3.7.0</string>
 	<key>sebConfigPurpose</key>
 	<integer>0</integer>
+	<key>sebServicePolicy</key>
+	<integer>1</integer>
 	<key>showInputLanguage</key>
 	<false/>
 	<key>showMenuBar</key>
@@ -162,7 +170,7 @@
 	<key>showReloadButton</key>
 	<true/>
 	<key>showTaskBar</key>
-	<false/>
+	<true/>
 	<key>showTime</key>
 	<true/>
 	<key>startURL</key>

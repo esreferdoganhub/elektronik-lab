@@ -59,17 +59,19 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
         "startURLAllowDeepLink": False,
         "sebConfigPurpose": 0,  # 0 = Sınav başlatma (Starting an exam)
         "allowQuit": allow_quit,
-        "ignoreExitKeys": True,  # Ctrl+Q / Cmd+Q tek başına çıkamasın, şifre istesin
+        "ignoreExitKeys": False,  # Ctrl+Q / Cmd+Q çalışır ama hashedQuitPassword (2026707) sorar
         "hashedQuitPassword": quit_hash,
 
         # --- Kiosk, Alt+Tab, Görev Yöneticisi ve Ekran Görüntüsü Kilitleri (Win10 + macOS) ---
-        "browserViewMode": 1,  # 1 = Tam ekran (Fullscreen Kiosk)
+        "createNewDesktop": True,      # Windows'ta yalıtılmış güvenli masaüstü (Kiosk)
+        "sebServicePolicy": 1,         # SEB Windows Service (Ctrl+Alt+Del menüsünü kilitlemek için)
+        "browserViewMode": 1,          # 1 = Tam ekran (Fullscreen Kiosk)
         "mainBrowserWindowWidth": "100%",
         "mainBrowserWindowHeight": "100%",
         "enableBrowserWindowToolbar": False,
         "hideBrowserWindowToolbar": True,
         "showMenuBar": False,
-        "showTaskBar": False,          # Alt görev çubuğu gizli
+        "showTaskBar": True,           # Sağ altta şifreli SEB Çıkış simgesi ve saat görünür
         "showReloadButton": True,      # Ağ takılırsa sayfayı yenileyebilsin (localStorage taslağı korur)
         "showTime": True,
         "showInputLanguage": False,
@@ -109,13 +111,15 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
         "enableF11": False,
         "enableF12": False,
         "enableAltF4": False,
-        "insideSebastianEnableSwitchUser": False,
-        "insideSebastianEnableLockThisComputer": False,
-        "insideSebastianEnableChangeAPassword": False,
-        "insideSebastianEnableStartTaskManager": False,
-        "insideSebastianEnableLogOff": False,
-        "insideSebastianEnableShutDown": False,
-        "insideSebastianEnableVmwareClientShade": False,
+        "insideSebEnableSwitchUser": False,
+        "insideSebEnableLockThisComputer": False,
+        "insideSebEnableChangeAPassword": False,
+        "insideSebEnableStartTaskManager": False,
+        "insideSebEnableLogOff": False,
+        "insideSebEnableShutDown": False,
+        "insideSebEnableVmwareClientShade": False,
+        "insideSebEnableEaseOfAccess": False,
+        "insideSebEnableNetworkConnectionSelector": False,
 
         # macOS Ek Kilitleri
         "allowSwitchToApplications": False,
