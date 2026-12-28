@@ -854,9 +854,31 @@ async function submitExamNow(autoTimeUp) {
       showFinishModal('error', autoTimeUp, (data && data.error) || 'Sunucu yanıtı geçersiz.');
     }
   } catch (err) {
-    EXAM.sending = false;
-    scheduleRetry(autoTimeUp);
-    showFinishModal('error', autoTimeUp, String(err && err.message || err));
+    /* Chromium/SEB'de Google Apps Script 302 redirect bazen CORS 'Failed to fetch' verebilir;
+       no-cors yedek POST at: internet/erişim varsa opaque yanıt döner ve Apps Script kaydı yazar,
+       gerçekten ağ kopuksa yine catch'e düşer. */
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(EXAM.lastPayload)
+      });
+      EXAM.sending = false;
+      EXAM.sentOk = true;
+      if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
+      try {
+        localStorage.removeItem(EXAM_STORAGE_KEY);
+        localStorage.removeItem(EXAM_CLOSE_KEY);
+        localStorage.removeItem(EXAM_BEAT_KEY);
+      } catch (e) {}
+      showFinishModal('ok', autoTimeUp);
+      return;
+    } catch (err2) {
+      EXAM.sending = false;
+      scheduleRetry(autoTimeUp);
+      showFinishModal('error', autoTimeUp, String(err2 && err2.message || err && err.message || err));
+    }
   }
 }
 

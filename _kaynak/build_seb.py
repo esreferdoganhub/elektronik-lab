@@ -75,6 +75,24 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
             "expression": "*.googleusercontent.com/*",
             "regex": False,
         },
+        {
+            "action": 1,
+            "active": True,
+            "expression": "https://script.googleusercontent.com/*?*",
+            "regex": False,
+        },
+        {
+            "action": 1,
+            "active": True,
+            "expression": "*.script.google.com/*",
+            "regex": False,
+        },
+        {
+            "action": 1,
+            "active": True,
+            "expression": "https://script.google.com/*?*",
+            "regex": False,
+        },
     ]
 
     return {

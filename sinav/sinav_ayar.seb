@@ -78,6 +78,36 @@
 			<key>regex</key>
 			<false/>
 		</dict>
+		<dict>
+			<key>action</key>
+			<integer>1</integer>
+			<key>active</key>
+			<true/>
+			<key>expression</key>
+			<string>https://script.googleusercontent.com/*?*</string>
+			<key>regex</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>action</key>
+			<integer>1</integer>
+			<key>active</key>
+			<true/>
+			<key>expression</key>
+			<string>*.script.google.com/*</string>
+			<key>regex</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>action</key>
+			<integer>1</integer>
+			<key>active</key>
+			<true/>
+			<key>expression</key>
+			<string>https://script.google.com/*?*</string>
+			<key>regex</key>
+			<false/>
+		</dict>
 	</array>
 	<key>allowDeveloperTools</key>
 	<false/>
