@@ -261,6 +261,82 @@ function doPost(e) {
       return jsonOut_({ ok: true, config: readConfig_() });
     }
 
+    /* 6) CANLI TAKİP: Aktif sınavda olanlar + kapananlar + teslim edenler (son 6 saat) */
+    if (action === 'live') {
+      const osh = getOrCreateSessionSheet_();
+      const oLast = osh.getLastRow();
+      const nowMs = new Date().getTime();
+      const cutoff = nowMs - 6 * 3600 * 1000;
+      const byStu = {};
+
+      if (oLast >= 2) {
+        const rows = osh.getRange(2, 1, oLast - 1, 7).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const ts = new Date(r[0]).getTime() || 0;
+          if (ts < cutoff) continue;
+          const no = String(r[1] || '').trim();
+          if (!no) continue;
+          const cur = byStu[no] || {
+            ogrenciNo: no, adSoyad: String(r[2] || ''), grup: String(r[3] || ''),
+            sonGorulme: r[0], sonTs: 0, tip: '', detay: '', kapanmaSayisi: 0, sonKapanmaSaati: '', teslim: false
+          };
+          if (r[2]) cur.adSoyad = String(r[2]);
+          if (r[3]) cur.grup = String(r[3]);
+          if (String(r[4]) === 'bilerek_kapatma' || String(r[4]) === 'ani_kesinti') {
+            cur.kapanmaSayisi++;
+            if (r[5]) cur.sonKapanmaSaati = String(r[5]);
+          }
+          if (ts >= cur.sonTs) {
+            cur.sonTs = ts;
+            cur.sonGorulme = r[0];
+            cur.tip = String(r[4] || '');
+            cur.detay = String(r[6] || '');
+          }
+          byStu[no] = cur;
+        }
+      }
+
+      /* Teslim edenleri işaretle */
+      const tLast = sh.getLastRow();
+      if (tLast >= 2) {
+        const tRows = sh.getRange(2, 1, tLast - 1, Math.min(sh.getLastColumn(), BASLIKLAR.length)).getValues();
+        for (let i = 0; i < tRows.length; i++) {
+          const r = tRows[i];
+          const ts = new Date(r[1]).getTime() || 0;
+          if (ts < cutoff) continue;
+          const no = String(r[2] || '').trim();
+          if (!no) continue;
+          const cur = byStu[no] || {
+            ogrenciNo: no, adSoyad: String(r[3] || ''), grup: String(r[4] || ''),
+            sonGorulme: r[1], sonTs: ts, tip: 'teslim', detay: '', kapanmaSayisi: Number(r[19] || 0), sonKapanmaSaati: String(r[20] || ''), teslim: true
+          };
+          if (ts >= cur.sonTs - 5000) {
+            cur.teslim = true;
+            cur.tip = 'teslim';
+            cur.sonTs = Math.max(cur.sonTs, ts);
+            cur.sonGorulme = r[1];
+            cur.puan = r[7];
+            cur.teslimId = r[0];
+          }
+          byStu[no] = cur;
+        }
+      }
+
+      const list = Object.keys(byStu).map(function (k) {
+        const s = byStu[k];
+        const ageSn = Math.max(0, Math.round((nowMs - s.sonTs) / 1000));
+        s.gecenSn = ageSn;
+        if (s.teslim) s.durum = 'teslim';
+        else if (s.tip === 'bilerek_kapatma' || s.tip === 'ani_kesinti') s.durum = 'kapatti';
+        else if (ageSn <= 95) s.durum = 'aktif';
+        else s.durum = 'sessiz';
+        return s;
+      }).sort(function (a, b) { return b.sonTs - a.sonTs; });
+
+      return jsonOut_({ ok: true, serverTime: new Date().toISOString(), sessions: list });
+    }
+
     return jsonOut_({ ok: false, error: 'Bilinmeyen işlem: ' + action });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err && err.message || err) });

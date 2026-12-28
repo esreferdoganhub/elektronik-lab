@@ -5595,6 +5595,22 @@ function recordIntentionalClose(kaynak) {
 
 function startCloudBackup() {
   if (EXAM.cloudBackupTimer) clearInterval(EXAM.cloudBackupTimer);
+  if (EXAM.liveBeatTimer) clearInterval(EXAM.liveBeatTimer);
+  /* Başlangıç sinyali + her 35 sn'de bir hafif canlı takip sinyali (Mac Yönetici Canlı Takip için) */
+  const sendBeat = (tip) => {
+    if (!EXAM.started || EXAM.submitted) return;
+    const rem = formatRemaining(Math.max(0, remainingMs()));
+    const q = EXAM.qIds[EXAM.curIdx] ? `Soru ${EXAM.curIdx + 1}` : '';
+    sendSessionEvent(tip, `${q} · Kalan ${rem} · Odak kaybı: ${EXAM.blurCount}`);
+  };
+  sendBeat('basladi');
+  EXAM.liveBeatTimer = setInterval(() => {
+    if (!EXAM.started || EXAM.submitted) {
+      clearInterval(EXAM.liveBeatTimer); EXAM.liveBeatTimer = null;
+      return;
+    }
+    sendBeat('kalp_atisi');
+  }, 35000);
   EXAM.cloudBackupTimer = setInterval(() => {
     if (!EXAM.started || EXAM.submitted) {
       clearInterval(EXAM.cloudBackupTimer); EXAM.cloudBackupTimer = null;
