@@ -6359,7 +6359,13 @@ function showFinishModal(state, autoTimeUp, errMsg) {
     <div style="display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap">
       <button class="ex-btn-pri" id="btnRetrySend">↻ Tekrar Gönder</button>
       <button class="b" id="btnToggleRescue">Gözetmen Yedek Kodu</button>
+      <button class="b" id="btnErrProctorReset" style="font-size:.8rem;color:var(--sub)">🛡 Gözetmen: Oturumu Sıfırla</button>
       ${(state === 'no_url' && !SINAV_AYARLARI.sebKontrol) ? '<button class="b" id="btnNewTrial">Yeni Deneme Başlat</button>' : ''}
+    </div>
+    <div id="errProctorBox" hidden style="margin:8px 0;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
+      <input id="eprPin" type="password" placeholder="Gözetmen PIN" autocomplete="off" style="padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:.84rem;width:150px">
+      <button class="ex-btn-pri" id="btnEprOk" style="padding:6px 12px;font-size:.82rem">Sıfırla</button>
+      <div id="eprErr" style="width:100%;font-size:.78rem;color:var(--bad);font-weight:700" hidden></div>
     </div>
     <div id="rescueBox" hidden style="text-align:left;margin-top:10px">
       <p style="font-size:.78rem;color:var(--sub);margin:0 0 4px">Gözetmen bu kodu kopyalayıp İnceleme Ekranına yapıştırarak teslimi açabilir:</p>
@@ -6368,6 +6374,27 @@ function showFinishModal(state, autoTimeUp, errMsg) {
   </div>`;
   $('#btnRetrySend').onclick = () => submitExamNow(autoTimeUp);
   $('#btnToggleRescue').onclick = () => { const rb = $('#rescueBox'); rb.hidden = !rb.hidden; };
+  if ($('#btnErrProctorReset')) {
+    $('#btnErrProctorReset').onclick = () => { const b = $('#errProctorBox'); b.hidden = !b.hidden; if (!b.hidden && $('#eprPin')) $('#eprPin').focus(); };
+    const doErrReset = async () => {
+      const eEl = $('#eprErr'); eEl.hidden = true;
+      if (SINAV_AYARLARI.gozetmenPinHash) {
+        const pin = ($('#eprPin').value || '').trim();
+        let h = '';
+        try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+        catch (e) { eEl.hidden = false; eEl.textContent = e.message; return; }
+        if (h !== SINAV_AYARLARI.gozetmenPinHash) { eEl.hidden = false; eEl.textContent = 'Gözetmen PIN hatalı!'; return; }
+      }
+      try {
+        localStorage.removeItem(EXAM_STORAGE_KEY);
+        localStorage.removeItem(EXAM_CLOSE_KEY);
+        localStorage.removeItem(EXAM_BEAT_KEY);
+      } catch (e) {}
+      location.reload();
+    };
+    if ($('#btnEprOk')) $('#btnEprOk').onclick = doErrReset;
+    if ($('#eprPin')) $('#eprPin').addEventListener('keydown', e => { if (e.key === 'Enter') doErrReset(); });
+  }
   if ($('#btnNewTrial')) {
     $('#btnNewTrial').onclick = () => {
       try { localStorage.removeItem(EXAM_STORAGE_KEY); } catch (e) {}

@@ -34,21 +34,45 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
     # (Not: action=0 "*" kuralı SEB'de Allow kurallarını ezdiği için KOYULMAMALIDIR!)
     url_filter_rules = [
         {
-            "action": 1,  # 1 = Allow (İzin ver)
+            "action": 1,
             "active": True,
             "expression": "lab.academictranslate.com/sinav/*",
             "regex": False,
         },
         {
-            "action": 1,  # Google Apps Script teslimat isteği için zorunlu
+            "action": 1,
+            "active": True,
+            "expression": "https://lab.academictranslate.com/sinav/*",
+            "regex": False,
+        },
+        {
+            "action": 1,  # Google Apps Script teslimat isteği (Win + Mac SEB 3.x uyumlu)
+            "active": True,
+            "expression": "https://script.google.com/*",
+            "regex": False,
+        },
+        {
+            "action": 1,
             "active": True,
             "expression": "script.google.com/*",
             "regex": False,
         },
         {
-            "action": 1,  # Google Apps Script yönlendirme yanıtı için zorunlu
+            "action": 1,  # Google Apps Script 302 yönlendirme yanıtı
+            "active": True,
+            "expression": "https://script.googleusercontent.com/*",
+            "regex": False,
+        },
+        {
+            "action": 1,
             "active": True,
             "expression": "script.googleusercontent.com/*",
+            "regex": False,
+        },
+        {
+            "action": 1,
+            "active": True,
+            "expression": "*.googleusercontent.com/*",
             "regex": False,
         },
     ]
