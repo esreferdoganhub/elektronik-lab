@@ -161,6 +161,8 @@
 	<string>SEB_Win_3.7.0</string>
 	<key>sebConfigPurpose</key>
 	<integer>0</integer>
+	<key>sebServiceIgnore</key>
+	<false/>
 	<key>sebServicePolicy</key>
 	<integer>2</integer>
 	<key>showInputLanguage</key>
