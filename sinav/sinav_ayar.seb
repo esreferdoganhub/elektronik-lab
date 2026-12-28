@@ -162,7 +162,7 @@
 	<key>sebConfigPurpose</key>
 	<integer>0</integer>
 	<key>sebServicePolicy</key>
-	<integer>1</integer>
+	<integer>2</integer>
 	<key>showInputLanguage</key>
 	<false/>
 	<key>showMenuBar</key>

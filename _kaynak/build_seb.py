@@ -64,7 +64,7 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
 
         # --- Kiosk, Alt+Tab, Görev Yöneticisi ve Ekran Görüntüsü Kilitleri (Win10 + macOS) ---
         "createNewDesktop": True,      # Windows'ta yalıtılmış güvenli masaüstü (Kiosk)
-        "sebServicePolicy": 1,         # SEB Windows Service (Ctrl+Alt+Del menüsünü kilitlemek için)
+        "sebServicePolicy": 2,         # 2 = Zorunlu: SEB Windows Service olmadan açılmasın (Ctrl+Alt+Del kilidi kesin çalışsın)
         "browserViewMode": 1,          # 1 = Tam ekran (Fullscreen Kiosk)
         "mainBrowserWindowWidth": "100%",
         "mainBrowserWindowHeight": "100%",
