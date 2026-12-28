@@ -5895,7 +5895,10 @@ function showProctorModal() {
     if (Date.now() < pinLockUntil) { err.hidden = false; err.textContent = `Çok fazla hatalı deneme. ${Math.ceil((pinLockUntil - Date.now()) / 1000)} sn bekleyin.`; return; }
     const pin = ($('#pxPin').value || '').trim();
     let h = '';
-    try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+    try {
+      await syncLiveConfig();
+      h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin);
+    }
     catch (e) { err.hidden = false; err.textContent = e.message; return; }
     if (h !== SINAV_AYARLARI.gozetmenPinHash) {
       pinFails++;
@@ -6403,7 +6406,10 @@ function showFinishModal(state, autoTimeUp, errMsg) {
       if (SINAV_AYARLARI.gozetmenPinHash) {
         const pin = ($('#eprPin').value || '').trim();
         let h = '';
-        try { h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin); }
+        try {
+          await syncLiveConfig();
+          h = await sha256Hex((SINAV_AYARLARI.gozetmenPinTuz || '') + pin);
+        }
         catch (e) { eEl.hidden = false; eEl.textContent = e.message; return; }
         if (h !== SINAV_AYARLARI.gozetmenPinHash) { eEl.hidden = false; eEl.textContent = 'Gözetmen PIN hatalı!'; return; }
       }

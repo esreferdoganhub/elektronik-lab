@@ -96,17 +96,17 @@ HTML = r"""<!DOCTYPE html>
       </label>
     </div>
 
-    <details style="margin-top:10px">
-      <summary style="font-size:.82rem;font-weight:700;color:var(--sub);cursor:pointer">İsteğe bağlı: Google Apps Script Canlı Senkronizasyon</summary>
-      <div class="grid" style="margin-top:8px">
+    <div style="margin-top:10px;padding:10px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px">
+      <div style="font-size:.82rem;font-weight:700;color:#0369a1;margin-bottom:6px">⚡ Anında Canlı Yansıtma (Google Apps Script — 0 sn bekleme)</div>
+      <div class="grid">
         <label>Google Apps Script URL
           <input id="scriptUrl" type="text" value="https://script.google.com/macros/s/AKfycbztOCkfX3VhW1AogKGqZw8WLMbKQt9n-9-ty7aVJ_F9_yq6xWYpjggTfFurwHFCyCGq/exec" placeholder="https://script.google.com/macros/s/.../exec">
         </label>
-        <label>Hoca Şifresi (Apps Script)
-          <input id="hocaPass" type="password" placeholder="Apps Script HOCA_SIFRESI">
+        <label>Hoca Şifresi (bir kez girince hatırlanır)
+          <input id="hocaPass" type="password" value="__SAVED_HOCA_PASS__" placeholder="Apps Script HOCA_SIFRESI">
         </label>
       </div>
-    </details>
+    </div>
 
     <label class="chk"><input id="doPush" type="checkbox" checked> Derledikten sonra GitHub Pages'a (canlıya) otomatik gönder (git push)</label>
     <div class="row">
@@ -237,10 +237,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/" or self.path.startswith("/?"):
             cur_ssid, cur_wpass, cur_wlock = read_current_wifi()
+            hoca_file = os.path.join(KAYNAK, ".hoca_sifre")
+            saved_hoca = open(hoca_file, encoding="utf-8").read().strip() if os.path.exists(hoca_file) else ""
             esc = lambda s: s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
             html = (
                 HTML.replace("__CURRENT_SSID__", esc(cur_ssid))
                 .replace("__CURRENT_WIFIPASS__", esc(cur_wpass))
+                .replace("__SAVED_HOCA_PASS__", esc(saved_hoca))
                 .replace("__WLOCK_0__", "selected" if cur_wlock != "1" else "")
                 .replace("__WLOCK_1__", "selected" if cur_wlock == "1" else "")
             )
@@ -280,6 +283,12 @@ class Handler(BaseHTTPRequestHandler):
             wifi_pass = body.get("wifiPass", "").strip()
             script_url = body.get("scriptUrl", "").strip()
             hoca_pass = body.get("hocaPass", "").strip()
+            if hoca_pass:
+                try:
+                    with open(os.path.join(KAYNAK, ".hoca_sifre"), "w", encoding="utf-8") as hf:
+                        hf.write(hoca_pass)
+                except Exception:
+                    pass
             do_push = bool(body.get("push", False))
 
             logs = []
