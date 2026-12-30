@@ -373,15 +373,19 @@ function logEvent(tip, detay) {
 
 /* Kesinti algılama: sayfa açıkken 15 sn'den uzun nabız boşluğu = elektrik, uyku, donma ya da kapanma */
 function handleGap(gapMs, kaynak) {
+  const maxPossibleGap = Math.max(0, Date.now() - (EXAM.startTime || Date.now()));
+  gapMs = Math.min(gapMs, maxPossibleGap);
   if (gapMs < KESINTI_ESIK_MS) return;
   if (kaynak === 'gizli') {
     logEvent('gizli_sekme', `Sayfa ${fmtDk(gapMs)} görünmez durumdaydı (telafi verilmedi)`);
     return;
   }
   const kalan = Math.max(0, OTO_TELAFI_MAX_MS - EXAM.compMs);
-  const telafi = Math.min(gapMs, kalan);
+  /* Telafi, çıkış anından önceki geçen süreyi asla geri saramaz (süre 40:00'a sıfırlanmaz!) */
+  const maxSafeComp = Math.max(0, Date.now() - EXAM.startTime - (EXAM.savedElapsedMs || 0) - EXAM.compMs);
+  const telafi = Math.min(gapMs, kalan, maxSafeComp);
   EXAM.compMs += telafi;
-  EXAM.lostMs += gapMs - telafi;
+  EXAM.lostMs += Math.max(0, gapMs - telafi);
   logEvent('kesinti', `${kaynak === 'acilis' ? 'Sayfa kapalıydı' : 'Sayfa yanıt vermedi'}: ${fmtDk(gapMs)} · otomatik telafi ${fmtDk(telafi)}${gapMs > telafi ? ' · telafi edilmeyen ' + fmtDk(gapMs - telafi) : ''}`);
   persistDraft();
   if (telafi > 0) showBanner(`Kesinti algılandı (${fmtDk(gapMs)}). ${fmtDk(telafi)} süre otomatik geri verildi.${gapMs > telafi ? ' Kalan kayıp için gözetmene başvurun.' : ''}`, 'info', 9000);
@@ -560,6 +564,7 @@ function persistDraft() {
       sentOk: EXAM.sentOk,
       kapanmaSayisi: EXAM.kapanmaSayisi || 0,
       sonKapanmaSaati: EXAM.sonKapanmaSaati || '',
+      savedElapsedMs: elapsedMs(),
       colorMap: EXAM.colorMap
     }));
   } catch (e) {}
@@ -1113,6 +1118,15 @@ function showStartModal() {
     EXAM.started = true;
     EXAM.submitted = false;
     EXAM.startTime = Date.now();
+    EXAM.savedElapsedMs = 0;
+    EXAM.compMs = 0;
+    EXAM.lostMs = 0;
+    EXAM.extraMs = 0;
+    lastBeat = EXAM.startTime;
+    try {
+      localStorage.setItem(EXAM_BEAT_KEY, String(lastBeat));
+      localStorage.removeItem(EXAM_CLOSE_KEY);
+    } catch (e) {}
     EXAM.compMs = 0; EXAM.lostMs = 0; EXAM.extraMs = 0;
     EXAM.events = []; EXAM.warned5 = false; EXAM.warned1 = false; EXAM.sentOk = false;
     logEvent('basla', `Sınav başladı · Grup ${pickedGroup} · ${isSEBBrowser() ? 'SEB' : 'normal tarayıcı'}`);
