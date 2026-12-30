@@ -5459,7 +5459,19 @@ const EXAM_PCATS = [
 PCATS.length = 0;
 EXAM_PCATS.forEach(c => PCATS.push(c));
 
-/* Datasheet kartında doğruluk tablosunu ve kopya ipuçlarını GİZLE — yalnızca bacak şeması (pinout) göster */
+/* Sınavda öğrenciye hiçbir doğru/yanlış bağlantı, besleme veya kısa devre uyarısı (yeşil/kırmızı #fb, #dsSup) GÖSTERME! */
+say = () => {
+  const f = $('#fb');
+  if (f) { f.hidden = true; f.textContent = ''; f.className = ''; }
+};
+dsSupplyText = () => ({ cls: '', txt: '' });
+updateICLive = () => {};
+(function hideExamFeedbackBox() {
+  const f = $('#fb');
+  if (f) { f.hidden = true; f.textContent = ''; f.className = ''; }
+})();
+
+/* Datasheet kartında doğruluk tablosunu, besleme uyarısını ve canlı voltaj ipuçlarını GİZLE — yalnızca statik bacak şeması (pinout) göster */
 renderICCard = function renderExamICCard() {
   const c = $('#icCard');
   if (!c) return;
@@ -5468,20 +5480,21 @@ renderICCard = function renderExamICCard() {
   c.hidden = false;
   if (!tgt) {
     c.innerHTML = `<div class="stepno">Bacak Şeması (Pinout)</div><h2>Entegre seçilmedi</h2>
-     <p style="margin:4px 0;color:var(--sub);font-size:.84rem">Soldaki <b>Bileşenler</b> panelinden bir entegre seçtiğinizde veya breadboard'a yerleştirdiğinizde bacak numaraları (pinout) ve besleme durumu burada görünür.</p>`;
+     <p style="margin:4px 0;color:var(--sub);font-size:.84rem">Soldaki <b>Bileşenler</b> panelinden bir entegre seçtiğinizde veya breadboard'a yerleştirdiğinizde bacak numaraları (pinout) burada görünür.</p>`;
     return;
   }
   const sp = IC_LIB.SPECS[tgt.type];
-  const icEntry = tgt.el ? MODEL.ics.find(m => m.el === tgt.el) : null;
-  const holes = tgt.el ? pinHoles(tgt.el) : null;
-  const sup = dsSupplyText(sp, icEntry);
   const tabs = dips.length > 1
     ? `<div class="ds-tabs">${dips.map(d => `<button class="ds-tab${tgt.el === d ? ' on' : ''}" data-icsel="${d.id}">${IC_LIB.SPECS[d.type].code} <small>(#${d.at[0] + 1})</small></button>`).join('')}</div>`
     : '';
-  c.innerHTML = `<div class="ds-head"><span class="stepno">Bacak Şeması · ${sp.pkg}</span><span class="ds-badge ${sup.cls}" id="dsSup">${sup.txt}</span></div>
+  const pinStaticText = (pn) => {
+    const p = sp.pins && sp.pins[pn - 1];
+    return p ? `<b>Pin ${pn}</b>: ${p[0]}${p[1] ? ' — ' + p[1] : ''}` : `Pin ${pn}`;
+  };
+  c.innerHTML = `<div class="ds-head"><span class="stepno">Bacak Şeması · ${sp.pkg}</span></div>
    <h2>${sp.code} (${sp.pkg})</h2>${tabs}
-   <div class="ds-wrap" id="dsWrap">${IC_LIB.datasheetSVG(sp, tgt.el, icEntry ? icEntry.pinNets : null, sim.x, holes, DS_HOVER_PIN)}</div>
-   <div class="ds-pininfo" id="dsPinInfo">${DS_HOVER_PIN ? dsPinHoverText(sp, DS_HOVER_PIN, icEntry, holes) : 'İmleci bacakların üzerine getirerek bacak numarasını ve görevini görebilirsiniz.'}</div>`;
+   <div class="ds-wrap" id="dsWrap">${IC_LIB.datasheetSVG(sp, null, null, null, null, DS_HOVER_PIN)}</div>
+   <div class="ds-pininfo" id="dsPinInfo">${DS_HOVER_PIN ? pinStaticText(DS_HOVER_PIN) : 'İmleci bacakların üzerine getirerek bacak numarasını ve görevini görebilirsiniz.'}</div>`;
   c.querySelectorAll('[data-icsel]').forEach(b => {
     b.onclick = () => {
       ICSEL = +b.dataset.icsel;
@@ -5498,9 +5511,9 @@ renderICCard = function renderExamICCard() {
       const pn = g ? +g.dataset.dpin : null;
       if (pn !== DS_HOVER_PIN) {
         DS_HOVER_PIN = pn;
-        const t2 = activeICTarget(), ic2 = t2 && t2.el ? MODEL.ics.find(m => m.el === t2.el) : null, h2 = t2 && t2.el ? pinHoles(t2.el) : null;
+        const t2 = activeICTarget(), h2 = t2 && t2.el ? pinHoles(t2.el) : null;
         const pi = $('#dsPinInfo');
-        if (pi && t2) pi.innerHTML = pn ? dsPinHoverText(IC_LIB.SPECS[t2.type], pn, ic2, h2) : 'İmleci bacakların üzerine getirerek bacak numarasını ve görevini görebilirsiniz.';
+        if (pi && t2) pi.innerHTML = pn ? pinStaticText(pn) : 'İmleci bacakların üzerine getirerek bacak numarasını ve görevini görebilirsiniz.';
         if (pn && h2) { const hole = h2[pn - 1]; hlNet(hole, [hole]); } else hlNet(null);
       }
     });
