@@ -186,7 +186,7 @@ function startCloudBackup() {
       return;
     }
     syncLiveConfig();
-  }, 20000);
+  }, 15000);
   EXAM.liveBeatTimer = setInterval(() => {
     if (!EXAM.started || EXAM.submitted) {
       clearInterval(EXAM.liveBeatTimer); EXAM.liveBeatTimer = null;
@@ -1197,16 +1197,13 @@ window.addEventListener('beforeunload', e => {
 });
 
 /* ---------- Başlatma ve Yarım Kalan Sınavı Kurtarma ---------- */
-/* Canlı şifre özetlerini (Google Sheets Ayarlar sekmesi) arka planda senkronize et */
+/* Canlı şifre özetleri ve canlı ek süreleri (Google Sheets Ayarlar sekmesi) GET ile senkronize et */
 async function syncLiveConfig() {
   const url = (SINAV_AYARLARI.scriptUrl || '').trim();
   if (!url || url.includes('BURAYA_SCRIPT_ID_YAPISTIRIN')) return;
   try {
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getConfig' })
-    });
+    const sep = url.includes('?') ? '&' : '?';
+    const resp = await fetch(`${url}${sep}action=config&t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
     const data = await resp.json();
     if (data && data.ok) {
       if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
