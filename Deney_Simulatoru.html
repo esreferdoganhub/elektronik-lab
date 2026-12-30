@@ -3388,15 +3388,19 @@ function dipPinAt(h){
   return null;
 }
 function ghost(svg){const g=$('#ghost');if(g)g.innerHTML=svg||'';}
+let _lastRClick=0;
+function toggleWireRight(e){
+  e.preventDefault();
+  const now=performance.now();
+  if(now-_lastRClick<180)return;
+  _lastRClick=now;
+  if(WIRE0){WIRE0=null;ghost('');SFX.click();return;}
+  if(PLACE){PLACE=null;ghost('');renderTools();renderICCard();SFX.click();return;}
+  TOOL=TOOL==='wire'?null:'wire';
+  WIRE0=null;ghost('');renderTools();SFX.click();
+}
 board.addEventListener('pointerdown',e=>{
-  if(e.button===2){
-    e.preventDefault();
-    if(WIRE0){WIRE0=null;ghost('');SFX.click();return;}
-    if(PLACE){PLACE=null;ghost('');renderTools();renderICCard();SFX.click();return;}
-    TOOL=TOOL==='wire'?null:'wire';
-    WIRE0=null;ghost('');renderTools();SFX.click();
-    return;
-  }
+  if(e.button===2){toggleWireRight(e);return;}
   const p=bpt(e),t=e.target;
   const yact=t.closest('[data-yact]');
   if(yact){
@@ -3504,7 +3508,8 @@ board.addEventListener('pointerup',e=>{
 });
 board.addEventListener('dblclick',e=>{const a=e.target.closest('[data-act="btn"]');if(a){const el=elById(a.dataset.id);el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;say(el.props.latch?'Buton basılı kilitlendi (tekrar çift tıkla: bırak).':'Buton serbest bırakıldı.');}});
 board.addEventListener('pointerleave',()=>{hlNet(null);});
-board.addEventListener('contextmenu',e=>{e.preventDefault();});
+board.addEventListener('mousedown',e=>{if(e.button===2)toggleWireRight(e);});
+board.addEventListener('contextmenu',e=>{toggleWireRight(e);});
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
   const mod=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase(),cd=e.code||'';
@@ -3728,7 +3733,18 @@ function renderTools(){
    <button class="tb${WIDEB?' on':''}" id="tWide" title="Breadboard alanını büyüt/küçült">⤢ Geniş</button>
    <button class="tb${SFX.muted?'':' on'}" id="tSfx" title="Tuş ve devre ses efektlerini aç/kapat">${SFX.muted?'🔇 Sessiz':'🔊 Ses'}</button>
    <span class="sep"></span><span class="cablab">Breadboard kabloları:</span><span class="seg">${[['tidy','▦ Düzenli','Kablolar dik açılı, şerit şerit ve birbirinin üstüne binmeden otomatik döşenir'],['curve','〰 Kavisli','Kablolar iki uç arasında serbest kavis çizer']].map(([k,t,ti])=>`<button class="tb${WIREMODE===k?' on':''}" data-wm="${k}" title="${ti}">${t}</button>`).join('')}</span>
-   <span class="sep"></span><span class="cablab">Cihaz kabloları:</span><span class="seg">${[['normal','Normal'],['trans','Şeffaf'],['hide','Gizli']].map(([k,t])=>`<button class="tb${CABLEMODE===k?' on':''}" data-cab="${k}" title="${k==='hide'?'Kablolar görünmez ama bağlantı ve ölçüm sürer':k==='trans'?'Kablolar soluk görünür':'Kablolar normal görünür'}">${t}</button>`).join('')}</span>`;
+   <span class="sep"></span><span class="cablab">Cihaz kabloları:</span><span class="seg">${[['normal','Normal'],['trans','Şeffaf'],['hide','Gizli']].map(([k,t])=>`<button class="tb${CABLEMODE===k?' on':''}" data-cab="${k}" title="${k==='hide'?'Kablolar görünmez ama bağlantı ve ölçüm sürer':k==='trans'?'Kablolar soluk görünür':'Kablolar normal görünür'}">${t}</button>`).join('')}</span>
+   <div style="flex:1 0 100%;font-size:.73rem;color:var(--sub);background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:4px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:2px">
+     <b style="color:var(--accent)">⌨ Kısayollar:</b>
+     <span><b>K</b> / <b>Sağ Tık</b>: Kablo aç-kapa</span>
+     <span><b>R</b>: Döndür</span>
+     <span><b>Del</b>: Sil</span>
+     <span><b>Esc</b>: İptal</span>
+     <span><b>Ctrl+Z / Y</b>: Geri / İleri</span>
+     <span><b>1–8</b>: A–H anahtarları</span>
+     <span><b>Boşluk</b>: PULSE</span>
+     <span><b>G</b>: Düzenli / Kavisli</span>
+   </div>`;
   $('#tools').querySelectorAll('[data-cab]').forEach(b=>b.onclick=()=>{CABLEMODE=b.dataset.cab;try{localStorage.setItem('simCableMode',CABLEMODE);}catch(e){}VER++;renderTools();say({normal:'Cihaz kabloları normal görünümde.',trans:'Cihaz kabloları şeffaf: altlarındaki elemanlar görünür. Bağlantılar ve ölçümler aynen sürüyor.',hide:'Cihaz kabloları gizlendi: bağlantılar ve ölçümler aynen sürüyor. Prob ve klips uçları breadboard\'da görünmeye devam eder; değerleri sağdaki "Ölçüm izleme" panelinden takip edebilirsin.'}[CABLEMODE]);});
   $('#tools').querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{WIREMODE=b.dataset.wm;try{localStorage.setItem('simWireMode',WIREMODE);}catch(e){}RT.key='';VER++;renderTools();say(WIREMODE==='tidy'?'Düzenli kablo modu: kablolar dik açılı, ayrı şeritlerde ve entegrelerin üstünden geçmeden döşenir. Serbest kurmada çizdiğin kablolar da böyle görünür.':'Kavisli kablo modu: kablolar iki uç arasında serbest kavisle çizilir.','info');});
   $('#tUndo').onclick=undo;$('#tRedo').onclick=redo;renderHistBtns();
