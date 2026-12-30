@@ -137,8 +137,14 @@
 	<false/>
 	<key>browserViewMode</key>
 	<integer>1</integer>
+	<key>browserWindowAllowReload</key>
+	<true/>
 	<key>createNewDesktop</key>
 	<true/>
+	<key>deleteCacheOnShutdown</key>
+	<false/>
+	<key>deleteCookiesOnShutdown</key>
+	<false/>
 	<key>detectStoppedProcess</key>
 	<true/>
 	<key>enableAltEsc</key>
@@ -192,7 +198,7 @@
 	<key>examSessionClearCookiesOnStart</key>
 	<false/>
 	<key>hashedQuitPassword</key>
-	<string>5D3473EFE57FF6C6C39522301F43421F0BE3A6230C01091C54E6502D350C7B9F</string>
+	<string>D3F3CA63DFC4FB5F065A0012A344A34F21FB7698F960DD1EBD6CF1F4394AB129</string>
 	<key>hideBrowserWindowToolbar</key>
 	<true/>
 	<key>hookKeys</key>

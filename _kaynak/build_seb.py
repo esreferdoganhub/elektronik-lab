@@ -121,6 +121,9 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
         "allowWlan": False,            # SEB içinden Wi-Fi ağı değiştirilemesin (--serbest-wifi ile açılabilir)
         "examSessionClearCookiesOnStart": False,  # PC kapanıp açıldığında localStorage taslağı ve kapanma zamanı korunsun
         "examSessionClearCookiesOnEnd": False,
+        "deleteCacheOnShutdown": False,
+        "deleteCookiesOnShutdown": False,
+        "browserWindowAllowReload": True,
 
         # Ekran Alıntısı / Ekran Kaydı / Kopyala-Yapıştır / Sağ Tık / F12 Engelleri
         "enableScreenCapture": False,          # macOS + Windows ekran görüntüsü / kaydı engeli

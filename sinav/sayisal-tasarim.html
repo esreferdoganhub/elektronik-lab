@@ -5831,6 +5831,9 @@ function handleGap(gapMs, kaynak) {
 function beat() {
   lastBeat = Date.now();
   try { localStorage.setItem(EXAM_BEAT_KEY, String(lastBeat)); } catch (e) {}
+  if (EXAM.started && !EXAM.submitted) {
+    saveCurrentQuestionState();
+  }
 }
 
 /* ---------- Uyarı bandı ve ses ---------- */
@@ -6002,8 +6005,8 @@ function persistDraft() {
   } catch (e) {}
 }
 
-function loadQuestionToBoard(idx) {
-  if (EXAM.started && !EXAM.submitted && EXAM.qIds[EXAM.curIdx]) {
+function loadQuestionToBoard(idx, skipSave) {
+  if (!skipSave && EXAM.started && !EXAM.submitted && EXAM.qIds[EXAM.curIdx]) {
     EXAM.boards[EXAM.qIds[EXAM.curIdx]] = snapState();
     EXAM.y16States[EXAM.qIds[EXAM.curIdx]] = Y16.sw.slice();
   }
@@ -6564,7 +6567,7 @@ function showStartModal() {
     });
     m.hidden = true;
     paused = false;
-    loadQuestionToBoard(0);
+    loadQuestionToBoard(0, true);
     startExamTimer();
     startCloudBackup();
   };
@@ -6669,9 +6672,10 @@ renderICCard();
           logEvent('devam', 'Sayfa yeniden açıldı, oturum kaldığı yerden yüklendi');
         }
         if (prevBeat) handleGap(Date.now() - prevBeat, 'acilis');
-        beat();
         $('#examModal').hidden = true;
-        loadQuestionToBoard(EXAM.curIdx || 0);
+        paused = false;
+        loadQuestionToBoard(EXAM.curIdx || 0, true);
+        beat();
         startExamTimer();
         startCloudBackup();
         say('Önceki oturumunuz kaldığı yerden yüklendi.', 'info');
