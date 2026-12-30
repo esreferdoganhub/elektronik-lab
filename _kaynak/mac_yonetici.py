@@ -17,7 +17,7 @@ import sys
 import threading
 import urllib.request
 import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KAYNAK = os.path.join(ROOT, "_kaynak")
@@ -111,7 +111,8 @@ HTML = r"""<!DOCTYPE html>
     </div>
     <div class="auth-bar">
       <span>🔑 Hoca Şifresi:</span>
-      <input id="hocaPassTop" type="password" value="__SAVED_HOCA_PASS__" placeholder="HOCA_SIFRESI">
+      <input id="hocaPassTop" type="password" value="__SAVED_HOCA_PASS__" placeholder="Apps Script HOCA_SIFRESI" onkeydown="if(event.key==='Enter')saveHocaAndLoad()">
+      <button class="sm" type="button" onclick="const i=$('#hocaPassTop');i.type=i.type==='password'?'text':'password'" title="Şifreyi göster/gizle">👁</button>
       <button class="sm pri" onclick="saveHocaAndLoad()">Bağlan</button>
     </div>
   </div>
@@ -237,7 +238,18 @@ async function loadLive(){
   try {
     const r = await fetch('/api/live', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scriptUrl: scriptUrl(), hocaPass: hocaPass() }) });
     const d = await r.json();
-    if (!d.ok) { msg.hidden = false; msg.textContent = d.error || 'Canlı takip alınamadı.'; return; }
+    if (!d.ok) {
+      msg.hidden = false;
+      const err = String(d.error || 'Canlı takip alınamadı.');
+      const txt = err.includes('Bilinmeyen işlem')
+        ? 'Apps Script henüz Canlı Takip için güncellenmemiş. Sağ üstten "📋 Apps Script Kopyala" butonuna basıp Google Apps Script editörüne yapıştırın, HOCA_SIFRESI satırını yazın ve Dağıtımları Yönet → Yeni Sürüm deyin.'
+        : err.includes('şifresi hatalı')
+          ? 'Hoca Şifresi hatalı! Sağ üstteki kutuya Google Apps Script kodunuzdaki HOCA_SIFRESI değerini yazıp "Bağlan"a basın (👁 ile kontrol edebilirsiniz).'
+          : err;
+      msg.textContent = txt;
+      $('#liveBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--bad);padding:18px;font-weight:700">${esc(txt)}</td></tr>`;
+      return;
+    }
     msg.hidden = true;
     const list = d.sessions || [];
     let a=0, u=0, t=0;
@@ -283,7 +295,16 @@ async function loadResults(){
   try {
     const r = await fetch('/api/results', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scriptUrl: scriptUrl(), hocaPass: hocaPass() }) });
     const d = await r.json();
-    if (!d.ok) { msg.hidden = false; msg.className = 'msg bad'; msg.textContent = d.error || 'Sonuçlar alınamadı.'; return; }
+    if (!d.ok) {
+      msg.hidden = false; msg.className = 'msg bad';
+      const err = String(d.error || 'Sonuçlar alınamadı.');
+      const txt = err.includes('şifresi hatalı')
+        ? 'Hoca Şifresi hatalı! Sağ üstteki kutuya Google Apps Script kodunuzdaki HOCA_SIFRESI değerini yazıp "Bağlan"a basın (👁 ile kontrol edebilirsiniz).'
+        : err;
+      msg.textContent = txt;
+      $('#resBody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--bad);padding:18px;font-weight:700">${esc(txt)}</td></tr>`;
+      return;
+    }
     msg.hidden = true;
     const raw = d.submissions || [];
     const cnt = {};
@@ -298,6 +319,7 @@ async function loadResults(){
     renderResults();
   } catch (e) {
     msg.hidden = false; msg.className = 'msg bad'; msg.textContent = 'Bağlantı hatası: ' + e;
+    $('#resBody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--bad);padding:18px;font-weight:700">Bağlantı hatası: ${esc(e)}</td></tr>`;
   }
 }
 
@@ -429,7 +451,7 @@ def post_apps_script(url, payload):
         headers={"Content-Type": "text/plain;charset=utf-8"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=35) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -685,7 +707,7 @@ def pick_port():
 
 def main():
     port = pick_port()
-    srv = HTTPServer(("127.0.0.1", port), Handler)
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     threading.Timer(0.35, lambda: webbrowser.open(url)).start()
     try:
