@@ -5678,7 +5678,7 @@ function startCloudBackup() {
       return;
     }
     syncLiveConfig();
-  }, 15000);
+  }, 10000);
   EXAM.liveBeatTimer = setInterval(() => {
     if (!EXAM.started || EXAM.submitted) {
       clearInterval(EXAM.liveBeatTimer); EXAM.liveBeatTimer = null;
@@ -6695,7 +6695,11 @@ async function syncLiveConfig() {
   if (!url || url.includes('BURAYA_SCRIPT_ID_YAPISTIRIN')) return;
   try {
     const sep = url.includes('?') ? '&' : '?';
-    const resp = await fetch(`${url}${sep}action=config&t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+    const resp = await fetch(`${url}${sep}action=config&t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'omit'
+    });
     const data = await resp.json();
     if (data && data.ok) {
       if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
@@ -6718,6 +6722,9 @@ async function syncLiveConfig() {
           }
           persistDraft();
           renderExamHeader();
+          const remTxt = formatRemaining(Math.max(0, remainingMs()));
+          const qTxt = EXAM.qIds[EXAM.curIdx] ? `Soru ${EXAM.curIdx + 1}` : '';
+          sendSessionEvent('kalp_atisi', `${qTxt} · Kalan ${remTxt} · Ek +${gDk + sDk} dk · Odak kaybı: ${EXAM.blurCount}`);
         }
       }
     }
