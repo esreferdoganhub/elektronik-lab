@@ -45,6 +45,14 @@ function dipPinAt(h){
 }
 function ghost(svg){const g=$('#ghost');if(g)g.innerHTML=svg||'';}
 board.addEventListener('pointerdown',e=>{
+  if(e.button===2){
+    e.preventDefault();
+    if(WIRE0){WIRE0=null;ghost('');SFX.click();return;}
+    if(PLACE){PLACE=null;ghost('');renderTools();renderICCard();SFX.click();return;}
+    TOOL=TOOL==='wire'?null:'wire';
+    WIRE0=null;ghost('');renderTools();SFX.click();
+    return;
+  }
   const p=bpt(e),t=e.target;
   const yact=t.closest('[data-yact]');
   if(yact){
@@ -152,33 +160,27 @@ board.addEventListener('pointerup',e=>{
 });
 board.addEventListener('dblclick',e=>{const a=e.target.closest('[data-act="btn"]');if(a){const el=elById(a.dataset.id);el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;say(el.props.latch?'Buton basılı kilitlendi (tekrar çift tıkla: bırak).':'Buton serbest bırakıldı.');}});
 board.addEventListener('pointerleave',()=>{hlNet(null);});
-board.addEventListener('contextmenu',e=>{
-  e.preventDefault();
-  if(WIRE0){WIRE0=null;ghost('');SFX.click();return;}
-  if(PLACE){PLACE=null;ghost('');renderTools();renderICCard();SFX.click();return;}
-  TOOL=TOOL==='wire'?null:'wire';
-  WIRE0=null;ghost('');renderTools();SFX.click();
-});
+board.addEventListener('contextmenu',e=>{e.preventDefault();});
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
-  const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
+  const mod=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase(),cd=e.code||'';
   if(mod&&k==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if(mod&&k==='y'){e.preventDefault();redo();return;}
   if(mod||e.altKey)return;
   if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();renderICCard();return;}
   if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;SFX.del();e.preventDefault();return;}
-  if(k==='k'||k==='w'){
+  if(k==='k'||k==='w'||cd==='KeyK'||cd==='KeyW'){
     e.preventDefault();
     TOOL=TOOL==='wire'?null:'wire';
     PLACE=null;WIRE0=null;ghost('');renderTools();renderICCard();SFX.click();
     return;
   }
-  if(k==='r'){
+  if(k==='r'||cd==='KeyR'){
     if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;SFX.rot();}
     else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;SFX.rot();renderICCard();}
     return;
   }
-  if(k==='g'){
+  if(k==='g'||cd==='KeyG'){
     WIREMODE=WIREMODE==='tidy'?'curve':'tidy';
     try{localStorage.setItem('simWireMode',WIREMODE);}catch(err){}
     RT.key='';VER++;renderTools();SFX.click();
