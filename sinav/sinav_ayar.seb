@@ -188,7 +188,7 @@
 	<key>enablePrivateClipboard</key>
 	<true/>
 	<key>enableRightMouse</key>
-	<false/>
+	<true/>
 	<key>enableScreenCapture</key>
 	<false/>
 	<key>enableStartMenu</key>

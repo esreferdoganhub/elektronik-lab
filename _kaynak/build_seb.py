@@ -129,7 +129,7 @@ def build_seb_dict(start_url: str, quit_password: str, allow_quit: bool = True) 
         "enableScreenCapture": False,          # macOS + Windows ekran görüntüsü / kaydı engeli
         "enablePrintScreen": False,            # PrintScreen tuşu kapalı
         "allowScreenSharing": False,           # Ekran paylaşımı kapalı
-        "enableRightMouse": False,             # Sağ tık kapalı
+        "enableRightMouse": True,              # Tarayıcı sağ tık menüsü JS (preventDefault) ile kapalı; breadboard'da sağ tıkla Kablo aç/kapa çalışsın!
         "allowDeveloperTools": False,          # F12 / DevTools kapalı
         "enablePrivateClipboard": True,        # Dışarıdan pano (kopyala-yapıştır) izole!
         "allowSpellCheck": False,

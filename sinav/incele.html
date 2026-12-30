@@ -3630,16 +3630,49 @@ board.addEventListener('pointerup',e=>{
 });
 board.addEventListener('dblclick',e=>{const a=e.target.closest('[data-act="btn"]');if(a){const el=elById(a.dataset.id);el.props.latch=!el.props.latch;el.pressed=el.props.latch;needBuild=true;VER++;say(el.props.latch?'Buton basılı kilitlendi (tekrar çift tıkla: bırak).':'Buton serbest bırakıldı.');}});
 board.addEventListener('pointerleave',()=>{hlNet(null);});
+board.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(WIRE0){WIRE0=null;ghost('');SFX.click();return;}
+  if(PLACE){PLACE=null;ghost('');renderTools();renderICCard();SFX.click();return;}
+  TOOL=TOOL==='wire'?null:'wire';
+  WIRE0=null;ghost('');renderTools();SFX.click();
+});
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
   const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
   if(mod&&k==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if(mod&&k==='y'){e.preventDefault();redo();return;}
-  if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();renderICCard();}
-  if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;SFX.del();e.preventDefault();}
-  if((e.key==='r'||e.key==='R')){
+  if(mod||e.altKey)return;
+  if(e.key==='Escape'){PLACE=null;WIRE0=null;TOOL=null;ghost('');renderTools();renderICCard();return;}
+  if((e.key==='Delete'||e.key==='Backspace')&&SEL&&GEN.G.entry===null){delEl(SEL);needBuild=true;SFX.del();e.preventDefault();return;}
+  if(k==='k'||k==='w'){
+    e.preventDefault();
+    TOOL=TOOL==='wire'?null:'wire';
+    PLACE=null;WIRE0=null;ghost('');renderTools();renderICCard();SFX.click();
+    return;
+  }
+  if(k==='r'){
     if(PLACE){PLACE.rot=(PLACE.rot+(TYPES[PLACE.type].dip?2:1))&3;SFX.rot();}
     else if(SEL&&TYPES[SEL.type].rigid){SEL.rot=(SEL.rot+(TYPES[SEL.type].dip?2:1))&3;needBuild=true;VER++;SFX.rot();renderICCard();}
+    return;
+  }
+  if(k==='g'){
+    WIREMODE=WIREMODE==='tidy'?'curve':'tidy';
+    try{localStorage.setItem('simWireMode',WIREMODE);}catch(err){}
+    RT.key='';VER++;renderTools();SFX.click();
+    return;
+  }
+  if(e.code==='Space'&&Y16.show&&Y16.on){
+    e.preventDefault();
+    if(Y16._ptmr){clearTimeout(Y16._ptmr);Y16._ptmr=null;}
+    Y16.pulse=1;Y16.pulseAt=performance.now();needBuild=true;VER++;SFX.click();
+    Y16._ptmr=setTimeout(()=>{Y16.pulse=0;Y16._ptmr=null;needBuild=true;VER++;},90);
+    return;
+  }
+  if(Y16.show&&Y16.on&&e.key>='1'&&e.key<='8'){
+    const idx=+e.key-1;
+    Y16.sw[idx]=Y16.sw[idx]?0:1;needBuild=true;VER++;SFX.sw(Y16.sw[idx]);
+    return;
   }
 });
 
@@ -3819,9 +3852,10 @@ document.addEventListener('pointerup',e=>{
 /* ---------- Araç çubuğu ve özellikler ---------- */
 function renderTools(){
   renderParts();
-  $('#tools').innerHTML=`<button class="tb${TOOL==='wire'?' on':''}" id="tWire">✎ Kablo</button><select id="tCol">${WIRECOLS.map(c=>`<option value="${c}" ${c===WIRECOL?'selected':''} style="background:${c}">${{'#e63946':'kırmızı','#1d4ed8':'mavi','#111':'siyah','#2a9d3a':'yeşil','#f4a300':'turuncu','#ffffff':'beyaz','#8338ec':'mor'}[c]}</option>`).join('')}</select>
+  $('#tools').innerHTML=`<button class="tb${TOOL==='wire'?' on':''}" id="tWire" title="Kısayol: K tuşu veya breadboard üzerinde Sağ Tık">✎ Kablo (K)</button><select id="tCol">${WIRECOLS.map(c=>`<option value="${c}" ${c===WIRECOL?'selected':''} style="background:${c}">${{'#e63946':'kırmızı','#1d4ed8':'mavi','#111':'siyah','#2a9d3a':'yeşil','#f4a300':'turuncu','#ffffff':'beyaz','#8338ec':'mor'}[c]}</option>`).join('')}</select>
    <button class="tb" id="tUndo" title="Geri al (Cmd/Ctrl+Z)">↶ Geri al</button><button class="tb" id="tRedo" title="İleri al (Cmd/Ctrl+Shift+Z veya Ctrl+Y)">↷ İleri al</button>
    <button class="tb" id="tRot">⟳ Döndür (R)</button><button class="tb" id="tDel">🗑 Sil (Del)</button><button class="tb" id="tClr">Tahtayı temizle</button>
+   <span class="tb" style="cursor:help;background:#f8fafc;color:var(--sub);font-weight:600" title="K veya Sağ Tık: Kablo aç/kapa&#10;R: Döndür · Del: Sil · Esc: İptal&#10;Ctrl+Z / Ctrl+Y: Geri/İleri al&#10;1–8: A–H anahtarları · Boşluk: PULSE · G: Düzenli/Kavisli">⌨ Kısayollar</span>
    <span class="sep"></span><button class="tb${Y16.show?' on':''}" id="tY16" title="Y-0016 Mini sayısal eğitim panelini (güç, anahtar, saat, LED, hex) göster/gizle">▦ Y-0016 Mini</button>
    <button class="tb${WIDEB?' on':''}" id="tWide" title="Breadboard alanını büyüt/küçült">⤢ Geniş</button>
    <button class="tb${SFX.muted?'':' on'}" id="tSfx" title="Tuş ve devre ses efektlerini aç/kapat">${SFX.muted?'🔇 Sessiz':'🔊 Ses'}</button>
