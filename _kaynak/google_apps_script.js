@@ -72,16 +72,29 @@ function writeConfig_(pairs) {
   });
 }
 
+function parseStudentExtra_(raw) {
+  try {
+    const o = JSON.parse(raw || '{}');
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+
+function buildConfigResponse_() {
+  const cfg = readConfig_();
+  return {
+    ok: true,
+    girisSifreHash: cfg.girisSifreHash || '',
+    gozetmenPinHash: cfg.gozetmenPinHash || '',
+    sebCikisHash: cfg.sebCikisHash || '',
+    genelEkSureDk: Number(cfg.genelEkSureDk || 0),
+    ogrenciEkSure: parseStudentExtra_(cfg.ogrenciEkSureJson)
+  };
+}
+
 function doGet(e) {
   const act = (e && e.parameter && e.parameter.action) || '';
   if (act === 'config') {
-    const cfg = readConfig_();
-    return jsonOut_({
-      ok: true,
-      girisSifreHash: cfg.girisSifreHash || '',
-      gozetmenPinHash: cfg.gozetmenPinHash || '',
-      sebCikisHash: cfg.sebCikisHash || ''
-    });
+    return jsonOut_(buildConfigResponse_());
   }
   return jsonOut_({ ok: true, service: 'Sayisal Tasarim Sinav Sunucusu' });
 }
@@ -185,15 +198,9 @@ function doPost(e) {
       return jsonOut_({ ok: true });
     }
 
-    /* 1b) CANLI ŞİFRE ÖZETLERİNİ OKU (Yalnızca SHA-256 hash döner, düz şifre asla saklanmaz/gönderilmez) */
+    /* 1b) CANLI ŞİFRE ÖZETLERİ VE CANLI EK SÜRELERİ OKU */
     if (action === 'getConfig') {
-      const cfg = readConfig_();
-      return jsonOut_({
-        ok: true,
-        girisSifreHash: cfg.girisSifreHash || '',
-        gozetmenPinHash: cfg.gozetmenPinHash || '',
-        sebCikisHash: cfg.sebCikisHash || ''
-      });
+      return jsonOut_(buildConfigResponse_());
     }
 
     /* 2) ÖĞRETİM ELEMANI YETKİ KONTROLÜ (Bundan sonraki işlemler sadece hoca şifresiyle çalışır!) */
@@ -259,6 +266,31 @@ function doPost(e) {
         sebCikisHash: body.sebCikisHash || ''
       });
       return jsonOut_({ ok: true, config: readConfig_() });
+    }
+
+    /* 5b) CANLI EK SÜRE YÖNETİMİ (Tüm sınıf veya tek öğrenci, sayfa yenilemeden yansır) */
+    if (action === 'addTime') {
+      const cfg = readConfig_();
+      const scope = String(body.scope || 'all');
+      const dk = Number(body.dakika || 0);
+      if (scope === 'reset_all') {
+        writeConfig_({ genelEkSureDk: '0', ogrenciEkSureJson: '{}' });
+        return jsonOut_(buildConfigResponse_());
+      }
+      if (scope === 'all') {
+        const nextVal = Math.max(0, Number(cfg.genelEkSureDk || 0) + dk);
+        writeConfig_({ genelEkSureDk: String(nextVal) });
+        return jsonOut_(buildConfigResponse_());
+      }
+      if (scope === 'student') {
+        const no = String(body.ogrenciNo || '').trim();
+        if (!no) return jsonOut_({ ok: false, error: 'Öğrenci numarası boş olamaz.' });
+        const map = parseStudentExtra_(cfg.ogrenciEkSureJson);
+        map[no] = Math.max(0, Number(map[no] || 0) + dk);
+        writeConfig_({ ogrenciEkSureJson: JSON.stringify(map) });
+        return jsonOut_(buildConfigResponse_());
+      }
+      return jsonOut_({ ok: false, error: 'Geçersiz kapsam: ' + scope });
     }
 
     /* 6) CANLI TAKİP: Aktif sınavda olanlar + kapananlar + teslim edenler (son 6 saat) */
@@ -334,7 +366,20 @@ function doPost(e) {
         return s;
       }).sort(function (a, b) { return b.sonTs - a.sonTs; });
 
-      return jsonOut_({ ok: true, serverTime: new Date().toISOString(), sessions: list });
+      const cfgNow = readConfig_();
+      const stuExtraMap = parseStudentExtra_(cfgNow.ogrenciEkSureJson);
+      const genelEkDk = Number(cfgNow.genelEkSureDk || 0);
+      list.forEach(function (s) {
+        s.ekSureDk = Number(stuExtraMap[s.ogrenciNo] || 0);
+      });
+
+      return jsonOut_({
+        ok: true,
+        serverTime: new Date().toISOString(),
+        genelEkSureDk: genelEkDk,
+        ogrenciEkSure: stuExtraMap,
+        sessions: list
+      });
     }
 
     return jsonOut_({ ok: false, error: 'Bilinmeyen işlem: ' + action });

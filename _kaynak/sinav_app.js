@@ -110,7 +110,8 @@ const EXAM = {
   /* Süre telafisi ve olay günlüğü */
   compMs: 0,        // kesinti nedeniyle otomatik geri verilen süre
   lostMs: 0,        // telafi edilmeyen kesinti süresi (üst sınır aşıldığında)
-  extraMs: 0,       // gözetmenin verdiği ek süre
+  extraMs: 0,       // gözetmenin masa başından verdiği ek süre
+  remoteExtraMs: 0, // gözetmenin uzaktan (canlı) verdiği genel + öğrenciye özel ek süre
   events: [],       // olay günlüğü
   warned5: false,
   warned1: false,
@@ -169,6 +170,7 @@ function recordIntentionalClose(kaynak) {
 function startCloudBackup() {
   if (EXAM.cloudBackupTimer) clearInterval(EXAM.cloudBackupTimer);
   if (EXAM.liveBeatTimer) clearInterval(EXAM.liveBeatTimer);
+  if (EXAM.configPollTimer) clearInterval(EXAM.configPollTimer);
   /* Başlangıç sinyali + her 35 sn'de bir hafif canlı takip sinyali (Mac Yönetici Canlı Takip için) */
   const sendBeat = (tip) => {
     if (!EXAM.started || EXAM.submitted) return;
@@ -177,6 +179,14 @@ function startCloudBackup() {
     sendSessionEvent(tip, `${q} · Kalan ${rem} · Odak kaybı: ${EXAM.blurCount}`);
   };
   sendBeat('basladi');
+  syncLiveConfig();
+  EXAM.configPollTimer = setInterval(() => {
+    if (!EXAM.started || EXAM.submitted) {
+      clearInterval(EXAM.configPollTimer); EXAM.configPollTimer = null;
+      return;
+    }
+    syncLiveConfig();
+  }, 20000);
   EXAM.liveBeatTimer = setInterval(() => {
     if (!EXAM.started || EXAM.submitted) {
       clearInterval(EXAM.liveBeatTimer); EXAM.liveBeatTimer = null;
@@ -357,7 +367,7 @@ function elapsedMs() {
   return Math.max(0, Date.now() - EXAM.startTime - EXAM.compMs);
 }
 function remainingMs() {
-  return EXAM.durationMs + EXAM.extraMs - elapsedMs();
+  return EXAM.durationMs + EXAM.extraMs + (EXAM.remoteExtraMs || 0) - elapsedMs();
 }
 function fmtDk(ms) {
   const sn = Math.round(ms / 1000);
@@ -558,6 +568,7 @@ function persistDraft() {
       compMs: EXAM.compMs,
       lostMs: EXAM.lostMs,
       extraMs: EXAM.extraMs,
+      remoteExtraMs: EXAM.remoteExtraMs || 0,
       events: EXAM.events,
       warned5: EXAM.warned5,
       warned1: EXAM.warned1,
@@ -628,8 +639,8 @@ function renderExamHeader() {
   if (!EXAM.started) { bar.innerHTML = ''; return; }
   const rem = Math.max(0, remainingMs());
   const timerCls = rem <= 60000 ? 'ex-timer danger' : rem <= 300000 ? 'ex-timer warn' : 'ex-timer';
-  const bonus = EXAM.extraMs + EXAM.compMs;
-  const bonusTxt = bonus >= 1000 ? `<span class="ex-bonus" title="Kesinti telafisi: ${fmtDk(EXAM.compMs)} · Gözetmen ek süresi: ${fmtDk(EXAM.extraMs)}">+${Math.round(bonus / 60000)} dk</span>` : '';
+  const bonus = EXAM.extraMs + (EXAM.remoteExtraMs || 0) + EXAM.compMs;
+  const bonusTxt = bonus >= 1000 ? `<span class="ex-bonus" title="Kesinti telafisi: ${fmtDk(EXAM.compMs)} · Gözetmen ek süresi: ${fmtDk(EXAM.extraMs + (EXAM.remoteExtraMs || 0))}">+${Math.round(bonus / 60000)} dk</span>` : '';
 
   const tabsHtml = EXAM.qIds.map((qId, i) => {
     const q = SORU_BANKASI[qId];
@@ -832,7 +843,7 @@ function buildSubmissionPayload(autoTimeUp) {
     gecenSureSn: Math.round(elapsedMs() / 1000),
     sureDolduMu: !!autoTimeUp,
     odakKaybi: EXAM.blurCount,
-    ekSureDk: Math.round(EXAM.extraMs / 60000),
+    ekSureDk: Math.round((EXAM.extraMs + (EXAM.remoteExtraMs || 0)) / 60000),
     telafiSn: Math.round(EXAM.compMs / 1000),
     kesintiSn: Math.round((EXAM.compMs + EXAM.lostMs) / 1000),
     kapanmaSayisi: EXAM.kapanmaSayisi || 0,
@@ -1200,6 +1211,26 @@ async function syncLiveConfig() {
     if (data && data.ok) {
       if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
       if (data.gozetmenPinHash) SINAV_AYARLARI.gozetmenPinHash = data.gozetmenPinHash;
+      if (EXAM.started && !EXAM.submitted) {
+        const gDk = Number(data.genelEkSureDk || 0);
+        const sMap = (data.ogrenciEkSure && typeof data.ogrenciEkSure === 'object') ? data.ogrenciEkSure : {};
+        const stuNo = String((EXAM.student && EXAM.student.no) || '').trim();
+        const sDk = stuNo ? Number(sMap[stuNo] || 0) : 0;
+        const nextRemoteMs = Math.max(0, Math.round((gDk + sDk) * 60000));
+        const prevRemoteMs = EXAM.remoteExtraMs || 0;
+        if (nextRemoteMs !== prevRemoteMs) {
+          EXAM.remoteExtraMs = nextRemoteMs;
+          const diffDk = Math.round((nextRemoteMs - prevRemoteMs) / 60000);
+          if (remainingMs() > 300000) EXAM.warned5 = false;
+          if (remainingMs() > 60000) EXAM.warned1 = false;
+          if (diffDk > 0) {
+            logEvent('canli_ek_sure', `Gözetmen uzaktan +${diffDk} dk ek süre verdi (Toplam canlı ek: +${gDk + sDk} dk)`);
+            showBanner(`⏱ Gözetmen tarafından +${diffDk} dakika ek süre verildi!`, 'info', 10000);
+          }
+          persistDraft();
+          renderExamHeader();
+        }
+      }
     }
   } catch (e) {}
 }

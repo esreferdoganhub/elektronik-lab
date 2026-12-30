@@ -125,6 +125,28 @@ HTML = r"""<!DOCTYPE html>
       <div class="stat acc"><small>✅ Teslim Eden</small><strong id="stTeslim">0</strong></div>
       <div class="stat"><small>👥 Toplam (Son 6 Saat)</small><strong id="stToplam">0</strong></div>
     </div>
+    <div class="card" style="background:linear-gradient(135deg,#f0f9ff,#ffffff);border-color:#bae6fd">
+      <h2 style="margin-bottom:8px">
+        <span>⏱ Canlı Süre Yönetimi <small style="font-weight:500;color:var(--sub);font-size:.76rem">(Öğrenciler sayfa yenilemeden 20 sn içinde otomatik alır)</small></span>
+        <span class="pill teslim" id="genelEkBadge">Genel Ek Süre: +0 dk</span>
+      </h2>
+      <div class="row" style="justify-content:space-between;gap:10px">
+        <div class="row">
+          <span style="font-size:.8rem;font-weight:700;color:var(--ink)">Tüm Öğrencilere:</span>
+          <button class="sm pri" onclick="addTimeAll(5)">+5 dk (Herkes)</button>
+          <button class="sm okb" onclick="addTimeAll(10)">+10 dk (Herkes)</button>
+          <button class="sm pri" onclick="addTimeAll(15)">+15 dk (Herkes)</button>
+          <button class="sm" onclick="resetAllTime()" title="Yeni grup/oturum başlarken tüm canlı ek süreleri sıfırla">↺ Süreleri Sıfırla</button>
+        </div>
+        <div class="row">
+          <span style="font-size:.8rem;font-weight:700;color:var(--ink)">Tek Öğrenciye:</span>
+          <input id="timeStuNo" type="text" placeholder="Öğrenci No" style="width:120px;padding:5px 8px;font-size:.82rem">
+          <input id="timeStuDk" type="number" value="10" min="1" max="60" style="width:62px;padding:5px 7px;font-size:.82rem">
+          <button class="sm pri" onclick="addTimeStudentInput()">+dk Ekle</button>
+        </div>
+      </div>
+      <div id="timeMsg" class="msg" hidden></div>
+    </div>
     <div class="card">
       <h2>
         <span>📡 Aktif Sınav Oturumları <small id="liveStamp" style="font-weight:500;color:var(--sub);font-size:.76rem"></small></span>
@@ -136,8 +158,8 @@ HTML = r"""<!DOCTYPE html>
       <div id="liveMsg" class="msg bad" hidden></div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Durum</th><th>Öğrenci No</th><th>Ad Soyad</th><th>Grup</th><th>Son Konum / Detay</th><th>Kapatma</th><th>Son Sinyal</th></tr></thead>
-          <tbody id="liveBody"><tr><td colspan="7" style="text-align:center;color:var(--sub);padding:18px">Canlı veriler yükleniyor…</td></tr></tbody>
+          <thead><tr><th>Durum</th><th>Öğrenci No</th><th>Ad Soyad</th><th>Grup</th><th>Son Konum / Detay</th><th>Kapatma</th><th>Son Sinyal</th><th>Özel Ek Süre</th></tr></thead>
+          <tbody id="liveBody"><tr><td colspan="8" style="text-align:center;color:var(--sub);padding:18px">Canlı veriler yükleniyor…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -252,12 +274,13 @@ async function loadLive(){
     }
     msg.hidden = true;
     const list = d.sessions || [];
+    $('#genelEkBadge').textContent = `Genel Ek Süre: +${Number(d.genelEkSureDk || 0)} dk`;
     let a=0, u=0, t=0;
     list.forEach(s => { if (s.durum==='aktif') a++; else if (s.durum==='teslim') t++; else u++; });
     $('#stAktif').textContent = a; $('#stUyari').textContent = u; $('#stTeslim').textContent = t; $('#stToplam').textContent = list.length;
     $('#liveStamp').textContent = '· Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR');
     if (!list.length) {
-      $('#liveBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:18px">Son 6 saatte aktif veya teslim edilmiş sınav oturumu yok.</td></tr>';
+      $('#liveBody').innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--sub);padding:18px">Son 6 saatte aktif veya teslim edilmiş sınav oturumu yok.</td></tr>';
       return;
     }
     const pillMap = {
@@ -270,6 +293,9 @@ async function loadLive(){
       const sn = s.gecenSn < 60 ? `${s.gecenSn} sn önce` : `${Math.floor(s.gecenSn/60)} dk önce`;
       const det = s.durum === 'teslim' ? `Otomatik puan: <b>${esc(s.puan ?? '—')} / 100</b>` : esc(s.detay || s.tip);
       const kap = s.kapanmaSayisi > 0 ? `<span class="pill bad">${s.kapanmaSayisi}× ${esc(s.sonKapanmaSaati || '')}</span>` : '0';
+      const ek = Number(s.ekSureDk || 0);
+      const ekBadge = ek > 0 ? `<span class="pill aktif">+${ek} dk</span> ` : '';
+      const ekBtns = s.durum === 'teslim' ? '—' : `${ekBadge}<button class="sm" onclick="addTimeStudent('${esc(s.ogrenciNo)}',5)">+5</button> <button class="sm pri" onclick="addTimeStudent('${esc(s.ogrenciNo)}',10)">+10</button>`;
       return `<tr>
         <td>${pillMap[s.durum] || esc(s.durum)}</td>
         <td><b>${esc(s.ogrenciNo)}</b></td>
@@ -278,6 +304,7 @@ async function loadLive(){
         <td>${det}</td>
         <td>${kap}</td>
         <td style="color:var(--sub);white-space:nowrap">${sn}</td>
+        <td style="white-space:nowrap">${ekBtns}</td>
       </tr>`;
     }).join('');
   } catch (e) {
@@ -416,6 +443,32 @@ async function applyChanges(){
   } finally {
     btn.disabled = false; btn.textContent = '💾 Kaydet, Anında Yansıt ve Canlıya Al';
   }
+}
+
+async function sendAddTime(payload, okText){
+  const msg = $('#timeMsg');
+  if (!hocaPass()) { msg.hidden = false; msg.className = 'msg bad'; msg.textContent = 'Önce sağ üstten Hoca Şifrenizi girin.'; return; }
+  msg.hidden = false; msg.className = 'msg ok'; msg.textContent = 'Gönderiliyor…';
+  try {
+    const r = await fetch('/api/add_time', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ scriptUrl: scriptUrl(), hocaPass: hocaPass() }, payload)) });
+    const d = await r.json();
+    if (!d.ok) { msg.className = 'msg bad'; msg.textContent = 'Hata: ' + (d.error || 'Süre güncellenemedi (Apps Script güncel mi?)'); return; }
+    $('#genelEkBadge').textContent = `Genel Ek Süre: +${Number(d.genelEkSureDk || 0)} dk`;
+    msg.className = 'msg ok'; msg.textContent = okText;
+    loadLive();
+  } catch (e) { msg.className = 'msg bad'; msg.textContent = 'Bağlantı hatası: ' + e; }
+}
+function addTimeAll(dk){ sendAddTime({ scope:'all', dakika: dk }, `✓ Tüm öğrencilere +${dk} dk eklendi! Sayfa yenilemeden 20 sn içinde otomatik yansır.`); }
+function addTimeStudent(no, dk){ sendAddTime({ scope:'student', ogrenciNo: no, dakika: dk }, `✓ ${no} numaralı öğrenciye +${dk} dk eklendi!`); }
+function addTimeStudentInput(){
+  const no = ($('#timeStuNo').value || '').trim(), dk = parseInt($('#timeStuDk').value, 10) || 10;
+  if (!no) { const m=$('#timeMsg'); m.hidden=false; m.className='msg bad'; m.textContent='Öğrenci numarası girin.'; return; }
+  addTimeStudent(no, dk);
+  $('#timeStuNo').value = '';
+}
+function resetAllTime(){
+  if (!confirm('Tüm genel ve öğrenciye özel canlı ek süreler 0 dk olarak sıfırlansın mı?')) return;
+  sendAddTime({ scope:'reset_all', dakika: 0 }, '✓ Tüm canlı ek süreler 0 dk olarak sıfırlandı.');
 }
 
 async function copyScript(){
@@ -579,6 +632,24 @@ class Handler(BaseHTTPRequestHandler):
                 p = subprocess.Popen(["pbcopy"], stdin=subprocess.PIPE)
                 p.communicate(txt.encode("utf-8"))
                 self._send_json({"ok": True})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if self.path == "/api/add_time":
+            body = self._read_json()
+            url = body.get("scriptUrl", "").strip() or DEFAULT_SCRIPT_URL
+            pw = body.get("hocaPass", "").strip()
+            save_hoca_pass(pw)
+            try:
+                res = post_apps_script(url, {
+                    "action": "addTime",
+                    "password": pw,
+                    "scope": body.get("scope", "all"),
+                    "dakika": body.get("dakika", 0),
+                    "ogrenciNo": body.get("ogrenciNo", ""),
+                })
+                self._send_json(res)
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, 500)
             return
