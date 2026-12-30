@@ -829,6 +829,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+FIXED_PORT = 8765
+
+
+class ReusableServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 def pick_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -838,8 +845,22 @@ def pick_port():
 
 
 def main():
-    port = pick_port()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    # Sabit portta (8765) zaten çalışıyorsa yeni kopya açmak yerine mevcut paneli aç
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{FIXED_PORT}/", timeout=1) as r:
+            if r.status == 200:
+                webbrowser.open(f"http://127.0.0.1:{FIXED_PORT}/")
+                return
+    except Exception:
+        pass
+
+    try:
+        srv = ReusableServer(("127.0.0.1", FIXED_PORT), Handler)
+        port = FIXED_PORT
+    except OSError:
+        port = pick_port()
+        srv = ReusableServer(("127.0.0.1", port), Handler)
+
     url = f"http://127.0.0.1:{port}/"
     threading.Timer(0.35, lambda: webbrowser.open(url)).start()
     try:
