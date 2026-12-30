@@ -334,11 +334,26 @@ async function loadResults(){
     }
     msg.hidden = true;
     const raw = d.submissions || [];
-    const cnt = {};
-    raw.forEach(s => { const k = String(s.ogrenciNo||'').trim().toLowerCase(); if (k) cnt[k] = (cnt[k]||0) + 1; });
-    ALL_SUBS = raw.map(s => {
+    /* Aynı teslimId ile ağ yeniden denemesi nedeniyle çift yazılmış satırları tekilleştir (girilmiş hoca puanı/notu varsa koru!) */
+    const byTid = new Map();
+    const dedup = [];
+    raw.forEach(s => {
       let p = Object.assign({}, s);
       if (typeof s.payloadJson === 'string') { try { p = Object.assign({}, JSON.parse(s.payloadJson), s); } catch(e){} }
+      const tid = String(p.teslimId || '').trim();
+      if (!tid) { dedup.push(p); return; }
+      if (!byTid.has(tid)) {
+        byTid.set(tid, p);
+        dedup.push(p);
+      } else {
+        const prev = byTid.get(tid);
+        if (String(p.hocaPuani) !== String(p.otomatikToplamPuan) && p.hocaPuani !== '' && p.hocaPuani !== undefined) prev.hocaPuani = p.hocaPuani;
+        if (String(p.hocaNotu || '').trim()) prev.hocaNotu = p.hocaNotu;
+      }
+    });
+    const cnt = {};
+    dedup.forEach(p => { const k = String(p.ogrenciNo||'').trim().toLowerCase(); if (k) cnt[k] = (cnt[k]||0) + 1; });
+    ALL_SUBS = dedup.map(p => {
       const k = String(p.ogrenciNo||'').trim().toLowerCase();
       p._muk = k ? (cnt[k] || 1) : 1;
       return p;
@@ -386,7 +401,10 @@ function renderResults(){
         </div>
       </td>
       <td>${sure} ${warns.join(' ')}</td>
-      <td><button class="sm okb" onclick="openAction('incele')">🔎 Board/PDF</button></td>
+      <td style="white-space:nowrap">
+        <button class="sm okb" onclick="openStudentBoard('${esc(s.teslimId)}','${esc(s.ogrenciNo)}',false)" title="Bu öğrencinin canlı breadboard devresini aç">🔎 Board</button>
+        <button class="sm pri" onclick="openStudentBoard('${esc(s.teslimId)}','${esc(s.ogrenciNo)}',true)" title="Bu öğrencinin renkli A4 sınav kağıdını (PDF) aç">🖨 PDF</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -398,6 +416,10 @@ async function saveGrade(teslimId, idx){
   try {
     const r = await fetch('/api/grade', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scriptUrl: scriptUrl(), hocaPass: hocaPass(), teslimId, hocaPuani: hp, hocaNotu: hn }) });
     const d = await r.json();
+    if (d.ok) {
+      const sub = ALL_SUBS.find(x => String(x.teslimId||'') === String(teslimId));
+      if (sub) { sub.hocaPuani = hp; sub.hocaNotu = hn; }
+    }
     msg.hidden = false;
     msg.className = 'msg ' + (d.ok ? 'ok' : 'bad');
     msg.textContent = d.ok ? `✓ ${teslimId} puanı Google Sheets'e kaydedildi (${hp}).` : ('Hata: ' + (d.error || 'Kaydedilemedi'));
@@ -477,7 +499,19 @@ async function copyScript(){
   alert(d.ok ? 'Güncel google_apps_script.js kodu panoya kopyalandı! Google Apps Script editörüne yapıştırıp Dağıtımları Yönet → Yeni Sürüm diyebilirsiniz.' : ('Hata: ' + d.error));
 }
 
+function openStudentBoard(teslimId, ogrenciNo, autoPdf){
+  try {
+    if (hocaPass()) sessionStorage.setItem('sayisalSinavHocaOturum_v1', JSON.stringify({ url: scriptUrl(), pass: hocaPass() }));
+  } catch(e){}
+  const qs = new URLSearchParams();
+  if (teslimId) qs.set('teslimId', teslimId);
+  if (ogrenciNo) qs.set('no', ogrenciNo);
+  if (autoPdf) qs.set('pdf', '1');
+  window.open('/incele.html?' + qs.toString(), '_blank');
+}
+
 async function openAction(act){
+  if (act === 'incele') { window.open('/incele.html', '_blank'); return; }
   await fetch('/api/action?name=' + encodeURIComponent(act), { method: 'POST' });
   if (act === 'quit') window.close();
 }
@@ -582,6 +616,33 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path.startswith("/incele.html") or self.path.startswith("/sinav/incele.html"):
+            incele_fp = os.path.join(ROOT, "sinav", "incele.html")
+            if os.path.exists(incele_fp):
+                raw_html = open(incele_fp, encoding="utf-8").read()
+                hoca_file = os.path.join(KAYNAK, ".hoca_sifre")
+                saved_hoca = open(hoca_file, encoding="utf-8").read().strip() if os.path.exists(hoca_file) else ""
+                if saved_hoca:
+                    sess_json = json.dumps({"url": DEFAULT_SCRIPT_URL, "pass": saved_hoca}, ensure_ascii=False)
+                    inject = f"<script>try{{sessionStorage.setItem('sayisalSinavHocaOturum_v1',{json.dumps(sess_json)});}}catch(e){{}}</script>"
+                    raw_html = raw_html.replace("<head>", "<head>" + inject, 1)
+                data = raw_html.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+        if self.path == "/site-nav.js":
+            nav_fp = os.path.join(ROOT, "site-nav.js")
+            if os.path.exists(nav_fp):
+                data = open(nav_fp, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
         if self.path == "/" or self.path.startswith("/?"):
             cur_ssid, cur_wpass, cur_wlock = read_current_wifi()
             hoca_file = os.path.join(KAYNAK, ".hoca_sifre")

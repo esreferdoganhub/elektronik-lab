@@ -5583,6 +5583,7 @@ function showTeacherLogin(errMsg = '') {
       REV.submissions = normalizeSubmissions(data.submissions || []);
       m.hidden = true;
       applyFilterAndRender();
+      selectFromUrlParams();
     } catch (e) {
       btn.disabled = false; btn.textContent = 'Giriş Yap ve Kayıtları Getir ▶';
       err.hidden = false; err.textContent = 'Sunucuya bağlanılamadı: ' + (e && e.message || e);
@@ -5623,7 +5624,7 @@ function showTeacherLogin(errMsg = '') {
 }
 
 function normalizeSubmissions(list) {
-  const arr = list.map((item, idx) => {
+  const rawArr = list.map((item, idx) => {
     let p = item;
     if (typeof item.payloadJson === 'string') {
       try { p = Object.assign({}, JSON.parse(item.payloadJson), item); } catch (e) {}
@@ -5635,7 +5636,26 @@ function normalizeSubmissions(list) {
     p.sonKapanmaSaati = p.sonKapanmaSaati || '';
     return p;
   });
-  /* Mükerrer teslim tespiti (aynı öğrenci numarası birden fazla kez teslim ettiyse işaretle) */
+
+  /* Aynı teslimId ile ağ yeniden denemesi nedeniyle çift yazılmış satırları tekilleştir (girilmiş hoca puanı/notu varsa koru!) */
+  const byTid = new Map();
+  const arr = [];
+  rawArr.forEach(p => {
+    const tid = String(p.teslimId || '').trim();
+    if (!tid) { arr.push(p); return; }
+    if (!byTid.has(tid)) {
+      byTid.set(tid, p);
+      arr.push(p);
+    } else {
+      const prev = byTid.get(tid);
+      const hasCustomScore = String(p.hocaPuani) !== String(p.otomatikToplamPuan);
+      const hasNote = String(p.hocaNotu || '').trim().length > 0;
+      if (hasCustomScore) prev.hocaPuani = p.hocaPuani;
+      if (hasNote) prev.hocaNotu = p.hocaNotu;
+    }
+  });
+
+  /* Mükerrer teslim tespiti (yalnızca FARKLI teslimId ile birden fazla gerçek giriş yapan öğrenciler) */
   const noCounts = {};
   arr.forEach(p => {
     const k = String(p.ogrenciNo || '').trim().toLowerCase();
@@ -5648,6 +5668,28 @@ function normalizeSubmissions(list) {
     p._mukerrerSayisi = k ? (noCounts[k] || 1) : 1;
   });
   return arr.reverse(); // en son teslim en üstte
+}
+
+/* URL'de ?teslimId=... veya ?no=... varsa doğrudan o öğrenciyi seç (?pdf=1 ise PDF kağıdını da aç) */
+let _urlParamHandled = false;
+function selectFromUrlParams() {
+  if (_urlParamHandled || !REV.submissions.length) return;
+  try {
+    const sp = new URLSearchParams(location.search);
+    const tid = (sp.get('teslimId') || '').trim();
+    const no = (sp.get('no') || '').trim().toLowerCase();
+    const wantPdf = sp.get('pdf') === '1';
+    if (!tid && !no) return;
+    let found = tid ? REV.submissions.find(s => String(s.teslimId || '').trim() === tid) : null;
+    if (!found && no) found = REV.submissions.find(s => String(s.ogrenciNo || '').trim().toLowerCase() === no);
+    if (found) {
+      _urlParamHandled = true;
+      selectStudentSubmission(found, 0);
+      if (wantPdf) {
+        setTimeout(() => openPrintableExamPaper(found, true), 120);
+      }
+    }
+  } catch (e) {}
 }
 
 /* ---------- Üst Arama Çubuğu (Öğrenci Adı / Numarası ile Bulma) ---------- */
@@ -5922,18 +5964,32 @@ function renderStudentReviewPanels() {
       const note = ($('#inTeacherNote').value || '').trim();
       btnSave.disabled = true; btnSave.textContent = 'Kaydediliyor…';
       try {
-        const resp = await fetch(REV.scriptUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'grade',
-            password: REV.password,
-            teslimId: sub.teslimId,
-            hocaPuani: isNaN(score) ? sub.otomatikToplamPuan : score,
-            hocaNotu: note
-          })
-        });
-        const data = await resp.json();
+        const finalPts = isNaN(score) ? sub.otomatikToplamPuan : score;
+        let data = null;
+        if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+          try {
+            const rLocal = await fetch('/api/grade', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ scriptUrl: REV.scriptUrl, hocaPass: REV.password, teslimId: sub.teslimId, hocaPuani: finalPts, hocaNotu: note })
+            });
+            if (rLocal.ok) data = await rLocal.json();
+          } catch (e) {}
+        }
+        if (!data) {
+          const resp = await fetch(REV.scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'grade',
+              password: REV.password,
+              teslimId: sub.teslimId,
+              hocaPuani: finalPts,
+              hocaNotu: note
+            })
+          });
+          data = await resp.json();
+        }
         btnSave.disabled = false;
         if (data && data.ok) {
           sub.hocaPuani = isNaN(score) ? sub.otomatikToplamPuan : score;
@@ -6250,9 +6306,15 @@ function buildPrintableExamHTML(sub) {
 </html>`;
 }
 
-function openPrintableExamPaper(sub) {
+function openPrintableExamPaper(sub, inPlace) {
   if (!sub) return;
   const html = buildPrintableExamHTML(sub);
+  if (inPlace) {
+    document.open();
+    document.write(html);
+    document.close();
+    return;
+  }
   const w = window.open('', '_blank', 'width=980,height=900');
   if (!w) {
     say('Açılır pencere engellendi. Lütfen tarayıcıda bu site için pop-up izni verin.', 'warn');
@@ -6350,19 +6412,38 @@ renderICCard();
   try {
     const saved = JSON.parse(sessionStorage.getItem(TEACHER_SESSION_KEY) || 'null');
     if (saved && saved.url && saved.pass) {
+      const m = $('#examModal');
+      if (m) {
+        m.hidden = false;
+        m.innerHTML = `<div class="ex-modal-card" style="text-align:center"><h2>⏳ Öğrenci Kaydı Yükleniyor…</h2><p style="color:var(--sub)">Devre ve puanlama verileri getiriliyor, lütfen bekleyiniz.</p></div>`;
+      }
       REV.scriptUrl = saved.url;
       REV.password = saved.pass;
-      const resp = await fetch(saved.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'list', password: saved.pass })
-      });
-      const data = await resp.json();
+      let data = null;
+      if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+        try {
+          const rLocal = await fetch('/api/results', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scriptUrl: saved.url, hocaPass: saved.pass })
+          });
+          if (rLocal.ok) data = await rLocal.json();
+        } catch (e) {}
+      }
+      if (!data) {
+        const resp = await fetch(saved.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'list', password: saved.pass })
+        });
+        data = await resp.json();
+      }
       if (data && data.ok) {
         REV.authed = true;
         REV.submissions = normalizeSubmissions(data.submissions || []);
         $('#examModal').hidden = true;
         applyFilterAndRender();
+        selectFromUrlParams();
         return;
       }
     }

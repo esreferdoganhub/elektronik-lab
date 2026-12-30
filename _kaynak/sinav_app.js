@@ -884,52 +884,29 @@ async function submitExamNow(autoTimeUp) {
   }
 
   try {
-    const resp = await fetch(url, {
+    /* Tek POST gönderimi (mode: 'no-cors'):
+       SEB/Chromium'da Google Apps Script 302 yönlendirmesi normal CORS POST'ta kaydı yazdıktan sonra
+       'Failed to fetch' fırlatıp yedek POST'un aynı kaydı 2. kez yazmasına yol açıyordu.
+       no-cors tek istek atar: internet varsa Apps Script kaydı tek satır yazar, internet yoksa catch'e düşer. */
+    await fetch(url, {
       method: 'POST',
+      mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(EXAM.lastPayload)
     });
-    const data = await resp.json();
     EXAM.sending = false;
-    if (data && data.ok) {
-      EXAM.sentOk = true;
-      if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
-      try {
-        localStorage.removeItem(EXAM_STORAGE_KEY);
-        localStorage.removeItem(EXAM_CLOSE_KEY);
-        localStorage.removeItem(EXAM_BEAT_KEY);
-      } catch (e) {}
-      showFinishModal('ok', autoTimeUp);
-    } else {
-      scheduleRetry(autoTimeUp);
-      showFinishModal('error', autoTimeUp, (data && data.error) || 'Sunucu yanıtı geçersiz.');
-    }
-  } catch (err) {
-    /* Chromium/SEB'de Google Apps Script 302 redirect bazen CORS 'Failed to fetch' verebilir;
-       no-cors yedek POST at: internet/erişim varsa opaque yanıt döner ve Apps Script kaydı yazar,
-       gerçekten ağ kopuksa yine catch'e düşer. */
+    EXAM.sentOk = true;
+    if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
     try {
-      await fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(EXAM.lastPayload)
-      });
-      EXAM.sending = false;
-      EXAM.sentOk = true;
-      if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
-      try {
-        localStorage.removeItem(EXAM_STORAGE_KEY);
-        localStorage.removeItem(EXAM_CLOSE_KEY);
-        localStorage.removeItem(EXAM_BEAT_KEY);
-      } catch (e) {}
-      showFinishModal('ok', autoTimeUp);
-      return;
-    } catch (err2) {
-      EXAM.sending = false;
-      scheduleRetry(autoTimeUp);
-      showFinishModal('error', autoTimeUp, String(err2 && err2.message || err && err.message || err));
-    }
+      localStorage.removeItem(EXAM_STORAGE_KEY);
+      localStorage.removeItem(EXAM_CLOSE_KEY);
+      localStorage.removeItem(EXAM_BEAT_KEY);
+    } catch (e) {}
+    showFinishModal('ok', autoTimeUp);
+  } catch (err) {
+    EXAM.sending = false;
+    scheduleRetry(autoTimeUp);
+    showFinishModal('error', autoTimeUp, String(err && err.message || err));
   }
 }
 

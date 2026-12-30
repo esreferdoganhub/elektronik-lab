@@ -154,14 +154,24 @@ function doPost(e) {
     const action = body.action || 'submit';
     const sh = getOrCreateSheet_();
 
-    /* 1) ÖĞRENCİ SINAV TESLİMİ (Şifre istemez, sadece yeni satır ekler, hiçbir veri döndürmez) */
+    /* 1) ÖĞRENCİ SINAV TESLİMİ (Şifre istemez, sadece yeni satır ekler, aynı teslimId varsa çift yazmaz) */
     if (action === 'submit') {
+      const incomingId = String(body.teslimId || ('TSL-' + new Date().getTime())).trim();
+      const existLast = sh.getLastRow();
+      if (existLast >= 2 && incomingId) {
+        const existIds = sh.getRange(2, 1, existLast - 1, 1).getValues();
+        for (let k = 0; k < existIds.length; k++) {
+          if (String(existIds[k][0]).trim() === incomingId) {
+            return jsonOut_({ ok: true, teslimId: incomingId, duplicate: true });
+          }
+        }
+      }
       const qs = body.questions || [];
       const s1Detay = summarizeReport_(qs[0]);
       const s2Detay = summarizeReport_(qs[1]);
 
       sh.appendRow([
-        body.teslimId || ('TSL-' + new Date().getTime()),
+        incomingId,
         body.tarih || new Date().toISOString(),
         body.ogrenciNo || '',
         body.adSoyad || '',
@@ -247,20 +257,22 @@ function doPost(e) {
       return jsonOut_({ ok: true, submissions: submissions });
     }
 
-    /* 4) ÖĞRETİM ELEMANI PUAN VE AÇIKLAMA GÜNCELLEMESİ */
+    /* 4) ÖĞRETİM ELEMANI PUAN VE AÇIKLAMA GÜNCELLEMESİ (Aynı teslimId'li kopya satırlar varsa tümünü günceller) */
     if (action === 'grade') {
-      const targetId = String(body.teslimId || '');
+      const targetId = String(body.teslimId || '').trim();
       const lastRow = sh.getLastRow();
-      if (lastRow >= 2) {
+      let matched = 0;
+      if (lastRow >= 2 && targetId) {
         const ids = sh.getRange(2, 1, lastRow - 1, 1).getValues();
         for (let i = 0; i < ids.length; i++) {
-          if (String(ids[i][0]) === targetId) {
+          if (String(ids[i][0]).trim() === targetId) {
             sh.getRange(i + 2, 9).setValue(body.hocaPuani);
             sh.getRange(i + 2, 10).setValue(body.hocaNotu || '');
-            return jsonOut_({ ok: true });
+            matched++;
           }
         }
       }
+      if (matched > 0) return jsonOut_({ ok: true, updatedRows: matched });
       return jsonOut_({ ok: false, error: 'Teslim kaydı bulunamadı: ' + targetId });
     }
 
