@@ -94,7 +94,13 @@ function buildConfigResponse_() {
 function doGet(e) {
   const act = (e && e.parameter && e.parameter.action) || '';
   if (act === 'config') {
-    return jsonOut_(buildConfigResponse_());
+    const obj = buildConfigResponse_();
+    const cb = e && e.parameter && e.parameter.callback ? String(e.parameter.callback).replace(/[^a-zA-Z0-9_$.]/g, '') : '';
+    if (cb) {
+      return ContentService.createTextOutput(cb + '(' + JSON.stringify(obj) + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return jsonOut_(obj);
   }
   return jsonOut_({ ok: true, service: 'Sayisal Tasarim Sinav Sunucusu' });
 }

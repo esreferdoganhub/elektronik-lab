@@ -6689,10 +6689,30 @@ window.addEventListener('beforeunload', e => {
 });
 
 /* ---------- Başlatma ve Yarım Kalan Sınavı Kurtarma ---------- */
-/* Canlı şifre özetleri ve canlı ek süreleri (Google Sheets Ayarlar sekmesi) GET ile senkronize et */
+/* JSONP yedeği (SEB/Chromium'da fetch CORS/redirect takılırsa bile <script> ile %100 çalışır) */
+function fetchConfigJsonp(url) {
+  return new Promise((resolve, reject) => {
+    const cbName = '__sinavCfg_' + Math.random().toString(36).slice(2);
+    const sc = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+    sc.onerror = () => { cleanup(); reject(new Error('jsonp_err')); };
+    const sep = url.includes('?') ? '&' : '?';
+    sc.src = `${url}${sep}action=config&callback=${cbName}&t=${Date.now()}`;
+    document.head.appendChild(sc);
+  });
+}
+
+/* Canlı şifre özetleri ve canlı ek süreleri (Google Sheets Ayarlar sekmesi) GET + JSONP yedeğiyle senkronize et */
 async function syncLiveConfig() {
   const url = (SINAV_AYARLARI.scriptUrl || '').trim();
   if (!url || url.includes('BURAYA_SCRIPT_ID_YAPISTIRIN')) return;
+  let data = null;
   try {
     const sep = url.includes('?') ? '&' : '?';
     const resp = await fetch(`${url}${sep}action=config&t=${Date.now()}`, {
@@ -6700,35 +6720,37 @@ async function syncLiveConfig() {
       cache: 'no-store',
       credentials: 'omit'
     });
-    const data = await resp.json();
-    if (data && data.ok) {
-      if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
-      if (data.gozetmenPinHash) SINAV_AYARLARI.gozetmenPinHash = data.gozetmenPinHash;
-      if (EXAM.started && !EXAM.submitted) {
-        const gDk = Number(data.genelEkSureDk || 0);
-        const sMap = (data.ogrenciEkSure && typeof data.ogrenciEkSure === 'object') ? data.ogrenciEkSure : {};
-        const stuNo = String((EXAM.student && EXAM.student.no) || '').trim();
-        const sDk = stuNo ? Number(sMap[stuNo] || 0) : 0;
-        const nextRemoteMs = Math.max(0, Math.round((gDk + sDk) * 60000));
-        const prevRemoteMs = EXAM.remoteExtraMs || 0;
-        if (nextRemoteMs !== prevRemoteMs) {
-          EXAM.remoteExtraMs = nextRemoteMs;
-          const diffDk = Math.round((nextRemoteMs - prevRemoteMs) / 60000);
-          if (remainingMs() > 300000) EXAM.warned5 = false;
-          if (remainingMs() > 60000) EXAM.warned1 = false;
-          if (diffDk > 0) {
-            logEvent('canli_ek_sure', `Gözetmen uzaktan +${diffDk} dk ek süre verdi (Toplam canlı ek: +${gDk + sDk} dk)`);
-            showBanner(`⏱ Gözetmen tarafından +${diffDk} dakika ek süre verildi!`, 'info', 10000);
-          }
-          persistDraft();
-          renderExamHeader();
-          const remTxt = formatRemaining(Math.max(0, remainingMs()));
-          const qTxt = EXAM.qIds[EXAM.curIdx] ? `Soru ${EXAM.curIdx + 1}` : '';
-          sendSessionEvent('kalp_atisi', `${qTxt} · Kalan ${remTxt} · Ek +${gDk + sDk} dk · Odak kaybı: ${EXAM.blurCount}`);
+    data = await resp.json();
+  } catch (e) {
+    try { data = await fetchConfigJsonp(url); } catch (e2) {}
+  }
+  if (data && data.ok) {
+    if (data.girisSifreHash) SINAV_AYARLARI.girisSifreHash = data.girisSifreHash;
+    if (data.gozetmenPinHash) SINAV_AYARLARI.gozetmenPinHash = data.gozetmenPinHash;
+    if (EXAM.started && !EXAM.submitted) {
+      const gDk = Number(data.genelEkSureDk || 0);
+      const sMap = (data.ogrenciEkSure && typeof data.ogrenciEkSure === 'object') ? data.ogrenciEkSure : {};
+      const stuNo = String((EXAM.student && EXAM.student.no) || '').trim();
+      const sDk = stuNo ? Number(sMap[stuNo] || 0) : 0;
+      const nextRemoteMs = Math.max(0, Math.round((gDk + sDk) * 60000));
+      const prevRemoteMs = EXAM.remoteExtraMs || 0;
+      if (nextRemoteMs !== prevRemoteMs) {
+        EXAM.remoteExtraMs = nextRemoteMs;
+        const diffDk = Math.round((nextRemoteMs - prevRemoteMs) / 60000);
+        if (remainingMs() > 300000) EXAM.warned5 = false;
+        if (remainingMs() > 60000) EXAM.warned1 = false;
+        if (diffDk > 0) {
+          logEvent('canli_ek_sure', `Gözetmen uzaktan +${diffDk} dk ek süre verdi (Toplam canlı ek: +${gDk + sDk} dk)`);
+          showBanner(`⏱ Gözetmen tarafından +${diffDk} dakika ek süre verildi!`, 'info', 10000);
         }
+        persistDraft();
+        renderExamHeader();
+        const remTxt = formatRemaining(Math.max(0, remainingMs()));
+        const qTxt = EXAM.qIds[EXAM.curIdx] ? `Soru ${EXAM.curIdx + 1}` : '';
+        sendSessionEvent('kalp_atisi', `${qTxt} · Kalan ${remTxt} · Ek +${gDk + sDk} dk · Odak kaybı: ${EXAM.blurCount}`);
       }
     }
-  } catch (e) {}
+  }
 }
 syncLiveConfig();
 
